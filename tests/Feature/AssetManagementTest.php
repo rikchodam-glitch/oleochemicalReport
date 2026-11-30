@@ -57,6 +57,16 @@ test('detail asset dapat dibuka dari tabel dan memiliki edit serta hapus', funct
         ->assertSee(route('assets.destroy', $this->pompa), false);
 });
 
+test('form edit asset memiliki dropzone multi-foto', function () {
+    $this->actingAs($this->admin)
+        ->get(route('assets.edit', $this->pompa))
+        ->assertOk()
+        ->assertSee('id="dropFoto"', false)
+        ->assertSee('name="photos[]"', false)
+        ->assertSee('multiple', false)
+        ->assertSee('Tarik & lepas foto ke sini');
+});
+
 test('asset dapat menyimpan lebih dari satu foto', function () {
     Storage::fake('public');
 

@@ -1,17 +1,14 @@
 # Papan Klaim: erik
 
-Diperbarui: 2026-11-23 11:24 WIB
+Diperbarui: 2026-11-30 14:30 WIB
 
-- Cabang aktif: `tugas/erik/kelompok-jenis-dan-pengembalian-tools`
-- Mulai: 2026-11-23 11:24
+- Cabang aktif: `tugas/erik/drag-drop-foto-aset`
+- Mulai: 2026-11-30 14:30
 - Status: SELESAI (PR siap, menunggu review/merge integrator)
 - Modul/berkas yang disentuh:
-  - Master Jenis & Kelompok alat, tools.tool_group_id
-  - Card kompak + filter jenis/kelompok + pencarian pintar tools
-  - Alur pengembalian: minta kembali -> diterima keeper, halaman Barang Kembali
-  - Notifikasi Telegram keeper dengan tombol Terima dan dashboard
-  - Migration/model/service/controller/view/test/docs
-- Catatan: berkas kotor sesi lain TIDAK ikut di-commit. PR: tugas/pr-kelompok-jenis-dan-pengembalian-tools.md.
+  - Form edit Asset: dropzone drag & drop multi-foto, preview, hapus per file
+  - resources/views/assets/edit.blade.php, tests/Feature/AssetManagementTest.php
+- Catatan: berkas kotor sesi lain TIDAK ikut di-commit. PR: tugas/pr-drag-drop-foto-aset.md.
 
 ## Riwayat
-- tugas/erik/akurasi-transkripsi-suara (mulai 2026-11-23 10:38) -> dilanjutkan 2026-11-23 11:24
+- tugas/erik/kelompok-jenis-dan-pengembalian-tools (mulai 2026-11-23 11:24) -> dilanjutkan 2026-11-30 14:30
