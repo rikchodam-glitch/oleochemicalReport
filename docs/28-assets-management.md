@@ -32,7 +32,9 @@ Dokumen ini mencatat perubahan halaman Assets Management (22/10/2026).
 ## Foto equipment
 
 - Kolom `assets.photos` (JSON) menyimpan banyak path.
-- Upload baru di halaman edit: `photos[]` multiple, preview di browser.
+- Upload baru di halaman edit: dropzone **drag & drop** multi-foto (atau klik
+  untuk memilih beberapa file), preview thumbnail, dan hapus per file sebelum
+  disimpan. Input tetap `photos[]` multiple; batas 10 MB per foto.
 - Foto lama dapat dihapus dengan checkbox `hapus_foto[]`; file fisik ikut
   dihapus dari disk `public`.
 - Foto disimpan di `assets/photos/{asset_id}`.

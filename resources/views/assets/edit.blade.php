@@ -100,11 +100,25 @@
                         <p class="text-sm text-slate-400">Belum ada foto.</p>
                     @endif
 
-                    <div>
-                        <label for="photos" class="block text-xs font-medium text-slate-600 mb-1">Tambah foto baru</label>
-                        <input type="file" name="photos[]" id="photos" multiple accept="image/*"
-                               class="w-full text-sm text-slate-600 file:mr-3 file:py-2 file:px-3 file:rounded-lg file:border-0 file:bg-slate-100 file:font-medium">
-                        <div id="previewFoto" class="flex flex-wrap gap-2 mt-2"></div>
+                    <div class="space-y-2">
+                        <label for="photos" class="block text-xs font-medium text-slate-600">Tambah foto baru</label>
+
+                        <div id="dropFoto" role="button" tabindex="0"
+                             aria-controls="photos"
+                             class="rounded-xl border-2 border-dashed border-slate-300 bg-slate-50 px-4 py-6 text-center cursor-pointer transition-colors hover:border-blue-400 hover:bg-blue-50/50 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+                            <svg class="mx-auto w-8 h-8 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M7 16a4 4 0 01-.88-7.9A5 5 0 1115.9 6H16a5 5 0 011 9.9M12 12v9m0-9l-3 3m3-3l3 3"/>
+                            </svg>
+                            <p class="mt-2 text-sm font-semibold text-slate-700">Tarik &amp; lepas foto ke sini</p>
+                            <p class="text-xs text-slate-500">atau klik untuk memilih beberapa foto sekaligus</p>
+                            <p class="text-[11px] text-slate-400 mt-1">JPG, PNG, WebP. Maksimal 10 MB per foto.</p>
+                        </div>
+
+                        <input type="file" name="photos[]" id="photos" multiple accept="image/*" class="sr-only">
+
+                        <div id="galatFoto" class="hidden text-xs text-rose-600"></div>
+                        <div id="previewFoto" class="grid grid-cols-3 sm:grid-cols-5 gap-2"></div>
+                        <p id="jumlahFoto" class="text-[11px] text-slate-400"></p>
                     </div>
                 </div>
 
@@ -124,20 +138,166 @@
 @push('scripts')
 <script>
 document.addEventListener('DOMContentLoaded', function () {
-    const input = document.getElementById('photos');
-    const preview = document.getElementById('previewFoto');
+    const input    = document.getElementById('photos');
+    const drop     = document.getElementById('dropFoto');
+    const preview  = document.getElementById('previewFoto');
+    const galat    = document.getElementById('galatFoto');
+    const jumlah   = document.getElementById('jumlahFoto');
 
-    if (!input || !preview) return;
+    if (!input || !drop || !preview) return;
 
-    input.addEventListener('change', function () {
+    const MAKS_BYTE = 10 * 1024 * 1024;
+    const daftar    = [];
+    const bisaTransfer = typeof DataTransfer !== 'undefined';
+
+    /**
+     * Tampilkan pesan galat validasi file.
+     *
+     * @param {string[]} pesan Daftar pesan
+     */
+    function tampilkanGalat(pesan) {
+        if (!galat) return;
+
+        galat.textContent = pesan.join(' ');
+        galat.classList.toggle('hidden', pesan.length === 0);
+    }
+
+    /**
+     * Sinkronkan daftar file ke input agar ikut terkirim bersama form.
+     */
+    function sinkronkanInput() {
+        if (!bisaTransfer) return;
+
+        try {
+            const transfer = new DataTransfer();
+            daftar.forEach(function (file) {
+                transfer.items.add(file);
+            });
+            input.files = transfer.files;
+        } catch (e) {
+            tampilkanGalat(['Browser tidak mendukung penggabungan file. Pilih ulang semua foto sekaligus.']);
+        }
+    }
+
+    /**
+     * Render thumbnail dan tombol hapus untuk file yang akan diunggah.
+     */
+    function renderPreview() {
         preview.innerHTML = '';
-        Array.from(input.files || []).forEach(function (file) {
+
+        daftar.forEach(function (file, index) {
+            const bungkus = document.createElement('div');
+            bungkus.className = 'relative aspect-square rounded-lg overflow-hidden border border-slate-200 bg-slate-50 group';
+
             const img = document.createElement('img');
             img.src = URL.createObjectURL(file);
-            img.className = 'w-16 h-16 rounded-lg object-cover border border-slate-200';
-            img.onload = () => URL.revokeObjectURL(img.src);
-            preview.appendChild(img);
+            img.alt = file.name;
+            img.className = 'w-full h-full object-cover';
+            img.onload = function () { URL.revokeObjectURL(img.src); };
+            bungkus.appendChild(img);
+
+            const hapus = document.createElement('button');
+            hapus.type = 'button';
+            hapus.className = 'absolute top-1 right-1 w-6 h-6 rounded-full bg-black/70 text-white text-sm leading-none hover:bg-rose-600 transition-colors';
+            hapus.setAttribute('aria-label', 'Hapus ' + file.name);
+            hapus.textContent = '\u00d7';
+            hapus.addEventListener('click', function (event) {
+                event.preventDefault();
+                event.stopPropagation();
+                daftar.splice(index, 1);
+                sinkronkanInput();
+                renderPreview();
+            });
+            bungkus.appendChild(hapus);
+
+            const nama = document.createElement('span');
+            nama.className = 'absolute inset-x-0 bottom-0 bg-black/60 text-white text-[9px] px-1.5 py-1 truncate';
+            nama.textContent = file.name;
+            nama.title = file.name;
+            bungkus.appendChild(nama);
+
+            preview.appendChild(bungkus);
         });
+
+        if (jumlah) {
+            jumlah.textContent = daftar.length > 0
+                ? daftar.length + ' foto baru siap diunggah.'
+                : '';
+        }
+    }
+
+    /**
+     * Tambahkan file dari pemilih atau drag & drop.
+     *
+     * @param {FileList|File[]} fileList Daftar file
+     */
+    function tambahFile(fileList) {
+        const ditolak = [];
+
+        Array.from(fileList || []).forEach(function (file) {
+            if (!file.type || !file.type.startsWith('image/')) {
+                ditolak.push(file.name + ': bukan gambar.');
+                return;
+            }
+
+            if (file.size > MAKS_BYTE) {
+                ditolak.push(file.name + ': lebih dari 10 MB.');
+                return;
+            }
+
+            const duplikat = daftar.some(function (lama) {
+                return lama.name === file.name
+                    && lama.size === file.size
+                    && lama.lastModified === file.lastModified;
+            });
+
+            if (!duplikat) daftar.push(file);
+        });
+
+        tampilkanGalat(ditolak);
+        sinkronkanInput();
+        renderPreview();
+    }
+
+    input.addEventListener('change', function () {
+        const file = Array.from(input.files || []);
+        input.value = '';
+        tambahFile(file);
+    });
+
+    drop.addEventListener('click', function () {
+        input.click();
+    });
+
+    drop.addEventListener('keydown', function (event) {
+        if (event.key === 'Enter' || event.key === ' ') {
+            event.preventDefault();
+            input.click();
+        }
+    });
+
+    ['dragenter', 'dragover'].forEach(function (namaEvent) {
+        drop.addEventListener(namaEvent, function (event) {
+            event.preventDefault();
+            event.stopPropagation();
+            drop.classList.add('border-blue-500', 'bg-blue-50');
+        });
+    });
+
+    ['dragleave', 'drop'].forEach(function (namaEvent) {
+        drop.addEventListener(namaEvent, function (event) {
+            event.preventDefault();
+            event.stopPropagation();
+            drop.classList.remove('border-blue-500', 'bg-blue-50');
+        });
+    });
+
+    drop.addEventListener('drop', function (event) {
+        const file = event.dataTransfer ? event.dataTransfer.files : null;
+
+        if (file && file.length > 0) {
+            tambahFile(file);
+        }
     });
 });
 </script>
