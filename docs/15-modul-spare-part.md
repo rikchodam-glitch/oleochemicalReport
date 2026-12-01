@@ -487,5 +487,9 @@ Bukti DEV 23/10/2026:
     memakai parameter `q` tanpa mengubah pemanggil Asset Management.
   - Saran Material menampilkan status reorder, stok/minimum, aksi, vendor, dan
     tipe MRP; Vendor memakai filter `vendor`; Tipe MRP memakai `q`.
-- Uji baru: `SparepartReorderBatasTest` (2 test) dan `SparepartSearchTest`
-  (4 test). Tidak ada migrasi baru.
+- Uji baru: `SparepartReorderBatasTest` (3 test) dan `SparepartSearchTest`
+  (4 test).
+- Migrasi data `2026_12_01_000001_perbaiki_reorder_stok_sama_minimum`
+  menghitung ulang `reorder` dan `ket` seluruh baris lama agar status REORDER
+  yang sudah tersimpan (termasuk stok = minimum) langsung sesuai aturan baru,
+  tanpa menunggu import berikutnya.
