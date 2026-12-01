@@ -1,14 +1,15 @@
 # Papan Klaim: erik
 
-Diperbarui: 2026-11-30 14:30 WIB
+Diperbarui: 2026-12-01 08:51 WIB
 
-- Cabang aktif: `tugas/erik/drag-drop-foto-aset`
-- Mulai: 2026-11-30 14:30
+- Cabang aktif: `tugas/erik/reorder-dan-pencarian-sparepart`
+- Mulai: 2026-12-01 08:51
 - Status: SELESAI (PR siap, menunggu review/merge integrator)
 - Modul/berkas yang disentuh:
-  - Form edit Asset: dropzone drag & drop multi-foto, preview, hapus per file
-  - resources/views/assets/edit.blade.php, tests/Feature/AssetManagementTest.php
-- Catatan: berkas kotor sesi lain TIDAK ikut di-commit. PR: tugas/pr-drag-drop-foto-aset.md.
+  - Reorder Spare Part: stok == minimum aman, reorder hanya stok < minimum
+  - Pencarian pintar halaman Sparepart (saran material/vendor/tipe MRP)
+  - SparepartImportService, SparepartPantauService, controller/service/view/test/docs
+- Catatan: berkas kotor sesi lain TIDAK ikut di-commit. PR: tugas/pr-reorder-dan-pencarian-sparepart.md.
 
 ## Riwayat
-- tugas/erik/kelompok-jenis-dan-pengembalian-tools (mulai 2026-11-23 11:24) -> dilanjutkan 2026-11-30 14:30
+- tugas/erik/drag-drop-foto-aset (mulai 2026-11-30 14:30) -> dilanjutkan 2026-12-01 08:51
