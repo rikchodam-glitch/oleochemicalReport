@@ -37,7 +37,8 @@ baru `2026_10_09_000002_sparepart_pantau_keadaan_impor`).
   `StokManual` pengguna (410 material cocok, 0 beda).
 - **Stok minimum = kolom `Jumlah` pada sheet MASTER DATA** (pilihan user
   09/10/2026), disimpan di `sp_pantau.stok_min` dan dapat diedit manual.
-  **Status REORDER = stok tersedia <= stok minimum**; material yang tidak
+  **Status REORDER = stok tersedia < stok minimum**; stok yang sama dengan
+  minimum masih **AMAN**. Material yang tidak
   tercantum di laporan stok dihitung sebagai stok nol (perilaku ini yang
   mereproduksi angka dashboard lama).
 - **Aturan AKSI TIDAK berubah** (label tampilan sejak 19/10/2026): Kejar
@@ -464,3 +465,27 @@ Bukti DEV 23/10/2026:
 - Modul Integrasi PR/PO tetap mengimpor berkas stok/PR/PO seperti sebelumnya.
 - Alur status, hak akses Staff CM/PM, notifikasi, dan checklist deploy ada di
   `docs/30-request-sparepart.md`.
+
+## BATAS REORDER DAN PENCARIAN PINTAR SPAREPART — 01/12/2026
+
+- **Batas reorder diperbaiki**: stok gudang yang **sama dengan** stok minimum
+  (Safety Stk MRP) sekarang **AMAN**; status REORDER hanya muncul bila stok
+  **lebih kecil** dari minimum. Perubahan ada di jalur hitung
+  `SparepartHitungTrait::keadaanMaterial`, `SparepartImportService` (saat
+  import), dan `SparepartPantauService::hitungUlang` (saat daftar pantau
+  berubah). Tooltip halaman dan keterangan berkas export ikut disesuaikan.
+- **Pencarian pintar seperti halaman Asset Management**:
+  - Kotak pencarian lama diganti komponen `partials/_pencarian-entitas` dengan
+    dropdown saran (debounce, navigasi panah, Enter, Esc).
+  - Endpoint baru `GET /sparepart/cari` (`sparepart.cari`) mengembalikan saran
+    kelompok **Material**, **Vendor**, dan **Tipe MRP**.
+  - `SparepartSearchService` memecah kata kunci menjadi token; semua token
+    harus cocok (AND), masing-masing boleh cocok di kode material, deskripsi,
+    semua nomor PR/PO, vendor, purchaser, atau tipe MRP. Pencarian tabel utama
+    memakai aturan token yang sama.
+  - Partial pencarian menerima `$namaInput` agar halaman Sparepart tetap
+    memakai parameter `q` tanpa mengubah pemanggil Asset Management.
+  - Saran Material menampilkan status reorder, stok/minimum, aksi, vendor, dan
+    tipe MRP; Vendor memakai filter `vendor`; Tipe MRP memakai `q`.
+- Uji baru: `SparepartReorderBatasTest` (2 test) dan `SparepartSearchTest`
+  (4 test). Tidak ada migrasi baru.

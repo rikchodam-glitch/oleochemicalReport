@@ -416,7 +416,8 @@ trait SparepartHitungTrait
         $adaPr = (string) ($rekapPr['status'] ?? '') !== '';
         $adaPo = (int) ($rekapPo['uniq'] ?? 0) > 0;
 
-        $reorder = $stokMin !== null && ($stokTersedia ?? 0.0) <= $stokMin;
+        // Stok sama dengan minimum masih aman; reorder hanya bila lebih kecil.
+        $reorder = $stokMin !== null && ($stokTersedia ?? 0.0) < $stokMin;
         $penanda = [];
 
         if ($stokTersedia === null) {

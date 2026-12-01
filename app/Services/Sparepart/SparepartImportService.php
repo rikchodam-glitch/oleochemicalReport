@@ -386,8 +386,10 @@ class SparepartImportService
                 ? SpMaterial::AKSI_BUAT_PO
                 : ($adaPrBaris ? SpMaterial::AKSI_CEK : SpMaterial::AKSI_BUAT_PR));
 
+        // Stok yang sama dengan minimum masih AMAN; reorder hanya bila stok
+        // benar-benar lebih kecil dari stok minimum/safety.
         $payload['reorder'] = ($payload['stok_min'] !== null
-            && (float) ($payload['stok_tersedia'] ?? 0.0) <= (float) $payload['stok_min']) ? 1 : 0;
+            && (float) ($payload['stok_tersedia'] ?? 0.0) < (float) $payload['stok_min']) ? 1 : 0;
 
         $penanda = [];
 

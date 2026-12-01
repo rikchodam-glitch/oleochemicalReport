@@ -230,8 +230,10 @@ class SparepartPantauService
             // daftar pantau tidak lagi menentukan status REORDER.
             $keadaan->stok_min  = $keadaan->mrp_safety;
             $keadaan->deskripsi = $keadaan->deskripsi ?? $barisPantau->deskripsi;
+            // Stok sama dengan minimum dianggap aman; reorder hanya bila lebih
+            // kecil dari stok minimum/safety.
             $keadaan->reorder   = $keadaan->stok_min !== null
-                && (float) ($keadaan->stok_tersedia ?? 0.0) <= (float) $keadaan->stok_min;
+                && (float) ($keadaan->stok_tersedia ?? 0.0) < (float) $keadaan->stok_min;
 
             $adaPr = (int) $keadaan->pr_line > 0;
             $adaPo = (int) $keadaan->po_line > 0;
