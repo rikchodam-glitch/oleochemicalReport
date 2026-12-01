@@ -67,3 +67,22 @@ test('perhitungan ulang daftar pantau juga menganggap stok sama minimum aman', f
     expect((bool) $material->fresh()->reorder)->toBeFalse()
         ->and((float) $material->fresh()->stok_min)->toBe(1.0);
 });
+
+test('migrasi backfill memperbaiki data lama stok sama minimum', function () {
+    $material = SpMaterial::create([
+        'kode_material' => '39999999',
+        'deskripsi'     => 'UJI BACKFILL',
+        'stok_min'      => 2.0,
+        'stok_tersedia' => 2.0,
+        'reorder'       => true,
+        'ket'           => 'REORDER - belum ada PR/PO',
+        'pr_line'       => 0,
+        'po_line'       => 0,
+    ]);
+
+    $migrasi = require database_path('migrations/2026_12_01_000001_perbaiki_reorder_stok_sama_minimum.php');
+    $migrasi->up();
+
+    expect((bool) $material->fresh()->reorder)->toBeFalse()
+        ->and((string) $material->fresh()->ket)->toBe('AMAN');
+});
