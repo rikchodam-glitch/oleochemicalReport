@@ -48,7 +48,7 @@
         'kode'          => 'Kode material dan deskripsi. Klik judul untuk filter lanjutan.',
         'stok_min'      => 'Stok minimum dari Safety Stk EXPORT MRP. Material yang tidak ada di MRP berstatus Belum MRP.',
         'stok_gudang'   => 'Sisa stok gudang G001 (stok awal + masuk - keluar). Tanda hubung berarti material tidak ada di laporan G001.',
-        'status'        => 'REORDER bila stok gudang <= stok minimum MRP; Aman bila di atasnya; Belum MRP bila material tidak ada di berkas MRP.',
+        'status'        => 'REORDER bila stok gudang < stok minimum MRP; stok sama dengan minimum masih Aman; Belum MRP bila material tidak ada di berkas MRP.',
         'aksi'          => 'Tindakan yang disarankan: Kejar Delivery, Kejar PO, Cek/Buat PR, atau Buat PR.',
         'pr'            => 'Ringkasan PR dari EXPORT PR ME5A. Klik nomor PR untuk membuka History PR di popup.',
         'po'            => 'Ringkasan PO dari EXPORT PO ME2M. Klik nomor PO untuk membuka rincian PO di popup.',
@@ -57,8 +57,8 @@
         'diperbarui'    => 'Waktu data material terakhir diperbarui oleh import.',
         'detail'        => 'Buka popup detail PR, PO, Stok G001, dan MRP untuk material ini.',
         'kartu_total'   => 'Jumlah seluruh material pada daftar pantau.',
-        'kartu_reorder' => 'Material dengan stok gudang <= stok minimum (Safety Stk MRP).',
-        'kartu_aman'    => 'Material dengan stok gudang di atas stok minimum MRP.',
+        'kartu_reorder' => 'Material dengan stok gudang < stok minimum (Safety Stk MRP).',
+        'kartu_aman'    => 'Material dengan stok gudang sama dengan atau di atas stok minimum MRP.',
         'kartu_belum'   => 'Material yang tidak ada di berkas EXPORT MRP sehingga belum punya stok minimum.',
         'punya_pr'      => 'Material yang punya minimal satu baris PR pada EXPORT PR ME5A.',
         'punya_po'      => 'Material yang punya minimal satu baris PO pada EXPORT PO ME2M.',
@@ -239,15 +239,25 @@
             </a>
         </div>
 
+        @include('partials._pencarian-entitas', [
+            'aksi'              => route('sparepart.index'),
+            'saranUrl'          => route('sparepart.cari'),
+            'idInput'           => 'sparepartSearch',
+            'placeholder'       => 'Cari kode material, deskripsi, no PR/PO, vendor, atau tipe MRP...',
+            'kataKunci'         => $saringan['q'],
+            'total'             => $baris->total(),
+            'satuan'            => 'material',
+            'petunjuk'          => 'Pencarian mencakup kode material, deskripsi, semua nomor PR/PO, vendor, dan tipe MRP.',
+            'namaInput'         => 'q',
+            'filterTersembunyi' => collect($saringan)->except(['q'])->filter(fn ($nilai) => $nilai !== '')->all(),
+        ])
+
         {{-- Saringan cepat halaman --}}
         <form method="GET" action="{{ route('sparepart.index') }}"
-              class="bg-white rounded-xl border border-slate-200 p-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3 items-end">
-            <div class="sm:col-span-2">
-                <label for="q" class="block text-xs font-medium text-slate-600 mb-1"
-                       title="Cari di kode, deskripsi, semua nomor PR/PO, vendor, dan tipe MRP.">Cari (kode, deskripsi, semua no PR/PO, vendor, tipe MRP)</label>
-                <input type="text" name="q" id="q" value="{{ $saringan['q'] }}"
-                       class="w-full rounded-lg border-slate-200 text-sm focus:border-teal-500 focus:ring-teal-500">
-            </div>
+              class="bg-white rounded-xl border border-slate-200 p-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 items-end">
+            @if($saringan['q'] !== '')
+                <input type="hidden" name="q" value="{{ $saringan['q'] }}">
+            @endif
             <div>
                 <label for="status" class="block text-xs font-medium text-slate-600 mb-1"
                        title="{{ $tip['status'] }}">Status stok (MRP vs G001)</label>

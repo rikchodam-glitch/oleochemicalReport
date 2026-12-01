@@ -19,11 +19,12 @@
        $satuan     : 'aset' atau 'perangkat'
        $petunjuk   : teks bantuan di bawah input --}}
 @php
-    $idForm = 'form-pencarian-' . $idInput;
+    $idForm    = 'form-pencarian-' . $idInput;
+    $namaInput = $namaInput ?? 'search';
 
     // Hapus hanya kata kunci; filter lain yang sedang aktif tetap dipertahankan.
     $parameterHapus = collect(request()->query())
-        ->except(['search', 'page'])
+        ->except([$namaInput, 'search', 'page'])
         ->filter(fn ($nilai) => is_scalar($nilai) && $nilai !== '')
         ->all();
 
@@ -52,7 +53,7 @@
                     </span>
 
                     <label for="{{ $idInput }}" class="sr-only">Cari</label>
-                    <input type="search" name="search" id="{{ $idInput }}" x-model="kataKunci"
+                    <input type="search" name="{{ $namaInput }}" id="{{ $idInput }}" x-model="kataKunci"
                            autocomplete="off"
                            placeholder="{{ $placeholder }}"
                            class="w-full border border-slate-300 rounded-lg pl-10 pr-10 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"

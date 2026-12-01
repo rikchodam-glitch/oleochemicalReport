@@ -358,7 +358,7 @@ trait SparepartExportTrait
             'Satuan'              => 'Kolom UN laporan stok gudang G001 (bukan lokasi penyimpanan, lokasi ada di kolom "Lokasi G001"); material yang tidak ada di laporan stok dibiarkan kosong, sama dengan dashboard lama (kolom UOM daftar pantau TIDAK dipakai di berkas ini).',
             'Stok Gudang G001'    => 'Sisa stok gudang G001 pada laporan stok terakhir; material yang tidak ada di laporan stok ditulis 0 mengikuti dashboard lama (di halaman web material seperti itu tetap ditandai "datanya belum ada").',
             'Stok Min (MRP)'      => 'Safety Stk pada EXPORT MRP (MD07/MD04). Material yang tidak ada di berkas MRP diberi status "Belum MRP" dan tidak dinilai REORDER.',
-            'Status REORDER'      => 'Stok gudang G001 <= stok minimum (Safety Stk MRP). Material tanpa catatan stok dihitung sebagai stok nol.',
+            'Status REORDER'      => 'Stok gudang G001 < stok minimum (Safety Stk MRP); stok yang sama dengan minimum masih AMAN. Material tanpa catatan stok dihitung sebagai stok nol.',
             'Aksi'                => 'Kejar Delivery: ada PO terbuka; Kejar PO: ada PR terbuka tetapi PO belum dibuat; Cek/Buat PR: PR pernah/ada tetapi tidak terbuka; Buat PR: belum ada PR maupun PO.',
             'No PR / No PO'       => 'Dokumen paling relevan untuk material itu; kolom "Semua No PR" dan "Semua No PO" memuat seluruh nomor dokumen yang pernah dibaca.',
             'Requisitioner'       => 'Nama peminta dari berkas EXPORT PR yang dibaca (semua peminta digabung dengan titik koma bila lebih dari satu).',

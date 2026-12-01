@@ -8,6 +8,7 @@ use App\Models\SpMaterial;
 use App\Models\SpPantau;
 use App\Services\Sparepart\SparepartImportService;
 use App\Services\Sparepart\SparepartPantauService;
+use App\Services\Sparepart\SparepartSearchService;
 use App\Services\Sparepart\SparepartUnggahan;
 use Illuminate\Contracts\Database\Query\Builder as QueryBuilder;
 use Illuminate\Http\RedirectResponse;
@@ -29,6 +30,10 @@ use Throwable;
 class SparepartController extends Controller
 {
     use SparepartExportTrait;
+
+    public function __construct(private SparepartSearchService $pencarian)
+    {
+    }
 
     /** Jumlah baris tabel keadaan yang ditampilkan per halaman. */
     private const BARIS_PER_HALAMAN = 50;
@@ -376,21 +381,7 @@ class SparepartController extends Controller
             ]);
 
         if ($saringan['q'] !== '') {
-            $kunci = $saringan['q'];
-
-            $query->where(function (QueryBuilder $sub) use ($kunci): void {
-                $sub->where('sp_pantau.kode_material', 'like', '%' . $kunci . '%')
-                    ->orWhere('sp_pantau.deskripsi', 'like', '%' . $kunci . '%')
-                    ->orWhere('sp_material.deskripsi', 'like', '%' . $kunci . '%')
-                    ->orWhere('sp_material.pr_no', 'like', '%' . $kunci . '%')
-                    ->orWhere('sp_material.pr_nums', 'like', '%' . $kunci . '%')
-                    ->orWhere('sp_material.pr_open_nums', 'like', '%' . $kunci . '%')
-                    ->orWhere('sp_material.po_no', 'like', '%' . $kunci . '%')
-                    ->orWhere('sp_material.po_nums', 'like', '%' . $kunci . '%')
-                    ->orWhere('sp_material.po_open_nums', 'like', '%' . $kunci . '%')
-                    ->orWhere('sp_material.vendor', 'like', '%' . $kunci . '%')
-                    ->orWhere('sp_material.mrp_type', 'like', '%' . $kunci . '%');
-            });
+            $this->pencarian->terapkanKataKunci($query, $saringan['q']);
         }
 
         if ($saringan['kode'] !== '') {

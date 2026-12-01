@@ -33,6 +33,7 @@ use App\Http\Controllers\ReportSearchController;
 use App\Http\Controllers\SparepartController;
 use App\Http\Controllers\SparepartPantauController;
 use App\Http\Controllers\SparepartRequestController;
+use App\Http\Controllers\SparepartSearchController;
 use App\Http\Controllers\StorageController;
 use App\Http\Controllers\ShiftScheduleController;
 use App\Http\Controllers\TechnicianController;
@@ -437,6 +438,10 @@ Route::post('/assets/unlinked-funcloc/run-sync', [AssetController::class, 'runAu
     // terkini per kode material (hasil upsert tiap import), import berkas, dan
     // riwayat import. Halaman awal langsung berupa tabel keadaan.
     Route::get('/sparepart', [SparepartController::class, 'index'])->name('sparepart.index');
+    // Saran pencarian utama halaman Spare Part (material, vendor, tipe MRP).
+    Route::get('/sparepart/cari', SparepartSearchController::class)
+        ->middleware('throttle:120,1')
+        ->name('sparepart.cari');
     Route::get('/sparepart/export', [SparepartController::class, 'export'])->name('sparepart.export');
     Route::get('/sparepart/impor', [SparepartController::class, 'impor'])->name('sparepart.impor');
     Route::post('/sparepart/impor', [SparepartController::class, 'imporProses'])->name('sparepart.impor.proses');
