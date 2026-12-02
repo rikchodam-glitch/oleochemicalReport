@@ -143,15 +143,14 @@
         'aksi'              => route('alat.index'),
         'saranUrl'          => route('alat.cari'),
         'idInput'           => 'alatSearch',
-        'placeholder'       => 'Cari kelompok, kode unit, jenis, lokasi, atau rak...',
+        'placeholder'       => 'Cari kelompok, kode unit, lokasi, atau rak...',
         'kataKunci'         => $kataKunci,
         'total'             => $daftar->total(),
         'satuan'            => 'alat',
-        'petunjuk'          => 'Pencarian mencakup kelompok, kode, jenis, lokasi, dan rak.',
+        'petunjuk'          => 'Pencarian mencakup kelompok, kode, lokasi, dan rak.',
         'filterTersembunyi' => array_filter([
             'lokasi' => $filter['lokasi'],
             'rak'    => $filter['rak'],
-            'jenis'  => $filter['jenis'],
             'grup'   => $filter['grup'],
             'status' => $filter['status'],
         ]),
@@ -180,15 +179,6 @@
                             <option value="{{ $rak->id }}" @selected((string) $filter['rak'] === (string) $rak->id)>{{ $rak->name }}</option>
                         @endforeach
                     </optgroup>
-                @endforeach
-            </select>
-        </div>
-        <div>
-            <label class="block text-[11px] font-medium text-slate-600 mb-1">Jenis</label>
-            <select name="jenis" onchange="this.form.requestSubmit()" class="rounded-lg border-slate-300 text-xs focus:border-teal-500 focus:ring-teal-500">
-                <option value="">Semua jenis</option>
-                @foreach($daftarJenis as $jenis)
-                    <option value="{{ $jenis->id }}" @selected((string) $filter['jenis'] === (string) $jenis->id)>{{ $jenis->name }}</option>
                 @endforeach
             </select>
         </div>

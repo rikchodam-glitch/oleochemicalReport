@@ -11,12 +11,12 @@ peminjaman/pengembalian lewat bot Telegram. Aturan bisnis dikonfirmasi user
   aktif.
 - **Rak** (`tool_racks`): selalu berada di bawah satu lokasi. Nama rak unik di
   dalam lokasinya.
-- **Jenis** (`tool_types`): kategori bebas buatan administrator (mis. Bor,
-  Kunci, Alat Ukur). Nama unik dan dapat dinonaktifkan.
+- **Jenis** (`tool_types`) adalah data lama. Sejak UI disederhanakan, master
+  Jenis tidak lagi ditampilkan atau dipilih pengguna; kolom `tool_type_id`
+  dibiarkan untuk kompatibilitas data lama.
 - **Kelompok** (`tool_groups`): menaungi beberapa unit dengan nama yang sama
-  (mis. Bor Batrai berisi BRBT001 dan BRBT002). Kelompok punya jenis dan
-  keterangan; nama kelompok unik. Mengganti nama kelompok ikut memperbarui
-  nama unit agar pencarian tetap konsisten.
+  (mis. Bor Batrai berisi BRBT001 dan BRBT002). Nama kelompok unik. Mengganti
+  nama kelompok ikut memperbarui nama unit agar pencarian tetap konsisten.
 - **Unit alat** (`tools`): satu baris = satu unit fisik dan wajib memilih
   kelompok. `code` wajib unik per unit. Setiap unit punya satu foto utama
   opsional.
@@ -29,7 +29,6 @@ Aturan hapus:
 
 - Lokasi tidak bisa dihapus bila masih punya rak.
 - Rak tidak bisa dihapus bila masih berisi alat.
-- Jenis tidak bisa dihapus bila masih dipakai kelompok.
 - Kelompok tidak bisa dihapus bila masih berisi unit.
 - Unit alat tidak bisa dihapus bila masih dipinjam/menunggu diterima.
 - Riwayat pinjaman menyimpan salinan nama/kode alat sehingga tetap terbaca
@@ -45,21 +44,22 @@ Tab utama:
 
 1. **Dashboard Tools**
    - Ringkasan total/tersedia/dipakai/rusak/barang kembali.
-   - Pencarian pintar dengan dropdown saran (kelompok, kode unit, jenis,
-     lokasi, rak) serta filter Lokasi, Rak, Jenis, Kelompok, dan status.
-   - Card ringkas per unit (thumbnail kecil + teks), dikelompokkan dan dapat
-     di-collapse per **Lokasi dan Rak**. Tersedia **Buka semua/Tutup semua**.
+   - Pencarian pintar dengan dropdown saran (kelompok, kode unit, lokasi,
+     rak) serta filter Lokasi, Rak, Kelompok, dan status. **Jenis tidak dipakai
+     lagi di UI.**
+   - Card ringkas gaya katalog/ecommerce: gambar di atas, teks minimal, grid
+     rapat (2–6 kolom mengikuti lebar layar).
+   - **Lokasi hanya menjadi pemisah**; yang dapat di-collapse adalah **Rak**
+     dan **Kelompok**. Tersedia **Buka semua/Tutup semua**.
    - Seluruh area card dapat diklik menuju halaman detail alat. Tombol aksi di
      dalam card tidak memicu navigasi.
-   - Card menampilkan kelompok, kode, jenis, status, peminjam, dan tombol
-     Pinjamkan untuk administrator.
+   - Card menampilkan kelompok, kode, status, peminjam, dan tombol Pinjamkan
+     untuk administrator.
    - Alat tanpa foto memakai gambar default `images/tools/default-tool.svg`.
    - Edit dan hapus alat dilakukan dari halaman detail alat.
-2. **Setting** - satu akses dengan sub-tab:
-   - **Jenis & Kelompok** - CRUD jenis dan kelompok alat dengan aturan hapus.
-   - **Lokasi & Rak** - CRUD lokasi dan rak, termasuk aturan hapus.
-   - **Tool Keeper** - daftar teknisi aktif ber-`telegram_id`; administrator
-     dapat menjadikan/melepas keeper. Hanya administrator yang boleh mengubah.
+2. **Setting** - satu halaman berisi **Kelompok** dan **Lokasi & Rak**
+   (tambahkan/ubah/hapus langsung di tempat), dengan sub-tab **Tool Keeper**
+   untuk penunjukan keeper. Tidak ada master Jenis.
 3. **Riwayat** - satu akses dengan sub-tab:
    - **Peminjaman** - filter status/tanggal/lokasi/rak dan pencarian, tombol
      Kembalikan per pinjaman.
@@ -67,8 +67,8 @@ Tab utama:
      dengan tombol **Terima** dan filter.
 
 Modal edit alat dibuat lebar (`max-w-2xl`), header/footer menempel, dan isi
-dapat discroll agar field bawah tidak terpotong pada layar pendek. Popover edit
-pada halaman Setting tidak lagi terpotong oleh card.
+dapat discroll agar field bawah tidak terpotong pada layar pendek. Form edit
+pada halaman Setting berupa form inline (bukan popover) supaya tidak terpotong.
 
 Form Pinjamkan di dashboard memakai pemilih peminjam:
 
@@ -256,9 +256,9 @@ penyerahan dan penerimaan, serta catatan.
    Telegram) supaya `/pakai`, `/pinjam`, dan `/selesai` muncul.
 3. Beri akses modul **Management Tools** pada halaman Hak Akses Bagian bila
    akun non-administrator perlu melihat dashboard.
-4. Buat **Jenis** dan **Kelompok**, lalu pilih kelompok pada setiap unit alat.
-   Data lama otomatis mendapat kelompok dari nama alat dan jenis **Umum**.
-5. Tandai satu/lebih teknisi aktif sebagai **Tool Keeper** di tab Tool Keeper.
+4. Buat **Kelompok** di halaman Setting, lalu pilih kelompok pada setiap unit
+   alat.
+5. Tandai satu/lebih teknisi aktif sebagai **Tool Keeper** di Setting.
 6. Pastikan `storage:link` ada dan `APP_URL` PROD memakai domain publik supaya
    foto/link form dapat dibuka dari Telegram.
 7. Uji `/pinjam`, `/pakai`, dan `/selesai` dari satu keeper dan satu teknisi.

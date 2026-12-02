@@ -5,14 +5,13 @@ use App\Models\Tool;
 use App\Models\ToolGroup;
 use App\Models\ToolLocation;
 use App\Models\ToolRack;
-use App\Models\ToolType;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 
 uses(RefreshDatabase::class);
 
 /**
- * Master jenis/kelompok alat dan pencarian pintar Management Tools.
+ * Master kelompok/lokasi alat dan pencarian pintar Management Tools.
  */
 beforeEach(function () {
     $this->seed();
@@ -20,8 +19,7 @@ beforeEach(function () {
 
     $this->lokasi = ToolLocation::create(['name' => 'Workshop']);
     $this->rak    = ToolRack::create(['tool_location_id' => $this->lokasi->id, 'name' => 'Rak A']);
-    $this->jenis  = ToolType::create(['name' => 'Bor']);
-    $this->grup   = ToolGroup::create(['tool_type_id' => $this->jenis->id, 'name' => 'Bor Batrai']);
+    $this->grup   = ToolGroup::create(['name' => 'Bor Batrai']);
 
     $this->alat = Tool::create([
         'tool_rack_id'  => $this->rak->id,
@@ -32,51 +30,40 @@ beforeEach(function () {
     ]);
 });
 
-test('halaman jenis dan kelompok dapat dibuka', function () {
+test('halaman kelompok dan lokasi dapat dibuka tanpa jenis', function () {
     $this->actingAs($this->admin)
         ->get(route('tools.catalog.index'))
         ->assertOk()
-        ->assertSee('Jenis & Kelompok')
-        ->assertSee('Bor Batrai');
+        ->assertSee('Kelompok & Lokasi')
+        ->assertSee('Bor Batrai')
+        ->assertDontSee('Jenis');
 });
 
-test('jenis dan kelompok dapat dikelola dan nama unit mengikuti kelompok', function () {
-    $this->actingAs($this->admin)->post(route('tools.types.store'), [
-        'name' => 'Kunci',
-    ])->assertRedirect();
-
-    $jenisBaru = ToolType::where('name', 'Kunci')->firstOrFail();
-
+test('kelompok dapat dikelola dan nama unit mengikuti kelompok', function () {
     $this->actingAs($this->admin)->post(route('tools.groups.store'), [
-        'tool_type_id' => $jenisBaru->id,
-        'name'         => 'Kunci Pas',
+        'name' => 'Kunci Pas',
     ])->assertRedirect();
 
     $grupBaru = ToolGroup::where('name', 'Kunci Pas')->firstOrFail();
 
     $this->actingAs($this->admin)->put(route('tools.groups.update', $this->grup->id), [
-        'tool_type_id' => $this->jenis->id,
-        'name'         => 'Bor Batrai 18V',
+        'name' => 'Bor Batrai 18V',
     ])->assertRedirect();
 
     expect($this->alat->fresh()->name)->toBe('Bor Batrai 18V')
-        ->and($grupBaru->type->name)->toBe('Kunci');
+        ->and($grupBaru->name)->toBe('Kunci Pas');
 });
 
-test('jenis atau kelompok yang masih dipakai tidak dapat dihapus', function () {
-    $this->actingAs($this->admin)->delete(route('tools.types.destroy', $this->jenis->id))
-        ->assertSessionHasErrors('jenis');
-
+test('kelompok yang masih dipakai tidak dapat dihapus', function () {
     $this->actingAs($this->admin)->delete(route('tools.groups.destroy', $this->grup->id))
         ->assertSessionHasErrors('kelompok');
 
-    expect(ToolType::whereKey($this->jenis->id)->exists())->toBeTrue()
-        ->and(ToolGroup::whereKey($this->grup->id)->exists())->toBeTrue();
+    expect(ToolGroup::whereKey($this->grup->id)->exists())->toBeTrue();
 });
 
-test('form alat memakai kelompok dan filter jenis', function () {
+test('form alat memakai kelompok', function () {
     $this->actingAs($this->admin)
-        ->get(route('tools.index', ['jenis' => $this->jenis->id]))
+        ->get(route('tools.index'))
         ->assertOk()
         ->assertSee('Bor Batrai')
         ->assertSee('BRBT001');
@@ -91,7 +78,7 @@ test('form alat memakai kelompok dan filter jenis', function () {
     expect(Tool::where('code', 'BRBT002')->firstOrFail()->name)->toBe('Bor Batrai');
 });
 
-test('pencarian dan saran menemukan kelompok, jenis, lokasi, rak, dan unit', function () {
+test('pencarian dan saran menemukan kelompok, lokasi, rak, dan unit', function () {
     $this->actingAs($this->admin)
         ->getJson(route('tools.cari', ['q' => 'bor']))
         ->assertOk()

@@ -1,7 +1,10 @@
 @php
     $subTabs = [
-        ['route' => 'tools.catalog.index', 'label' => 'Jenis & Kelompok', 'aktif' => 'tools.catalog.*'],
-        ['route' => 'tools.locations.index', 'label' => 'Lokasi & Rak', 'aktif' => 'tools.locations.*'],
+        [
+            'route' => 'tools.catalog.index',
+            'label' => 'Kelompok & Lokasi',
+            'aktif' => ['tools.catalog.*', 'tools.locations.*'],
+        ],
     ];
 
     if (auth()->user()?->punyaAkses('tools')) {

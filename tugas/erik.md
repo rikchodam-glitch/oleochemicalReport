@@ -6,10 +6,10 @@ Diperbarui: 2026-12-02 13:27 WIB
 - Mulai: 2026-12-02 13:27
 - Status: SELESAI (PR siap, menunggu review/merge integrator)
 - Modul/berkas yang disentuh:
-  - Management Tools: tab Setting (jenis/kelompok, lokasi/rak, keeper) dan Riwayat (peminjaman, barang kembali)
-  - Perbaikan modal edit alat (scroll/lebar) dan popover edit Setting
-  - Gambar default alat tanpa foto
-  - resources/views/tools, resources/views/alat, public/images/tools, tests/Feature/ManagementToolsTest.php
+  - Management Tools: Setting satu halaman (kelompok + lokasi/rak), Riwayat (peminjaman + barang kembali)
+  - Dashboard Tools: lokasi sebagai pemisah, collapse rak/kelompok, card ringkas ecommerce
+  - Hapus Jenis dari UI; modal edit alat; gambar default alat tanpa foto
+  - ToolController, AlatSayaController, PencarianToolService, views tools/alat, tests, docs
 - Catatan: berkas kotor sesi lain TIDAK ikut di-commit. PR: tugas/pr-rapikan-management-tools.md.
 
 ## Riwayat
