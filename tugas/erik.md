@@ -1,15 +1,20 @@
 # Papan Klaim: erik
 
-Diperbarui: 2026-12-01 08:51 WIB
+Diperbarui: 2026-12-02 10:15 WIB
 
-- Cabang aktif: `tugas/erik/reorder-dan-pencarian-sparepart`
-- Mulai: 2026-12-01 08:51
-- Status: SELESAI (PR siap, menunggu review/merge integrator)
+- Cabang aktif: `tugas/erik/selaraskan-data-cm-dengan-spreadsheet`
+- Mulai: 2026-12-01 16:41
+- Status: SEDANG DIKERJAKAN (menunggu PR/merge)
 - Modul/berkas yang disentuh:
-  - Reorder Spare Part: stok == minimum aman, reorder hanya stok < minimum
-  - Pencarian pintar halaman Sparepart (saran material/vendor/tipe MRP)
-  - SparepartImportService, SparepartPantauService, controller/service/view/test/docs
-- Catatan: berkas kotor sesi lain TIDAK ikut di-commit. PR: tugas/pr-reorder-dan-pencarian-sparepart.md.
+  - `app/Http/Controllers/CmController.php` — Overview menghitung semua baris reading aktif
+  - `app/Jobs/SyncGoogleSheetsJob.php` — tombol sync memaksa import inline
+  - `app/Jobs/ProcessCmFindingsImport.php` — equipment placeholder untuk tag di luar Master + hapus finding stale
+  - `app/Jobs/ProcessCmExcelImport.php` — hapus reading aktif stale + key reader untuk baris asosiatif FastExcel
+  - `tests/Feature/CmSyncImportModeTest.php` — tes inline, placeholder, hapus stale, key reading
+  - `tests/Feature/CmOverviewVisualBadTest.php` — tes reading tanpa angka pengukuran
+  - `docs/32-tampilan-riwayat-pembacaan-dan-temuan.md`
+- Catatan: `php artisan test` 908 passed (4664 assertions). Sync DEV 2 Des 2026 menghasilkan 604 finding (141 open, 463 closed, 477 foto) dan Overview November 437 reading. PROD perlu deploy PR ini lalu klik Sync; worker queue PROD sedang mati (job #142/#143 stuck processing), tetapi sync baru berjalan inline.
 
 ## Riwayat
-- tugas/erik/drag-drop-foto-aset (mulai 2026-11-30 14:30) -> dilanjutkan 2026-12-01 08:51
+- tugas/erik/reorder-dan-pencarian-sparepart (mulai 2026-12-01 08:51) -> dilanjutkan 2026-12-01 16:41
+- tugas/erik/selaraskan-data-cm-dengan-spreadsheet (mulai 2026-12-01 16:41)

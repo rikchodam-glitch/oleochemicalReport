@@ -45,10 +45,10 @@ class CmController extends Controller
         }
 
         // Query dasar dengan filter
-        // Hanya baris dengan minimal satu nilai pengukuran aktual (> 0) yang
-        // dihitung — baris semua 0/strip dianggap tidak ada pembacaan.
+        // Semua baris reading equipment aktif dihitung, termasuk baris yang
+        // hanya punya temuan visual (tanpa angka vibrasi), supaya total dan
+        // komposisi kondisi sama dengan sheet Status CM.
         $baseQuery = CmReading::query()
-            ->whereRaw($this->measureSql())
             ->whereHas('equipment', fn($q) => $q->active());
         if ($filterPt) {
             $baseQuery->whereHas('equipment', fn($q) => $q->where('pt_location', $filterPt));
@@ -993,7 +993,7 @@ class CmController extends Controller
         set_time_limit(300);
 
         try {
-            $results = SyncGoogleSheetsJob::runSync();
+            $results = SyncGoogleSheetsJob::runSync(true);
         } catch (\Exception $e) {
             Log::error('Sync Google Sheets gagal: ' . $e->getMessage());
 
@@ -1646,7 +1646,6 @@ class CmController extends Controller
         $filterStatus = $request->get('status', '');
 
         $query = CmReading::query()
-            ->whereRaw($this->measureSql())
             ->whereHas('equipment', fn($q) => $q->active());
         if ($filterPt) {
             $query->whereHas('equipment', fn($q) => $q->where('pt_location', $filterPt));
