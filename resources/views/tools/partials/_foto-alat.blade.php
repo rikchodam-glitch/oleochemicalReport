@@ -1,7 +1,8 @@
 @php
     $fotoUrl = $fotoUrl ?? null;
     $alt     = $alt ?? 'Alat';
-    $kelas   = $kelas ?? 'w-full h-full object-cover';
+    // object-contain: seluruh foto tetap terlihat, tidak terpotong.
+    $kelas   = $kelas ?? 'w-full h-full object-contain';
 @endphp
 
 <img src="{{ $fotoUrl ?: asset('images/tools/default-tool.svg') }}"
