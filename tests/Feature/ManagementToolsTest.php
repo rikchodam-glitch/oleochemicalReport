@@ -33,6 +33,80 @@ test('halaman management tools dapat dibuka administrator', function () {
     $this->actingAs($this->admin)->get(route('tools.keepers.index'))->assertOk()->assertSee('Tool Keeper');
 });
 
+test('menu management tools menggabungkan setting dan riwayat', function () {
+    $this->actingAs($this->admin)
+        ->get(route('tools.index'))
+        ->assertOk()
+        ->assertSee('Dashboard Tools')
+        ->assertSee('Setting')
+        ->assertSee('Riwayat');
+
+    $this->actingAs($this->admin)
+        ->get(route('tools.catalog.index'))
+        ->assertOk()
+        ->assertSee('Jenis & Kelompok')
+        ->assertSee('Lokasi & Rak')
+        ->assertSee('Tool Keeper');
+
+    $this->actingAs($this->admin)
+        ->get(route('tools.locations.index'))
+        ->assertOk()
+        ->assertSee('Lokasi Penyimpanan')
+        ->assertSee('Jenis & Kelompok');
+
+    $this->actingAs($this->admin)
+        ->get(route('tools.loans.index'))
+        ->assertOk()
+        ->assertSee('Riwayat Peminjaman')
+        ->assertSee('Barang Kembali')
+        ->assertSee('Peminjaman');
+
+    $this->actingAs($this->admin)
+        ->get(route('tools.returns.index'))
+        ->assertOk()
+        ->assertSee('Barang Kembali')
+        ->assertSee('Peminjaman');
+});
+
+test('modal edit alat memakai panel lebar dan dapat discroll', function () {
+    $lokasi = ToolLocation::create(['name' => 'Workshop Modal']);
+    $rak    = ToolRack::create(['tool_location_id' => $lokasi->id, 'name' => 'Rak Modal']);
+    $alat   = Tool::create([
+        'tool_rack_id' => $rak->id,
+        'name'         => 'Bor Modal',
+        'code'         => 'MDL001',
+        'status'       => Tool::STATUS_TERSEDIA,
+    ]);
+
+    $this->actingAs($this->admin)
+        ->get(route('alat.show', $alat->id))
+        ->assertOk()
+        ->assertSee('max-w-2xl', false)
+        ->assertSee('max-h-[calc(100vh-3rem)]', false)
+        ->assertSee('sticky top-0', false);
+});
+
+test('alat tanpa foto memakai gambar default', function () {
+    $lokasi = ToolLocation::create(['name' => 'Workshop Foto']);
+    $rak    = ToolRack::create(['tool_location_id' => $lokasi->id, 'name' => 'Rak Foto']);
+    $alat   = Tool::create([
+        'tool_rack_id' => $rak->id,
+        'name'         => 'Tang Tanpa Foto',
+        'code'         => 'FTD001',
+        'status'       => Tool::STATUS_TERSEDIA,
+    ]);
+
+    $this->actingAs($this->admin)
+        ->get(route('tools.index'))
+        ->assertOk()
+        ->assertSee(asset('images/tools/default-tool.svg'), false);
+
+    $this->actingAs($this->admin)
+        ->get(route('alat.show', $alat->id))
+        ->assertOk()
+        ->assertSee(asset('images/tools/default-tool.svg'), false);
+});
+
 test('dashboard admin menandai card dapat diklik dan rak dapat di-collapse', function () {
     $lokasi = ToolLocation::create(['name' => 'Workshop Klik']);
     $rak    = ToolRack::create(['tool_location_id' => $lokasi->id, 'name' => 'Rak Klik']);

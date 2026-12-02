@@ -1,15 +1,17 @@
 @php
     $tabs = [
         ['route' => 'tools.index', 'label' => 'Dashboard Tools', 'aktif' => 'tools.index'],
-        ['route' => 'tools.locations.index', 'label' => 'Lokasi & Rak', 'aktif' => 'tools.locations.*'],
-        ['route' => 'tools.catalog.index', 'label' => 'Jenis & Kelompok', 'aktif' => 'tools.catalog.*'],
-        ['route' => 'tools.returns.index', 'label' => 'Barang Kembali', 'aktif' => 'tools.returns.*'],
-        ['route' => 'tools.loans.index', 'label' => 'Riwayat Peminjaman', 'aktif' => 'tools.loans.*'],
+        [
+            'route' => 'tools.catalog.index',
+            'label' => 'Setting',
+            'aktif' => ['tools.catalog.*', 'tools.locations.*', 'tools.keepers.*'],
+        ],
+        [
+            'route' => 'tools.loans.index',
+            'label' => 'Riwayat',
+            'aktif' => ['tools.loans.*', 'tools.returns.*'],
+        ],
     ];
-
-    if (auth()->user()?->punyaAkses('tools')) {
-        $tabs[] = ['route' => 'tools.keepers.index', 'label' => 'Tool Keeper', 'aktif' => 'tools.keepers.*'];
-    }
 @endphp
 
 <div class="flex flex-wrap items-center gap-2 border-b border-slate-200 pb-2">

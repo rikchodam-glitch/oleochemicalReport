@@ -61,9 +61,10 @@
                 @foreach($pinjamanSaya as $pinjaman)
                     <div class="px-4 py-3 flex flex-wrap items-center gap-3">
                         <div class="w-12 h-12 rounded-lg bg-slate-100 overflow-hidden shrink-0">
-                            @if($pinjaman->tool?->foto_url)
-                                <img src="{{ $pinjaman->tool->foto_url }}" alt="{{ $pinjaman->tool_name }}" class="w-full h-full object-cover">
-                            @endif
+                            @include('tools.partials._foto-alat', [
+                                'fotoUrl' => $pinjaman->tool?->foto_url,
+                                'alt'     => $pinjaman->tool_name,
+                            ])
                         </div>
                         <div class="min-w-0 flex-1">
                             <a href="{{ $pinjaman->tool_id ? route('alat.show', $pinjaman->tool_id) : '#' }}"

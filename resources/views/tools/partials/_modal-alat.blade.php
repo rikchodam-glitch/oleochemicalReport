@@ -1,11 +1,13 @@
-<div id="modal-alat" class="hidden fixed inset-0 z-50">
-    <div class="absolute inset-0 bg-slate-900/50" data-tutup-modal-alat></div>
+<div id="modal-alat" class="hidden fixed inset-0 z-50 overflow-y-auto" role="dialog" aria-modal="true" aria-labelledby="judul-modal-alat">
+    <div class="fixed inset-0 bg-slate-900/50" data-tutup-modal-alat></div>
 
-    <div class="relative max-w-lg mx-auto mt-10 mb-10 bg-white rounded-xl shadow-xl border border-slate-200">
-        <div class="flex items-center justify-between gap-3 px-4 py-3 border-b border-slate-200">
-            <h3 id="judul-modal-alat" class="text-sm font-semibold text-slate-900">Tambah Alat</h3>
-            <button type="button" class="text-slate-400 hover:text-slate-600" data-tutup-modal-alat>&times;</button>
-        </div>
+    <div class="relative flex min-h-full items-start justify-center p-3 sm:p-6">
+        <div data-panel-alat class="w-full max-w-2xl my-2 sm:my-6 overflow-y-auto overscroll-contain rounded-xl border border-slate-200 bg-white shadow-xl max-h-[calc(100vh-1.5rem)] sm:max-h-[calc(100vh-3rem)]">
+            <div class="sticky top-0 z-10 flex items-center justify-between gap-3 border-b border-slate-200 bg-white px-4 py-3">
+                <h3 id="judul-modal-alat" class="text-sm font-semibold text-slate-900">Tambah Alat</h3>
+                <button type="button" class="rounded-lg p-1.5 text-xl leading-none text-slate-400 hover:bg-slate-100 hover:text-slate-600"
+                        aria-label="Tutup" data-tutup-modal-alat>&times;</button>
+            </div>
 
         <form id="form-alat" method="POST" action="{{ route('tools.items.store') }}" enctype="multipart/form-data" class="p-4 space-y-3">
             @csrf
@@ -86,7 +88,7 @@
                 Hapus foto lama
             </label>
 
-            <div class="flex items-center justify-end gap-2 pt-2 border-t border-slate-100">
+            <div class="sticky bottom-0 z-10 -mx-4 -mb-4 mt-1 flex items-center justify-end gap-2 border-t border-slate-100 bg-white px-4 py-3">
                 <button type="button" class="px-3 py-2 rounded-lg border border-slate-300 text-sm text-slate-600 hover:bg-slate-50" data-tutup-modal-alat>
                     Batal
                 </button>
@@ -95,6 +97,7 @@
                 </button>
             </div>
         </form>
+        </div>
     </div>
 </div>
 
@@ -102,6 +105,7 @@
 <script>
 (function () {
     const modal = document.getElementById('modal-alat');
+    const panel = modal ? modal.querySelector('[data-panel-alat]') : null;
     const form = document.getElementById('form-alat');
     const judul = document.getElementById('judul-modal-alat');
     const method = document.getElementById('alat-method');
@@ -118,12 +122,20 @@
     function buka() {
         modal.classList.remove('hidden');
         document.body.classList.add('overflow-hidden');
+
+        if (panel) panel.scrollTop = 0;
     }
 
     function tutup() {
         modal.classList.add('hidden');
         document.body.classList.remove('overflow-hidden');
     }
+
+    document.addEventListener('keydown', function (event) {
+        if (event.key === 'Escape' && ! modal.classList.contains('hidden')) {
+            tutup();
+        }
+    });
 
     document.querySelectorAll('[data-tutup-modal-alat]').forEach(function (el) {
         el.addEventListener('click', tutup);

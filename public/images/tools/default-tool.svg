@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400" role="img" aria-label="Foto alat belum tersedia">
+  <rect width="400" height="400" fill="#f1f5f9"/>
+  <circle cx="200" cy="188" r="92" fill="#e2e8f0"/>
+  <g fill="none" stroke="#94a3b8" stroke-width="12" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M151 258l-31 31a22 22 0 0031 31l31-31"/>
+    <path d="M151 258l49-49"/>
+    <path d="M200 209l-20-20a35 35 0 0149-49l25 25-25 25-17-17-12 12 17 17"/>
+    <path d="M218 191l31 31"/>
+  </g>
+  <path d="M145 284l-11 11" stroke="#cbd5e1" stroke-width="10" stroke-linecap="round"/>
+  <text x="200" y="332" fill="#64748b" font-family="Arial, Helvetica, sans-serif" font-size="17" font-weight="600" text-anchor="middle">FOTO BELUM TERSEDIA</text>
+</svg>
