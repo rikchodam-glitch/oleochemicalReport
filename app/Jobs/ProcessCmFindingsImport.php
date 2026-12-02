@@ -151,8 +151,14 @@ class ProcessCmFindingsImport implements ShouldQueue
         $idxStatus = $headerMap['Status'] ?? null;
         $idxRemark = $headerMap['Remark'] ?? null;
 
-        $preloadEq = CmEquipment::pluck('id', 'equipment_tag')->toArray();
+        // Kunci equipment dinormalisasi supaya variasi huruf besar/kecil atau
+        // spasi ganda tidak membuat equipment duplikat.
+        $preloadEq = [];
+        foreach (CmEquipment::all(['id', 'equipment_tag']) as $eq) {
+            $preloadEq[strtoupper(preg_replace('/\s+/u', ' ', trim((string) $eq->equipment_tag)))] = $eq->id;
+        }
         $now = now();
+        $sheetKodes = [];
 
         for ($r = 1; $r < count($rows); $r++) {
             $row = $rows[$r];
@@ -171,6 +177,7 @@ class ProcessCmFindingsImport implements ShouldQueue
                 continue;
             }
             $kodeFinding = trim((string) $kodeFinding);
+            $sheetKodes[$kodeFinding] = true;
 
             $equipmentTag = trim((string) ($row[$idxTag] ?? ''));
             if (empty($equipmentTag)) {
@@ -271,17 +278,31 @@ class ProcessCmFindingsImport implements ShouldQueue
             $tanggalAkhir = $status === 'closed' && $dateAction ? Carbon::parse($dateAction) : $now;
             $hariOpen = (int) $tanggalAwal->diffInDays($tanggalAkhir);
 
-            // Cari equipment. Equipment CM TIDAK dibuat otomatis dari data finding:
-            // finding untuk tag yang belum terdaftar di equipment CM dicatat
-            // sebagai unregistered (bukan membuat equipment baru yang bisa
-            // mencemari daftar CM dengan equipment tanpa data reading).
-            if (!isset($preloadEq[$equipmentTag])) {
+            // Cari equipment. Sesuai keputusan user, finding dengan tag yang
+            // belum ada di Master tetap diimpor memakai equipment placeholder
+            // nonaktif (in_master=false) supaya total Finding CM sama dengan
+            // spreadsheet, tanpa mencemari halaman Equipment Status.
+            $tagKey = strtoupper(preg_replace('/\s+/u', ' ', trim($equipmentTag)));
+            if (!isset($preloadEq[$tagKey])) {
+                $ptSheet = $idxPt !== null ? $this->cellVal($row[$idxPt] ?? null) : '';
+                $plantSheet = $idxPlant !== null ? $this->cellVal($row[$idxPlant] ?? null) : '';
+
+                $equipment = CmEquipment::create([
+                    'equipment_tag'  => $equipmentTag,
+                    'pt_location'    => $ptSheet ?: '-',
+                    'plant'          => $plantSheet ?: '-',
+                    'tipe_lubrikasi' => null,
+                    'is_active'      => false,
+                    'in_master'      => false,
+                    'deactivated_at' => $now,
+                ]);
+
+                $preloadEq[$tagKey] = $equipment->id;
+                $result['created_equipment_ids'][] = $equipment->id;
                 $result['unregistered_tags'][] = $equipmentTag;
                 $result['unregistered'] = ($result['unregistered'] ?? 0) + 1;
-                $result['total_diproses'] = ($result['total_diproses'] ?? 0) + 1;
-                continue;
             }
-            $eqId = $preloadEq[$equipmentTag];
+            $eqId = $preloadEq[$tagKey];
 
             // Cari cm_reading_id dari ID_CM_Parent
             $cmReadingId = null;
@@ -335,6 +356,22 @@ class ProcessCmFindingsImport implements ShouldQueue
 
             $result['total_diproses'] = ($result['total_diproses'] ?? 0) + 1;
             $this->syncProgress($result);
+        }
+
+        // Samakan isi Finding CM dengan spreadsheet: finding yang sudah tidak
+        // ada di sheet dihapus supaya total di aplikasi tidak terus bertambah.
+        // Hanya dilakukan bila sheet berhasil dibaca dan menghasilkan kode.
+        $result['deleted_stale_findings'] = 0;
+        if (count($sheetKodes) > 0) {
+            $staleQuery = CmFinding::whereNotIn('kode_finding', array_keys($sheetKodes));
+            $result['deleted_stale_findings'] = $staleQuery->count();
+            if ($result['deleted_stale_findings'] > 0) {
+                $staleQuery->delete();
+                \Illuminate\Support\Facades\Log::info('Finding CM: hapus finding stale', [
+                    'import_log_id' => $this->importLogId,
+                    'jumlah' => $result['deleted_stale_findings'],
+                ]);
+            }
         }
 
         return $result;

@@ -57,9 +57,10 @@ class SyncGoogleSheetsJob implements ShouldQueue
      * queue. Pada mode 'inline' (lihat self::importInline()) job import
      * dijalankan langsung di proses ini sehingga tidak butuh queue:work.
      *
+     * @param bool $forceInline Jalankan import di request ini, walaupun config mode queue.
      * @return array Hasil per sumber: ['data_cm' => ['status' => ..., 'message' => ...], ...]
      */
-    public static function runSync(): array
+    public static function runSync(bool $forceInline = false): array
     {
         $sources = [
             'data_cm' => [
@@ -108,7 +109,7 @@ class SyncGoogleSheetsJob implements ShouldQueue
                 $jobClass = $source['import_job'];
                 $job      = new $jobClass($path, $importLog->id, self::systemUserId());
 
-                if (self::importInline()) {
+                if ($forceInline || self::importInline()) {
                     self::runImportNow($job, $importLog);
 
                     $statusImport = $importLog->refresh()->status;

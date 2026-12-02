@@ -77,3 +77,25 @@ test('kartu ringkasan overview memakai hitungan baik yang mencakup visual bad', 
         ->assertSee('1 good + 1 visual bad', false)
         ->assertSee('sudah termasuk di Baik', false);
 });
+
+test('overview menghitung reading tanpa angka pengukuran', function () {
+    $equipment = CmEquipment::create([
+        'equipment_tag'  => 'TEST-VISUAL-TANPA-ANGKA',
+        'pt_location'    => 'PT-TEST',
+        'plant'          => 'PLANT-1',
+        'tipe_lubrikasi' => 'oli',
+    ]);
+
+    CmReading::create([
+        'cm_equipment_id' => $equipment->id,
+        'tanggal'         => '2026-10-05',
+        'status'          => 'start',
+        'kondisi'         => 'good',
+    ]);
+
+    $response = $this->actingAs($this->admin)
+        ->get('/cm/overview?tahun=2026&bulan=10');
+
+    $response->assertOk()
+        ->assertSee('75% kondisi vibrasi baik.', false);
+});

@@ -205,6 +205,28 @@ baris salinan kolaborasi tetap tidak bisa diedit langsung).
   sedangkan POST 15:46 gagal 419 karena sesi kedaluwarsa — bukan karena URL
   Google Sheets.
 
+## Sinkronisasi CM Mengikuti Sheet (2 Des 2026)
+
+- Tombol **Sync Google Sheets** sekarang **memaksa import inline** di proses
+  request, termasuk di PROD. Jadi sync tidak lagi bergantung pada service
+  `queue:work`; job yang tertinggal `processing` karena worker mati tidak
+  membuat data PROD diam.
+- Finding CM dengan **tag equipment yang belum ada di Master** tetap diimpor.
+  Import membuat equipment placeholder `in_master=false`, `is_active=false`,
+  sehingga finding muncul di halaman Finding CM tetapi tidak mengotori
+  Equipment Status/Overview.
+- Setiap sync **menghapus finding** yang sudah tidak ada di sheet dan
+  **menghapus reading equipment aktif** yang sudah tidak ada di
+  `Data AppSheet`/`Status CM`. Reading equipment nonaktif tetap disimpan sebagai
+  histori. Relasi `cm_reading_id` pada finding yang reading-nya dihapus
+  dilepas (null).
+- Overview menghitung **semua baris reading equipment aktif**, termasuk baris
+  yang hanya punya temuan visual (tanpa angka vibrasi), supaya total dan
+  komposisi kondisi sama dengan sheet `Status CM`.
+- Snapshot sync 2 Des 2026: **604 finding (141 open, 463 closed, 477 foto)**;
+  Overview November **437 reading**. Jika sheet bertambah lagi, klik Sync di
+  `.test` dan PROD; hasil keduanya akan mengikuti snapshot sheet saat sync.
+
 ## Catatan
 
 - Nilai kondisi tetap mengikuti sheet `Status CM`. Yang berubah adalah cara

@@ -1,8 +1,11 @@
 <?php
 
+use App\Jobs\ProcessCmExcelImport;
 use App\Jobs\ProcessCmFindingsImport;
 use App\Jobs\SyncGoogleSheetsJob;
 use App\Models\CmEquipment;
+use App\Models\CmFinding;
+use App\Models\CmReading;
 use App\Models\ImportLog;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -84,6 +87,23 @@ function cmUjiBerkasFinding(): string
 }
 
 /**
+ * Berkas Finding CM dengan tag equipment yang belum terdaftar di Master.
+ *
+ * @return string Path berkas xlsx
+ */
+function cmUjiBerkasFindingTagBaru(): string
+{
+    $tanggal = \PhpOffice\PhpSpreadsheet\Shared\Date::PHPToExcel(new \DateTime('2026-10-13'));
+
+    return cmUjiXlsx('finding-cm-tag-baru-uji.xlsx', [
+        'Finding CM' => [
+            ['No', 'Equipment Tag', 'Date Found', 'PT Location', 'Plant', 'Finding Foto 1', 'Analysis', 'Action', 'PIC', 'Severity Level', 'Status', 'Remark'],
+            [1, 'TAG-TIDAK-ADA', $tanggal, 'PT UJI', 'PLANT UJI', 'VIBRASI TINGGI', 'Analisa uji', 'Ganti bearing', 'Teknisi Uji', 'High', 'Open', 'Catatan uji'],
+        ],
+    ]);
+}
+
+/**
  * Menyiapkan data minimal agar import Finding CM benar-benar menyimpan baris:
  * satu user (pelaku sync) dan satu equipment CM dengan tag yang cocok.
  *
@@ -151,6 +171,150 @@ test('mode inline mengimpor Finding CM langsung tanpa queue worker', function ()
 
     expect(DB::table('cm_findings')->where('kode_finding', '1')->value('tanggal_temuan'))
         ->toBe('2026-10-13');
+});
+
+test('tombol sync memaksa mode inline walau config queue', function () {
+    Queue::fake();
+    Storage::fake('local');
+
+    config([
+        'cm.google_sheets.import_mode'    => 'queue',
+        'cm.google_sheets.data_cm_url'    => null,
+        'cm.google_sheets.finding_cm_url' => 'https://docs.google.com/spreadsheets/d/uji-sync-finding-cm/edit',
+    ]);
+
+    cmSiapkanDataSync();
+    Http::fake(['*' => Http::response(file_get_contents(cmUjiBerkasFinding()))]);
+
+    $hasil = SyncGoogleSheetsJob::runSync(true);
+
+    Queue::assertNothingPushed();
+
+    expect($hasil['finding_cm']['status'])->toBe('ok')
+        ->and($hasil['finding_cm']['message'])->toContain('langsung')
+        ->and(ImportLog::query()->latest('id')->first()->status)->toBe('completed')
+        ->and(DB::table('cm_findings')->count())->toBe(1);
+});
+
+test('finding dengan tag di luar master dibuatkan equipment placeholder nonaktif', function () {
+    Storage::fake('local');
+
+    config([
+        'cm.google_sheets.import_mode'    => 'inline',
+        'cm.google_sheets.data_cm_url'    => null,
+        'cm.google_sheets.finding_cm_url' => 'https://docs.google.com/spreadsheets/d/uji-sync-finding-cm/edit',
+    ]);
+
+    cmSiapkanDataSync();
+    Http::fake(['*' => Http::response(file_get_contents(cmUjiBerkasFindingTagBaru()))]);
+
+    SyncGoogleSheetsJob::runSync(true);
+
+    $equipment = CmEquipment::where('equipment_tag', 'TAG-TIDAK-ADA')->first();
+
+    expect($equipment)->not->toBeNull()
+        ->and($equipment->is_active)->toBeFalse()
+        ->and($equipment->in_master)->toBeFalse()
+        ->and(CmFinding::where('kode_finding', '1')->exists())->toBeTrue();
+});
+
+test('sync menghapus finding yang sudah tidak ada di sheet', function () {
+    Storage::fake('local');
+
+    config([
+        'cm.google_sheets.import_mode'    => 'inline',
+        'cm.google_sheets.data_cm_url'    => null,
+        'cm.google_sheets.finding_cm_url' => 'https://docs.google.com/spreadsheets/d/uji-sync-finding-cm/edit',
+    ]);
+
+    cmSiapkanDataSync();
+    $equipment = CmEquipment::where('equipment_tag', 'TAG-UJI-SYNC-1')->firstOrFail();
+
+    CmFinding::create([
+        'cm_equipment_id' => $equipment->id,
+        'kode_finding'    => 'OLD-STALE',
+        'severity'        => 'low',
+        'kategori'        => 'Uji',
+        'deskripsi'       => '-',
+        'status'          => 'open',
+        'tanggal_temuan'  => '2026-10-01',
+        'hari_open'       => 0,
+    ]);
+
+    Http::fake(['*' => Http::response(file_get_contents(cmUjiBerkasFinding()))]);
+
+    SyncGoogleSheetsJob::runSync(true);
+
+    expect(CmFinding::where('kode_finding', 'OLD-STALE')->exists())->toBeFalse()
+        ->and(CmFinding::where('kode_finding', '1')->exists())->toBeTrue();
+});
+
+test('key reading membaca baris asosiatif FastExcel dengan tanggal DateTimeImmutable', function () {
+    cmSiapkanDataSync();
+    $user = User::where('username', 'adminsyncuji')->firstOrFail();
+
+    $log = ImportLog::create([
+        'nama_file'   => 'uji-key-reading.xlsx',
+        'tipe_import' => 'cm_excel',
+        'status'      => 'processing',
+        'uploaded_by' => $user->id,
+    ]);
+
+    $job = new ProcessCmExcelImport('', $log->id, $user->id);
+    $method = new \ReflectionMethod(ProcessCmExcelImport::class, 'collectReadingKeys');
+    $method->setAccessible(true);
+
+    $keys = $method->invoke($job, [
+        [
+            'Equipment Tag' => 'TAG-UJI-SYNC-1',
+            'Date'          => new \DateTimeImmutable('2026-10-13'),
+        ],
+    ]);
+
+    expect($keys)->toHaveKey('TAG-UJI-SYNC-1|2026-10-13');
+});
+
+test('sync menghapus reading aktif yang sudah tidak ada di sheet', function () {
+    cmSiapkanDataSync();
+
+    $user = User::where('username', 'adminsyncuji')->firstOrFail();
+    $equipment = CmEquipment::where('equipment_tag', 'TAG-UJI-SYNC-1')->firstOrFail();
+
+    $log = ImportLog::create([
+        'nama_file'   => 'uji-stale-reading.xlsx',
+        'tipe_import' => 'cm_excel',
+        'status'      => 'processing',
+        'uploaded_by' => $user->id,
+    ]);
+
+    $reading = CmReading::create([
+        'cm_equipment_id' => $equipment->id,
+        'tanggal'         => '2026-10-01',
+        'status'          => 'start',
+        'kondisi'         => 'good',
+    ]);
+
+    $finding = CmFinding::create([
+        'cm_equipment_id' => $equipment->id,
+        'cm_reading_id'   => $reading->id,
+        'kode_finding'    => 'REF-READING',
+        'severity'        => 'low',
+        'kategori'        => 'Uji',
+        'deskripsi'       => '-',
+        'status'          => 'open',
+        'tanggal_temuan'  => '2026-10-01',
+        'hari_open'       => 0,
+    ]);
+
+    $job = new ProcessCmExcelImport('', $log->id, $user->id);
+    $method = new \ReflectionMethod(ProcessCmExcelImport::class, 'deleteStaleActiveReadings');
+    $method->setAccessible(true);
+
+    $dihapus = $method->invoke($job, ['TAG-UJI-SYNC-1|2026-10-13' => true]);
+
+    expect($dihapus)->toBe(1)
+        ->and(CmReading::whereKey($reading->id)->exists())->toBeFalse()
+        ->and($finding->fresh()->cm_reading_id)->toBeNull();
 });
 
 // ============================================================

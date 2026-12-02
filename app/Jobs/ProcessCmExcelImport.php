@@ -3,6 +3,7 @@
 namespace App\Jobs;
 
 use App\Models\CmEquipment;
+use App\Models\CmFinding;
 use App\Models\CmMonthlyTracking;
 use App\Models\CmReading;
 use App\Models\ImportLog;
@@ -128,6 +129,7 @@ class ProcessCmExcelImport implements ShouldQueue
             if (isset($sheets['Data AppSheet']) && count($sheets['Data AppSheet']) > 0) {
                 $result = $this->processDataAppSheet($sheets['Data AppSheet'], $result);
             }
+            $processedKeys = $this->collectReadingKeys($sheets['Data AppSheet'] ?? []);
             unset($sheets, $appSheet, $fastExcel);
             gc_collect_cycles();
 
@@ -138,6 +140,7 @@ class ProcessCmExcelImport implements ShouldQueue
             if (isset($sheets2['Status CM']) && count($sheets2['Status CM']) > 0) {
                 $result = $this->processStatusCm($sheets2['Status CM'], $result);
             }
+            $processedKeys += $this->collectReadingKeys($sheets2['Status CM'] ?? []);
             unset($sheets2, $statusCmSheet, $fastExcel2);
             gc_collect_cycles();
 
@@ -160,6 +163,8 @@ class ProcessCmExcelImport implements ShouldQueue
                     ['import_log_id' => $this->importLogId]
                 );
             }
+
+            $result['deleted_stale_readings'] = $this->deleteStaleActiveReadings($processedKeys);
 
             $this->rebuildMonthlyTracking();
             gc_collect_cycles();
@@ -498,6 +503,139 @@ class ProcessCmExcelImport implements ShouldQueue
      *
      * @return void
      */
+    /**
+     * Kumpulkan key equipment|tanggal dari baris sheet Data AppSheet/Status CM.
+     *
+     * Key dinormalisasi supaya perbedaan huruf besar/kecil atau spasi tidak
+     * membuat reading dianggap hilang.
+     *
+     * @param array<int, array<int, mixed>> $rows Baris sheet termasuk header.
+     * @return array<string, bool>
+     */
+    private function collectReadingKeys(array $rows): array
+    {
+        if (empty($rows)) {
+            return [];
+        }
+
+        $keys = [];
+
+        // FastExcel importSheets()->toArray() mengembalikan baris asosiatif
+        // (kunci = nama kolom). Tetap dukung bentuk numerik + baris header
+        // untuk pemakaian lain/tes.
+        $first = (array) reset($rows);
+        $asosiatif = array_key_exists('Equipment Tag', $first)
+            || array_key_exists('equipment_tag', $first);
+
+        if ($asosiatif) {
+            foreach ($rows as $row) {
+                $row = (array) $row;
+                $tag = trim((string) ($row['Equipment Tag'] ?? $row['equipment_tag'] ?? ''));
+                if ($tag === '') {
+                    continue;
+                }
+
+                $tanggal = $this->parseDate($row['Date'] ?? $row['date'] ?? null);
+                if (!$tanggal) {
+                    continue;
+                }
+
+                $keys[$this->normalizeTag($tag) . '|' . $tanggal] = true;
+            }
+
+            return $keys;
+        }
+
+        if (count($rows) < 2) {
+            return [];
+        }
+
+        $headers = array_map(
+            fn($header) => trim((string) $header),
+            array_shift($rows) ?? []
+        );
+        $map = array_flip($headers);
+        $idxTag = $map['Equipment Tag'] ?? null;
+        $idxDate = $map['Date'] ?? null;
+
+        if ($idxTag === null || $idxDate === null) {
+            return [];
+        }
+
+        foreach ($rows as $row) {
+            $tag = trim((string) ($row[$idxTag] ?? ''));
+            if ($tag === '') {
+                continue;
+            }
+
+            $tanggal = $this->parseDate($row[$idxDate] ?? null);
+            if (!$tanggal) {
+                continue;
+            }
+
+            $keys[$this->normalizeTag($tag) . '|' . $tanggal] = true;
+        }
+
+        return $keys;
+    }
+
+    /**
+     * Hapus reading equipment aktif yang sudah tidak ada di sheet.
+     *
+     * Reading equipment nonaktif tetap disimpan sebagai histori. Finding yang
+     * menunjuk ke reading yang dihapus dilepas relasinya (cm_reading_id null).
+     *
+     * @param array<string, bool> $sheetKeys Key equipment|tanggal dari sheet.
+     * @return int Jumlah reading yang dihapus.
+     */
+    private function deleteStaleActiveReadings(array $sheetKeys): int
+    {
+        if (empty($sheetKeys)) {
+            return 0;
+        }
+
+        $deletedIds = [];
+
+        CmReading::with('equipment')
+            ->whereHas('equipment', fn($q) => $q->active())
+            ->chunkById(500, function ($readings) use (&$deletedIds, $sheetKeys) {
+                foreach ($readings as $reading) {
+                    if (!$reading->equipment || !$reading->tanggal) {
+                        continue;
+                    }
+
+                    $key = $this->normalizeTag((string) $reading->equipment->equipment_tag)
+                        . '|' . $reading->tanggal->format('Y-m-d');
+
+                    if (!isset($sheetKeys[$key])) {
+                        $deletedIds[] = $reading->id;
+                    }
+                }
+            });
+
+        if (empty($deletedIds)) {
+            return 0;
+        }
+
+        CmFinding::whereIn('cm_reading_id', $deletedIds)->update(['cm_reading_id' => null]);
+        CmReading::whereIn('id', $deletedIds)->delete();
+
+        \Illuminate\Support\Facades\Log::info('CM reading: hapus reading aktif stale', [
+            'import_log_id' => $this->importLogId,
+            'jumlah'        => count($deletedIds),
+        ]);
+
+        return count($deletedIds);
+    }
+
+    /**
+     * Normalisasi tag equipment untuk pencocokan key sheet vs database.
+     */
+    private function normalizeTag(string $tag): string
+    {
+        return strtoupper(preg_replace('/\s+/u', ' ', trim($tag)));
+    }
+
     private function rebuildMonthlyTracking(): void
     {
         $tahunIni = (int) now()->year;
