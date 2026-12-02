@@ -17,9 +17,10 @@
                 @foreach($daftarMenunggu as $pinjaman)
                     <div class="p-4 flex flex-wrap items-center gap-3">
                         <div class="w-14 h-14 rounded-lg bg-slate-100 overflow-hidden shrink-0">
-                            @if($pinjaman->tool?->foto_url)
-                                <img src="{{ $pinjaman->tool->foto_url }}" alt="{{ $pinjaman->tool_name }}" class="w-full h-full object-cover">
-                            @endif
+                            @include('tools.partials._foto-alat', [
+                                'fotoUrl' => $pinjaman->tool?->foto_url,
+                                'alt'     => $pinjaman->tool_name,
+                            ])
                         </div>
                         <div class="min-w-0 flex-1">
                             <p class="text-sm font-semibold text-slate-900">
@@ -77,16 +78,10 @@
             @foreach($daftarPinjaman as $pinjaman)
                 <div class="bg-white rounded-xl border border-slate-200 p-4 flex flex-wrap items-center gap-4">
                     <div class="w-16 h-16 rounded-lg bg-slate-100 overflow-hidden shrink-0">
-                        @if($pinjaman->tool?->foto_url)
-                            <img src="{{ $pinjaman->tool->foto_url }}" alt="{{ $pinjaman->tool_name }}"
-                                 class="w-full h-full object-cover">
-                        @else
-                            <div class="w-full h-full flex items-center justify-center text-slate-300">
-                                <svg class="w-7 h-7" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"/>
-                                </svg>
-                            </div>
-                        @endif
+                        @include('tools.partials._foto-alat', [
+                            'fotoUrl' => $pinjaman->tool?->foto_url,
+                            'alt'     => $pinjaman->tool_name,
+                        ])
                     </div>
 
                     <div class="min-w-0 flex-1">

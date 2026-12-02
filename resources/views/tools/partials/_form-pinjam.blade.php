@@ -101,16 +101,10 @@
                                          data-rak="{{ $rak['id'] }}"
                                          data-status="{{ $alat['status'] }}">
                                         <div class="relative aspect-square bg-slate-100">
-                                            @if($alat['foto_url'])
-                                                <img src="{{ $alat['foto_url'] }}" alt="{{ $alat['group_name'] ?? $alat['name'] }}"
-                                                     class="w-full h-full object-cover" loading="lazy">
-                                            @else
-                                                <div class="w-full h-full flex items-center justify-center text-slate-300">
-                                                    <svg class="w-10 h-10" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"/>
-                                                    </svg>
-                                                </div>
-                                            @endif
+                                            @include('tools.partials._foto-alat', [
+                                                'fotoUrl' => $alat['foto_url'],
+                                                'alt'     => $alat['group_name'] ?? $alat['name'],
+                                            ])
                                             <span class="absolute top-2 left-2 px-2 py-0.5 rounded-full text-[11px] font-semibold {{ $warna }}">
                                                 {{ $alat['status_label'] }}
                                             </span>

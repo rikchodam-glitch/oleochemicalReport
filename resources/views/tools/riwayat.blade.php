@@ -6,12 +6,13 @@
     <span class="text-slate-300">/</span>
     <a href="{{ route('tools.index') }}" class="hover:text-slate-700">Management Tools</a>
     <span class="text-slate-300">/</span>
-    <span class="text-slate-900 font-medium">Riwayat Peminjaman</span>
+    <span class="text-slate-900 font-medium">Riwayat</span>
 @endsection
 
 @section('content')
 <div class="space-y-4">
     @include('tools.partials._tabs')
+    @include('tools.partials._tabs-riwayat')
 
     @if(session('success'))
         <x-alert type="success">{{ session('success') }}</x-alert>

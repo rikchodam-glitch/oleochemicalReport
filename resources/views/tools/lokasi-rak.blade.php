@@ -6,12 +6,15 @@
     <span class="text-slate-300">/</span>
     <a href="{{ route('tools.index') }}" class="hover:text-slate-700">Management Tools</a>
     <span class="text-slate-300">/</span>
+    <a href="{{ route('tools.catalog.index') }}" class="hover:text-slate-700">Setting</a>
+    <span class="text-slate-300">/</span>
     <span class="text-slate-900 font-medium">Lokasi &amp; Rak</span>
 @endsection
 
 @section('content')
 <div class="space-y-4">
     @include('tools.partials._tabs')
+    @include('tools.partials._tabs-setting')
 
     @if(session('success'))
         <x-alert type="success">{{ session('success') }}</x-alert>
@@ -28,7 +31,7 @@
     @endif
 
     <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
-        <div class="bg-white rounded-xl border border-slate-200 overflow-hidden">
+        <div class="bg-white rounded-xl border border-slate-200">
             <div class="px-4 py-3 border-b border-slate-200">
                 <h2 class="text-sm font-semibold text-slate-900">Lokasi Penyimpanan</h2>
                 <p class="text-xs text-slate-500">Lokasi fisik tempat rak berada.</p>
@@ -108,7 +111,7 @@
             </div>
         </div>
 
-        <div class="bg-white rounded-xl border border-slate-200 overflow-hidden">
+        <div class="bg-white rounded-xl border border-slate-200">
             <div class="px-4 py-3 border-b border-slate-200">
                 <h2 class="text-sm font-semibold text-slate-900">Rak</h2>
                 <p class="text-xs text-slate-500">

@@ -41,7 +41,7 @@ Modul hak akses `tools` (grup menu **Menu Utama**). Penulisan hanya untuk
 administrator; akun lain yang diberi akses hanya bisa membaca (middleware
 `hanya_baca`).
 
-Tab:
+Tab utama:
 
 1. **Dashboard Tools**
    - Ringkasan total/tersedia/dipakai/rusak/barang kembali.
@@ -53,15 +53,22 @@ Tab:
      dalam card tidak memicu navigasi.
    - Card menampilkan kelompok, kode, jenis, status, peminjam, dan tombol
      Pinjamkan untuk administrator.
+   - Alat tanpa foto memakai gambar default `images/tools/default-tool.svg`.
    - Edit dan hapus alat dilakukan dari halaman detail alat.
-2. **Lokasi & Rak** - CRUD lokasi dan rak, termasuk aturan hapus.
-3. **Jenis & Kelompok** - CRUD jenis dan kelompok alat dengan aturan hapus.
-4. **Barang Kembali** - daftar pengajuan pengembalian yang menunggu diterima,
-   dengan tombol **Terima** dan filter.
-5. **Riwayat Peminjaman** - filter status/tanggal/lokasi/rak dan pencarian,
-   tombol Kembalikan per pinjaman.
-6. **Tool Keeper** - daftar teknisi aktif ber-`telegram_id`; administrator
-   dapat menjadikan/melepas keeper. Hanya administrator yang boleh mengubah.
+2. **Setting** - satu akses dengan sub-tab:
+   - **Jenis & Kelompok** - CRUD jenis dan kelompok alat dengan aturan hapus.
+   - **Lokasi & Rak** - CRUD lokasi dan rak, termasuk aturan hapus.
+   - **Tool Keeper** - daftar teknisi aktif ber-`telegram_id`; administrator
+     dapat menjadikan/melepas keeper. Hanya administrator yang boleh mengubah.
+3. **Riwayat** - satu akses dengan sub-tab:
+   - **Peminjaman** - filter status/tanggal/lokasi/rak dan pencarian, tombol
+     Kembalikan per pinjaman.
+   - **Barang Kembali** - daftar pengajuan pengembalian yang menunggu diterima,
+     dengan tombol **Terima** dan filter.
+
+Modal edit alat dibuat lebar (`max-w-2xl`), header/footer menempel, dan isi
+dapat discroll agar field bawah tidak terpotong pada layar pendek. Popover edit
+pada halaman Setting tidak lagi terpotong oleh card.
 
 Form Pinjamkan di dashboard memakai pemilih peminjam:
 

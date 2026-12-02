@@ -6,6 +6,8 @@
     <span class="text-slate-300">/</span>
     @if($tampilTabs)
         <a href="{{ route('tools.index') }}" class="hover:text-slate-700">Management Tools</a>
+        <span class="text-slate-300">/</span>
+        <a href="{{ route('tools.loans.index') }}" class="hover:text-slate-700">Riwayat</a>
     @else
         <a href="{{ route('alat.index') }}" class="hover:text-slate-700">Peminjaman Alat</a>
     @endif
@@ -17,6 +19,7 @@
 <div class="space-y-4">
     @if($tampilTabs)
         @include('tools.partials._tabs')
+        @include('tools.partials._tabs-riwayat')
     @else
         <div class="flex items-center justify-between gap-3">
             <div>
@@ -110,9 +113,10 @@
                                 @foreach($rak['loans'] as $pinjaman)
                                     <div class="bg-white rounded-xl border border-slate-200 p-2.5 flex gap-3">
                                         <div class="w-20 h-20 rounded-lg bg-slate-100 overflow-hidden shrink-0">
-                                            @if($pinjaman['foto_url'])
-                                                <img src="{{ $pinjaman['foto_url'] }}" alt="{{ $pinjaman['group'] }}" class="w-full h-full object-cover">
-                                            @endif
+                                            @include('tools.partials._foto-alat', [
+                                                'fotoUrl' => $pinjaman['foto_url'],
+                                                'alt'     => $pinjaman['group'],
+                                            ])
                                         </div>
                                         <div class="min-w-0 flex-1">
                                             <div class="flex items-start justify-between gap-1">
