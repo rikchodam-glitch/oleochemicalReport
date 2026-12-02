@@ -6,7 +6,6 @@ use App\Models\Tool;
 use App\Models\ToolGroup;
 use App\Models\ToolLocation;
 use App\Models\ToolRack;
-use App\Models\ToolType;
 use App\Support\PencarianKataKunci;
 use Illuminate\Database\Eloquent\Builder;
 
@@ -14,7 +13,7 @@ use Illuminate\Database\Eloquent\Builder;
  * Satu sumber aturan pencarian Management Tools.
  *
  * Kata kunci dipecah menjadi token; SEMUA token harus cocok (AND), satu token
- * boleh cocok pada kode, nama unit, kelompok, jenis, lokasi, atau rak (OR).
+ * boleh cocok pada kode, nama unit, kelompok, lokasi, atau rak (OR).
  */
 class PencarianToolService
 {
@@ -56,7 +55,7 @@ class PencarianToolService
                             $grup->where(function (Builder $kolom) use ($pola): void {
                                 $kolom->where('name', 'like', $pola)
                                     ->orWhere('description', 'like', $pola);
-                            })->orWhereHas('type', fn (Builder $jenis) => $jenis->where('name', 'like', $pola));
+                            });
                         })
                         ->orWhereHas('rack', function (Builder $rak) use ($pola): void {
                             $rak->where('name', 'like', $pola)
@@ -100,11 +99,6 @@ CASE
     WHEN tools.code LIKE ? THEN 650
     WHEN COALESCE((SELECT name FROM tool_groups WHERE id = tools.tool_group_id), tools.name) LIKE ? THEN 600
     WHEN EXISTS (
-        SELECT 1 FROM tool_groups tg
-        JOIN tool_types tt ON tt.id = tg.tool_type_id
-        WHERE tg.id = tools.tool_group_id AND tt.name LIKE ?
-    ) THEN 500
-    WHEN EXISTS (
         SELECT 1 FROM tool_racks tr
         JOIN tool_locations tl ON tl.id = tr.tool_location_id
         WHERE tr.id = tools.tool_rack_id AND (tr.name LIKE ? OR tl.name LIKE ?)
@@ -120,7 +114,6 @@ SQL;
                 $kunci,
                 $awalan,
                 $pola,
-                $polaUtama,
                 $polaUtama,
                 $polaUtama,
                 $polaUtama,
@@ -155,7 +148,6 @@ SQL;
 
         foreach ([
             $this->saranKelompok($token, $basis),
-            $this->saranJenis($token, $basis),
             $this->saranLokasi($token, $basis),
             $this->saranRak($token, $basis),
         ] as $grup) {
@@ -177,7 +169,7 @@ SQL;
         $this->terapkan($dasar, $kunci);
         $jumlah = (clone $dasar)->count();
 
-        $query = (clone $dasar)->with(['group.type', 'rack.location', 'pinjamanAktif']);
+        $query = (clone $dasar)->with(['group', 'rack.location', 'pinjamanAktif']);
         $this->terapkanUrutan($query, $kunci);
 
         $items = $query->limit((int) config('pencarian_tools.batas_saran_alat', 5))
@@ -193,7 +185,6 @@ SQL;
                         $alat->statusLabel(),
                         $alat->rack?->location?->name,
                         $alat->rack?->name,
-                        $alat->group?->type?->name,
                     ])),
                     'url'      => route('alat.show', $alat->id),
                 ];
@@ -215,15 +206,14 @@ SQL;
 
         $jumlah = (clone $query)->count();
 
-        $items = $query->with('type')
-            ->withCount('tools')
+        $items = $query->withCount('tools')
             ->orderBy('name')
             ->limit((int) config('pencarian_tools.batas_saran_entitas', 3))
             ->get()
             ->map(fn (ToolGroup $grup): array => [
                 'kunci'    => 'kelompok-' . $grup->id,
                 'judul'    => $grup->name,
-                'subjudul' => 'Kelompok' . ($grup->type?->name ? ' · ' . $grup->type->name : ''),
+                'subjudul' => 'Kelompok',
                 'meta'     => $grup->tools_count . ' unit',
                 'url'      => route($basis . '.index', ['grup' => $grup->id]),
             ])
@@ -231,34 +221,6 @@ SQL;
             ->all();
 
         return ['tipe' => 'kelompok', 'label' => 'Kelompok', 'jumlah' => $jumlah, 'items' => $items];
-    }
-
-    /**
-     * @param array<int,string> $token
-     * @return array<string,mixed>
-     */
-    private function saranJenis(array $token, string $basis): array
-    {
-        $query = ToolType::query();
-        $this->terapkanTokenEntitas($query, ['name'], $token);
-
-        $jumlah = (clone $query)->count();
-
-        $items = $query->withCount('groups')
-            ->orderBy('name')
-            ->limit((int) config('pencarian_tools.batas_saran_entitas', 3))
-            ->get()
-            ->map(fn (ToolType $jenis): array => [
-                'kunci'    => 'jenis-' . $jenis->id,
-                'judul'    => $jenis->name,
-                'subjudul' => 'Jenis',
-                'meta'     => $jenis->groups_count . ' kelompok',
-                'url'      => route($basis . '.index', ['jenis' => $jenis->id]),
-            ])
-            ->values()
-            ->all();
-
-        return ['tipe' => 'jenis', 'label' => 'Jenis', 'jumlah' => $jumlah, 'items' => $items];
     }
 
     /**

@@ -23,8 +23,9 @@ use Illuminate\View\View;
 /**
  * Halaman Management Tools untuk administrator.
  *
- * Berisi dashboard card kompak per Lokasi > Rak, master Lokasi/Rak,
- * Jenis/Kelompok, pengajuan pengembalian, dan data pendukung form Pinjamkan.
+ * Berisi dashboard card kompak per Lokasi > Rak > Kelompok, master
+ * Kelompok/Lokasi/Rak, pengajuan pengembalian, dan data pendukung form
+ * Pinjamkan.
  */
 class ToolController extends Controller
 {
@@ -43,7 +44,7 @@ class ToolController extends Controller
         $filter    = $this->filterDariRequest($request);
 
         $query = Tool::query()->with([
-            'group.type',
+            'group',
             'rack.location',
             'pinjamanAktif.technician',
             'pinjamanAktif.borrowerDepartment',
@@ -72,8 +73,7 @@ class ToolController extends Controller
             'jumlahKembali'    => ToolLoan::query()->menungguKembali()->count(),
             'daftarLokasi'     => ToolLocation::query()->orderBy('name')->get(['id', 'name']),
             'daftarRak'        => ToolRack::query()->with('location')->orderBy('name')->get(),
-            'daftarJenis'      => ToolType::query()->withCount('groups')->orderBy('name')->get(),
-            'daftarKelompok'   => ToolGroup::query()->with('type')->withCount('tools')->orderBy('name')->get(),
+            'daftarKelompok'   => ToolGroup::query()->withCount('tools')->orderBy('name')->get(),
             'daftarTeknisi'    => $this->teknisiPerBagian(),
             'daftarDepartemen' => app(LocationHierarchyService::class)->semuaDepartemen(),
             'bolehTulis'       => (bool) auth()->user()?->bolehMenulis(),
@@ -81,41 +81,25 @@ class ToolController extends Controller
     }
 
     /**
-     * Halaman master lokasi dan rak.
+     * Halaman Setting: kelompok, lokasi, dan rak dalam satu halaman.
      */
-    public function lokasiRak(Request $request): View
+    public function lokasiRak(): View
     {
-        $daftarLokasi = ToolLocation::query()
-            ->withCount('racks')
-            ->orderBy('name')
-            ->get();
-
-        $terpilih = null;
-
-        if ($daftarLokasi->isNotEmpty()) {
-            $id = (int) $request->query('lokasi', $daftarLokasi->first()->id);
-            $terpilih = $daftarLokasi->firstWhere('id', $id) ?? $daftarLokasi->first();
-        }
-
-        if ($terpilih !== null) {
-            $terpilih->load(['racks' => fn ($query) => $query->withCount('tools')]);
-        }
-
-        return view('tools.lokasi-rak', [
-            'daftarLokasi' => $daftarLokasi,
-            'terpilih'     => $terpilih,
-            'bolehTulis'   => (bool) auth()->user()?->bolehMenulis(),
-        ]);
+        return $this->katalog();
     }
 
     /**
-     * Halaman master jenis dan kelompok alat.
+     * Halaman Setting: kelompok, lokasi, dan rak dalam satu halaman.
      */
     public function katalog(): View
     {
         return view('tools.katalog', [
-            'daftarJenis'    => ToolType::query()->withCount('groups')->orderBy('name')->get(),
-            'daftarKelompok' => ToolGroup::query()->with('type')->withCount('tools')->orderBy('name')->get(),
+            'daftarKelompok' => ToolGroup::query()->withCount('tools')->orderBy('name')->get(),
+            'daftarLokasi'   => ToolLocation::query()
+                ->withCount('racks')
+                ->with(['racks' => fn ($query) => $query->withCount('tools')])
+                ->orderBy('name')
+                ->get(),
             'bolehTulis'     => (bool) auth()->user()?->bolehMenulis(),
         ]);
     }
@@ -131,7 +115,7 @@ class ToolController extends Controller
         $query = ToolLoan::query()
             ->menungguKembali()
             ->with([
-                'tool.group.type',
+                'tool.group',
                 'tool.rack.location',
                 'technician',
                 'borrowerDepartment',
@@ -174,8 +158,7 @@ class ToolController extends Controller
             'bolehTulis'    => (bool) auth()->user()?->bolehMenulis(),
             'tampilTabs'    => true,
             'namaRuteTerima'=> 'tools.returns.terima',
-            'daftarLokasi'  => ToolLocation::query()->orderBy('name')->get(['id', 'name']),
-            'daftarJenis'   => ToolType::query()->orderBy('name')->get(['id', 'name']),
+            'daftarLokasi'   => ToolLocation::query()->orderBy('name')->get(['id', 'name']),
         ]);
     }
 
@@ -222,8 +205,10 @@ class ToolController extends Controller
 
         $toolLocation->update([
             'name'        => trim($data['name']),
-            'description' => $data['description'] ?? null,
-            'is_active'   => (bool) ($data['is_active'] ?? false),
+            'description' => $data['description'] ?? $toolLocation->description,
+            'is_active'   => array_key_exists('is_active', $data)
+                ? (bool) $data['is_active']
+                : $toolLocation->is_active,
         ]);
 
         return back()->with('success', 'Lokasi alat berhasil diperbarui.');
@@ -296,7 +281,7 @@ class ToolController extends Controller
 
         $toolRack->update([
             'name'        => trim($data['name']),
-            'description' => $data['description'] ?? null,
+            'description' => $data['description'] ?? $toolRack->description,
         ]);
 
         return back()->with('success', 'Rak berhasil diperbarui.');
@@ -405,9 +390,9 @@ class ToolController extends Controller
         ]);
 
         $toolGroup->update([
-            'tool_type_id' => $data['tool_type_id'] ?? null,
+            'tool_type_id' => $data['tool_type_id'] ?? $toolGroup->tool_type_id,
             'name'         => trim($data['name']),
-            'description'  => $data['description'] ?? null,
+            'description'  => $data['description'] ?? $toolGroup->description,
         ]);
 
         $toolGroup->tools()->update(['name' => trim($data['name'])]);
@@ -588,13 +573,24 @@ class ToolController extends Controller
             $idLokasi = $lokasi?->id ?? 0;
             $idRak    = $rak?->id ?? 0;
 
+            $idKelompok = $unit->group?->id ?? 0;
+
             $hasil[$idLokasi] ??= ['id' => $idLokasi, 'name' => $lokasi?->name ?? 'Tanpa Lokasi', 'rak' => []];
-            $hasil[$idLokasi]['rak'][$idRak] ??= ['id' => $idRak, 'name' => $rak?->name ?? 'Tanpa Rak', 'tools' => []];
-            $hasil[$idLokasi]['rak'][$idRak]['tools'][] = $this->dataKartu($unit);
+            $hasil[$idLokasi]['rak'][$idRak] ??= ['id' => $idRak, 'name' => $rak?->name ?? 'Tanpa Rak', 'kelompok' => []];
+            $hasil[$idLokasi]['rak'][$idRak]['kelompok'][$idKelompok] ??= [
+                'id'     => $idKelompok,
+                'name'   => $unit->group?->name ?? 'Tanpa Kelompok',
+                'tools'  => [],
+            ];
+            $hasil[$idLokasi]['rak'][$idRak]['kelompok'][$idKelompok]['tools'][] = $this->dataKartu($unit);
         }
 
         return array_values(array_map(function (array $lokasi): array {
-            $lokasi['rak'] = array_values($lokasi['rak']);
+            $lokasi['rak'] = array_values(array_map(function (array $rak): array {
+                $rak['kelompok'] = array_values($rak['kelompok']);
+
+                return $rak;
+            }, $lokasi['rak']));
 
             return $lokasi;
         }, $hasil));
@@ -665,9 +661,7 @@ class ToolController extends Controller
             'id'                => $alat->id,
             'name'              => $alat->name,
             'group_name'        => $alat->group?->name ?? $alat->name,
-            'type_name'         => $alat->group?->type?->name,
             'group_id'          => $alat->tool_group_id,
-            'jenis_id'          => $alat->group?->tool_type_id,
             'code'              => $alat->code,
             'status'            => $alat->status,
             'status_label'      => $menunggu ? 'Menunggu diterima' : $alat->statusLabel(),

@@ -96,7 +96,7 @@
 
                                     <div class="bg-white rounded-xl border border-slate-200 overflow-hidden flex flex-col"
                                          data-kartu-tool
-                                         data-cari="{{ strtolower(($alat['group_name'] ?? $alat['name']) . ' ' . $alat['code'] . ' ' . ($alat['type_name'] ?? '')) }}"
+                                         data-cari="{{ strtolower(($alat['group_name'] ?? $alat['name']) . ' ' . $alat['code']) }}"
                                          data-lokasi="{{ $lokasi['id'] }}"
                                          data-rak="{{ $rak['id'] }}"
                                          data-status="{{ $alat['status'] }}">
@@ -113,7 +113,7 @@
                                         <div class="p-3 space-y-2 flex-1 flex flex-col">
                                             <div>
                                                 <p class="text-sm font-semibold text-slate-900">{{ $alat['group_name'] ?? $alat['name'] }}</p>
-                                                <p class="text-xs text-slate-500">{{ $alat['code'] }}{{ ! empty($alat['type_name']) ? ' · ' . $alat['type_name'] : '' }}</p>
+                                                <p class="text-xs text-slate-500">{{ $alat['code'] }}</p>
                                             </div>
 
                                             <div class="text-xs text-slate-600 flex-1">

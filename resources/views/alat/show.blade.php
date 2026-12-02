@@ -68,8 +68,8 @@
                         {{ $menungguKembali ? 'Menunggu diterima' : $alat->statusLabel() }}
                     </span>
                     <span class="text-xs text-slate-500">Kode: {{ $alat->code }}</span>
-                    @if($alat->group?->type?->name)
-                        <span class="px-2 py-0.5 rounded bg-slate-100 text-[11px] font-medium text-slate-600">{{ $alat->group->type->name }}</span>
+                    @if($alat->group?->name)
+                        <span class="px-2 py-0.5 rounded bg-slate-100 text-[11px] font-medium text-slate-600">{{ $alat->group->name }}</span>
                     @endif
                 </div>
 
@@ -198,7 +198,7 @@
                     <tr>
                         <th class="text-left px-4 py-2 font-medium">Kode</th>
                         <th class="text-left px-4 py-2 font-medium">Peminjam</th>
-                        <th class="text-left px-4 py-2 font-medium">Jenis</th>
+                        <th class="text-left px-4 py-2 font-medium">Penanganan</th>
                         <th class="text-left px-4 py-2 font-medium">Dipinjam</th>
                         <th class="text-left px-4 py-2 font-medium">Dikembalikan</th>
                         <th class="text-left px-4 py-2 font-medium">Durasi</th>

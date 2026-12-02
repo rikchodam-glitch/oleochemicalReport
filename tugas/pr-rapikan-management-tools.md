@@ -6,41 +6,48 @@
   menempel, isi dapat discroll sendiri, dan posisi scroll direset setiap modal
   dibuka. Field bawah tidak lagi terpotong pada layar pendek.
 - **Navigasi dirapikan**:
-  - Tab utama kini **Dashboard Tools**, **Setting**, dan **Riwayat**.
-  - **Setting** menyatukan sub-tab **Jenis & Kelompok**, **Lokasi & Rak**, dan
-    **Tool Keeper**.
-  - **Riwayat** menyatukan sub-tab **Peminjaman** dan **Barang Kembali**.
+  - Tab utama: **Dashboard Tools**, **Setting**, **Riwayat**.
+  - **Setting** kini satu halaman berisi **Kelompok** dan **Lokasi & Rak**;
+    master **Jenis dihapus dari UI**. Tool Keeper tetap di Setting.
+  - **Riwayat** menyatukan **Peminjaman** dan **Barang Kembali**.
+- **Setting dibuat minimal**: form tambah/ubah langsung di halaman, tanpa
+  popover, tanpa kolom keterangan yang tidak perlu.
+- **Dashboard Tools**:
+  - Lokasi hanya menjadi pemisah.
+  - Collapse berfokus pada **Rak** dan **Kelompok**.
+  - Card diubah menjadi grid katalog/ecommerce yang ringkas (2–6 kolom).
 - **Gambar default alat**: alat tanpa foto memakai
-  `public/images/tools/default-tool.svg` pada dashboard, detail alat, form
-  pinjam/kembali, daftar pinjaman, dan halaman Barang Kembali.
-- Popover edit pada halaman Setting tidak lagi terpotong oleh `overflow-hidden`
-  card.
+  `public/images/tools/default-tool.svg` di dashboard, detail, form
+  pinjam/kembali, daftar pinjaman, dan Barang Kembali.
+- Pencarian tidak lagi menampilkan saran/master Jenis.
 
 ## Berkas
 
-- `resources/views/tools/partials/_tabs.blade.php`
-- `resources/views/tools/partials/_tabs-setting.blade.php` (baru)
-- `resources/views/tools/partials/_tabs-riwayat.blade.php` (baru)
-- `resources/views/tools/partials/_foto-alat.blade.php` (baru)
-- `public/images/tools/default-tool.svg` (baru)
-- `resources/views/tools/partials/_modal-alat.blade.php`
+- `app/Http/Controllers/ToolController.php`
+- `app/Http/Controllers/AlatSayaController.php`
+- `app/Services/PencarianToolService.php`
+- `resources/views/tools/index.blade.php`
 - `resources/views/tools/katalog.blade.php`
-- `resources/views/tools/lokasi-rak.blade.php`
+- `resources/views/tools/lokasi-rak.blade.php` (dihapus; digabung ke katalog)
+- `resources/views/tools/partials/_tabs-setting.blade.php`
+- `resources/views/tools/partials/_kartu-ringkas.blade.php`
+- `resources/views/tools/partials/_modal-alat.blade.php`
+- `resources/views/tools/partials/_form-pinjam.blade.php`
+- `resources/views/tools/partials/_foto-alat.blade.php`
+- `public/images/tools/default-tool.svg`
 - `resources/views/tools/keeper.blade.php`
 - `resources/views/tools/riwayat.blade.php`
 - `resources/views/tools/returns.blade.php`
-- `resources/views/tools/partials/_kartu-ringkas.blade.php`
-- `resources/views/tools/partials/_form-pinjam.blade.php`
-- `resources/views/tools/partials/_form-kembali.blade.php`
 - `resources/views/alat/index.blade.php`
 - `resources/views/alat/show.blade.php`
 - `tests/Feature/ManagementToolsTest.php`
+- `tests/Feature/ToolCatalogSearchTest.php`
 - `docs/33-management-tools.md`
 
 ## Bukti uji
 
-- `ManagementToolsTest`: **11 test hijau, 79 assertions**.
-- Seluruh suite: **905 test hijau, 4.673 assertions**.
+- `php artisan test --filter=Tool`: **46 test hijau, 251 assertions**.
+- Seluruh suite: **905 test hijau, 4.672 assertions**.
 - `php artisan view:cache` dan `npm run build` sukses.
 
 ## Catatan deploy

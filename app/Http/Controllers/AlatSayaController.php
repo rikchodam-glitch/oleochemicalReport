@@ -9,7 +9,6 @@ use App\Models\ToolGroup;
 use App\Models\ToolLoan;
 use App\Models\ToolLocation;
 use App\Models\ToolRack;
-use App\Models\ToolType;
 use App\Services\LocationHierarchyService;
 use App\Services\PencarianToolService;
 use App\Services\ToolLendingService;
@@ -48,7 +47,7 @@ class AlatSayaController extends Controller
         $filter           = $this->filterDariRequest($request);
 
         $query = Tool::query()->with([
-            'group.type',
+            'group',
             'rack.location',
             'pinjamanAktif.technician',
             'pinjamanAktif.borrowerDepartment',
@@ -81,8 +80,7 @@ class AlatSayaController extends Controller
             'daftarDepartemen' => $bolehMeminjamkan ? app(LocationHierarchyService::class)->semuaDepartemen() : collect(),
             'daftarLokasi'     => ToolLocation::query()->orderBy('name')->get(['id', 'name']),
             'daftarRak'        => ToolRack::query()->with('location')->orderBy('name')->get(),
-            'daftarJenis'      => ToolType::query()->orderBy('name')->get(['id', 'name']),
-            'daftarKelompok'   => ToolGroup::query()->with('type')->orderBy('name')->get(),
+            'daftarKelompok'   => ToolGroup::query()->orderBy('name')->get(),
         ]);
     }
 
@@ -102,7 +100,7 @@ class AlatSayaController extends Controller
 
         $filter = $request->validate($aturanFilter);
 
-        $tool->load(['rack.location', 'group.type']);
+        $tool->load(['rack.location', 'group']);
 
         $dari   = $filter['dari'] ?? null;
         $sampai = $filter['sampai'] ?? null;
@@ -166,7 +164,7 @@ class AlatSayaController extends Controller
 
         $query = ToolLoan::query()
             ->menungguKembali()
-            ->with(['tool.group.type', 'tool.rack.location', 'technician', 'borrowerDepartment', 'returnRequesterTechnician']);
+            ->with(['tool.group', 'tool.rack.location', 'technician', 'borrowerDepartment', 'returnRequesterTechnician']);
 
         if ($kataKunci !== '') {
             $pola = '%' . $kataKunci . '%';
@@ -190,7 +188,6 @@ class AlatSayaController extends Controller
             'tampilTabs'     => false,
             'namaRuteTerima' => 'alat.returns.terima',
             'daftarLokasi'   => ToolLocation::query()->orderBy('name')->get(['id', 'name']),
-            'daftarJenis'    => ToolType::query()->orderBy('name')->get(['id', 'name']),
         ]);
     }
 
@@ -419,7 +416,6 @@ class AlatSayaController extends Controller
                 'id'                => $unit->id,
                 'name'              => $unit->name,
                 'group_name'        => $unit->group?->name ?? $unit->name,
-                'type_name'         => $unit->group?->type?->name,
                 'code'              => $unit->code,
                 'status'            => $unit->status,
                 'status_label'      => $menunggu ? 'Menunggu diterima' : $unit->statusLabel(),

@@ -69,15 +69,6 @@
                 @endforeach
             </select>
         </div>
-        <div>
-            <label class="block text-[11px] font-medium text-slate-600 mb-1">Jenis</label>
-            <select name="jenis" class="rounded-lg border-slate-300 text-xs focus:border-teal-500 focus:ring-teal-500">
-                <option value="">Semua jenis</option>
-                @foreach($daftarJenis as $jenis)
-                    <option value="{{ $jenis->id }}" @selected((string) $filter['jenis'] === (string) $jenis->id)>{{ $jenis->name }}</option>
-                @endforeach
-            </select>
-        </div>
         <button type="submit" class="px-3 py-2 rounded-lg bg-teal-600 text-white text-sm font-semibold hover:bg-teal-700">Saring</button>
         <a href="{{ route($tampilTabs ? 'tools.returns.index' : 'alat.returns.index') }}"
            class="px-3 py-2 rounded-lg border border-slate-300 text-sm text-slate-600 hover:bg-slate-50">Reset</a>

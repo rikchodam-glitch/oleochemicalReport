@@ -6,7 +6,6 @@ use App\Models\ToolGroup;
 use App\Models\ToolLoan;
 use App\Models\ToolLocation;
 use App\Models\ToolRack;
-use App\Models\ToolType;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
@@ -28,7 +27,7 @@ beforeEach(function () {
 
 test('halaman management tools dapat dibuka administrator', function () {
     $this->actingAs($this->admin)->get(route('tools.index'))->assertOk()->assertSee('Management Tools');
-    $this->actingAs($this->admin)->get(route('tools.locations.index'))->assertOk()->assertSee('Lokasi Penyimpanan');
+    $this->actingAs($this->admin)->get(route('tools.locations.index'))->assertOk()->assertSee('Lokasi & Rak');
     $this->actingAs($this->admin)->get(route('tools.loans.index'))->assertOk()->assertSee('Riwayat Peminjaman');
     $this->actingAs($this->admin)->get(route('tools.keepers.index'))->assertOk()->assertSee('Tool Keeper');
 });
@@ -44,15 +43,16 @@ test('menu management tools menggabungkan setting dan riwayat', function () {
     $this->actingAs($this->admin)
         ->get(route('tools.catalog.index'))
         ->assertOk()
-        ->assertSee('Jenis & Kelompok')
+        ->assertSee('Kelompok & Lokasi')
+        ->assertSee('Kelompok')
         ->assertSee('Lokasi & Rak')
         ->assertSee('Tool Keeper');
 
     $this->actingAs($this->admin)
         ->get(route('tools.locations.index'))
         ->assertOk()
-        ->assertSee('Lokasi Penyimpanan')
-        ->assertSee('Jenis & Kelompok');
+        ->assertSee('Lokasi & Rak')
+        ->assertSee('Kelompok');
 
     $this->actingAs($this->admin)
         ->get(route('tools.loans.index'))
@@ -110,11 +110,13 @@ test('alat tanpa foto memakai gambar default', function () {
 test('dashboard admin menandai card dapat diklik dan rak dapat di-collapse', function () {
     $lokasi = ToolLocation::create(['name' => 'Workshop Klik']);
     $rak    = ToolRack::create(['tool_location_id' => $lokasi->id, 'name' => 'Rak Klik']);
+    $grup   = ToolGroup::create(['name' => 'Bor Klik']);
     $alat   = Tool::create([
-        'tool_rack_id' => $rak->id,
-        'name'         => 'Bor Klik',
-        'code'         => 'KLK001',
-        'status'       => Tool::STATUS_TERSEDIA,
+        'tool_rack_id'  => $rak->id,
+        'tool_group_id' => $grup->id,
+        'name'          => 'Bor Klik',
+        'code'          => 'KLK001',
+        'status'        => Tool::STATUS_TERSEDIA,
     ]);
 
     $this->actingAs($this->admin)
@@ -122,6 +124,7 @@ test('dashboard admin menandai card dapat diklik dan rak dapat di-collapse', fun
         ->assertOk()
         ->assertSee('data-href-card="' . route('alat.show', $alat->id) . '"', false)
         ->assertSee('aria-controls="rak-' . $rak->id . '"', false)
+        ->assertSee('aria-controls="kelompok-' . $rak->id . '-' . $grup->id . '"', false)
         ->assertSee('data-collapse-all="tutup"', false);
 });
 
@@ -142,9 +145,8 @@ test('lokasi, rak, dan alat dapat ditambah diubah lalu dihapus', function () {
     $rak = ToolRack::firstOrFail();
     expect($rak->tool_location_id)->toBe($lokasi->id);
 
-    $jenis = ToolType::create(['name' => 'Bor']);
-    $grup  = ToolGroup::create(['tool_type_id' => $jenis->id, 'name' => 'Bor Batrai']);
-    $grupBaru = ToolGroup::create(['tool_type_id' => $jenis->id, 'name' => 'Bor Batrai 18V']);
+    $grup     = ToolGroup::create(['name' => 'Bor Batrai']);
+    $grupBaru = ToolGroup::create(['name' => 'Bor Batrai 18V']);
 
     $this->actingAs($this->admin)->post(route('tools.items.store'), [
         'tool_rack_id'  => $rak->id,

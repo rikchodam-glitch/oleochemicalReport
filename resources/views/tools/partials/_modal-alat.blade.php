@@ -36,18 +36,14 @@
                 <label class="block text-xs font-medium text-slate-600 mb-1">Kelompok alat</label>
                 <select name="tool_group_id" id="alat-kelompok" required
                         class="w-full rounded-lg border-slate-300 text-sm focus:border-teal-500 focus:ring-teal-500">
-                    @forelse(($daftarKelompok ?? collect())->groupBy(fn($g) => $g->type?->name ?? 'Tanpa Jenis') as $labelJenis => $kelompokJenis)
-                        <optgroup label="{{ $labelJenis }}">
-                            @foreach($kelompokJenis as $kelompok)
-                                <option value="{{ $kelompok->id }}">{{ $kelompok->name }}</option>
-                            @endforeach
-                        </optgroup>
+                    @forelse(($daftarKelompok ?? collect()) as $kelompok)
+                        <option value="{{ $kelompok->id }}">{{ $kelompok->name }}</option>
                     @empty
                         <option value="">Belum ada kelompok</option>
                     @endforelse
                 </select>
                 @if(($daftarKelompok ?? collect())->isEmpty())
-                    <p class="text-[11px] text-amber-700 mt-1">Buat Jenis dan Kelompok lebih dulu di tab Jenis &amp; Kelompok.</p>
+                    <p class="text-[11px] text-amber-700 mt-1">Buat kelompok lebih dulu di Setting.</p>
                 @endif
             </div>
 
