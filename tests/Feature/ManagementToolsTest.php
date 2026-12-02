@@ -83,7 +83,9 @@ test('modal edit alat memakai panel lebar dan dapat discroll', function () {
         ->assertOk()
         ->assertSee('max-w-2xl', false)
         ->assertSee('max-h-[calc(100vh-3rem)]', false)
-        ->assertSee('sticky top-0', false);
+        ->assertSee('sticky top-0', false)
+        ->assertSee('id="alat-nama"', false)
+        ->assertSee('name="name"', false);
 });
 
 test('alat tanpa foto memakai gambar default', function () {
@@ -110,11 +112,11 @@ test('alat tanpa foto memakai gambar default', function () {
 test('dashboard admin menandai card dapat diklik dan rak dapat di-collapse', function () {
     $lokasi = ToolLocation::create(['name' => 'Workshop Klik']);
     $rak    = ToolRack::create(['tool_location_id' => $lokasi->id, 'name' => 'Rak Klik']);
-    $grup   = ToolGroup::create(['name' => 'Bor Klik']);
+    $grup   = ToolGroup::create(['name' => 'Bor Batrai']);
     $alat   = Tool::create([
         'tool_rack_id'  => $rak->id,
         'tool_group_id' => $grup->id,
-        'name'          => 'Bor Klik',
+        'name'          => 'Bor Unit Klik',
         'code'          => 'KLK001',
         'status'        => Tool::STATUS_TERSEDIA,
     ]);
@@ -122,6 +124,7 @@ test('dashboard admin menandai card dapat diklik dan rak dapat di-collapse', fun
     $this->actingAs($this->admin)
         ->get(route('tools.index'))
         ->assertOk()
+        ->assertSee('Bor Unit Klik')
         ->assertSee('data-href-card="' . route('alat.show', $alat->id) . '"', false)
         ->assertSee('aria-controls="rak-' . $rak->id . '"', false)
         ->assertSee('aria-controls="kelompok-' . $rak->id . '-' . $grup->id . '"', false)
@@ -151,6 +154,7 @@ test('lokasi, rak, dan alat dapat ditambah diubah lalu dihapus', function () {
     $this->actingAs($this->admin)->post(route('tools.items.store'), [
         'tool_rack_id'  => $rak->id,
         'tool_group_id' => $grup->id,
+        'name'          => 'Bor Cadangan',
         'code'          => 'brbt001',
         'status'        => Tool::STATUS_TERSEDIA,
         'note'          => 'Bor cadangan',
@@ -159,7 +163,7 @@ test('lokasi, rak, dan alat dapat ditambah diubah lalu dihapus', function () {
 
     $alat = Tool::firstOrFail();
     expect($alat->code)->toBe('BRBT001')
-        ->and($alat->name)->toBe('Bor Batrai')
+        ->and($alat->name)->toBe('Bor Cadangan')
         ->and($alat->status)->toBe(Tool::STATUS_TERSEDIA)
         ->and($alat->photo_path)->not->toBeNull();
 
@@ -169,6 +173,7 @@ test('lokasi, rak, dan alat dapat ditambah diubah lalu dihapus', function () {
     $this->actingAs($this->admin)->put(route('tools.items.update', $alat->id), [
         'tool_rack_id'  => $rak->id,
         'tool_group_id' => $grupBaru->id,
+        'name'          => 'Bor Cadangan Baru',
         'code'          => 'BRBT001',
         'status'        => Tool::STATUS_RUSAK,
         'note'          => 'Perlu servis',
@@ -177,7 +182,7 @@ test('lokasi, rak, dan alat dapat ditambah diubah lalu dihapus', function () {
 
     $alat->refresh();
 
-    expect($alat->name)->toBe('Bor Batrai 18V')
+    expect($alat->name)->toBe('Bor Cadangan Baru')
         ->and($alat->status)->toBe(Tool::STATUS_RUSAK)
         ->and($alat->photo_path)->not->toBe($fotoLama);
 

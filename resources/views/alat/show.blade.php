@@ -1,12 +1,12 @@
 @extends('layouts.app')
 
-@section('title', 'Detail Alat - ' . ($alat->group?->name ?? $alat->name))
+@section('title', 'Detail Alat - ' . $alat->name)
 @section('breadcrumb')
     <a href="{{ route('dashboard') }}" class="hover:text-slate-700">Dashboard</a>
     <span class="text-slate-300">/</span>
     <a href="{{ route('alat.index') }}" class="hover:text-slate-700">Peminjaman Alat</a>
     <span class="text-slate-300">/</span>
-    <span class="text-slate-900 font-medium">{{ $alat->group?->name ?? $alat->name }}</span>
+    <span class="text-slate-900 font-medium">{{ $alat->name }}</span>
 @endsection
 
 @section('content')
@@ -35,10 +35,10 @@
 
     <div class="flex flex-wrap items-center justify-between gap-3">
         <div>
-            <h2 class="text-lg font-semibold text-slate-900">{{ $alat->group?->name ?? $alat->name }} ({{ $alat->code }})</h2>
+            <h2 class="text-lg font-semibold text-slate-900">{{ $alat->name }} ({{ $alat->code }})</h2>
             <p class="text-xs text-slate-500">
                 {{ $alat->rack?->location?->name ?? '-' }} / Rak {{ $alat->rack?->name ?? '-' }}
-                @if($alat->group?->type?->name) · {{ $alat->group->type->name }} @endif
+                @if($alat->group?->name) &middot; {{ $alat->group->name }} @endif
             </p>
         </div>
         <div class="flex items-center gap-3">
@@ -115,7 +115,7 @@
                         <button type="button"
                                 class="tombol-pinjamkan px-3 py-2 rounded-lg border border-teal-300 text-teal-700 text-sm font-semibold hover:bg-teal-50"
                                 data-id="{{ $alat->id }}"
-                                data-nama="{{ $alat->group?->name ?? $alat->name }} ({{ $alat->code }})">
+                                data-nama="{{ $alat->name }} ({{ $alat->code }})">
                             Pinjamkan
                         </button>
                     @endif
@@ -135,6 +135,7 @@
                                 class="tombol-edit-alat px-3 py-2 rounded-lg border border-blue-300 text-blue-700 text-sm font-semibold hover:bg-blue-50"
                                 data-id="{{ $alat->id }}"
                                 data-grup="{{ $alat->tool_group_id }}"
+                                data-nama="{{ $alat->name }}"
                                 data-kode="{{ $alat->code }}"
                                 data-rak="{{ $alat->tool_rack_id }}"
                                 data-status="{{ $alat->status }}"

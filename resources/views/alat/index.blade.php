@@ -69,7 +69,7 @@
                         <div class="min-w-0 flex-1">
                             <a href="{{ $pinjaman->tool_id ? route('alat.show', $pinjaman->tool_id) : '#' }}"
                                class="text-sm font-semibold text-slate-900 hover:text-teal-700">
-                                {{ $pinjaman->tool?->group?->name ?? $pinjaman->tool_name }} ({{ $pinjaman->tool_code }})
+                                        {{ $pinjaman->tool?->name ?? $pinjaman->tool_name }} ({{ $pinjaman->tool_code }})
                             </a>
                             <p class="text-[11px] text-slate-500">
                                 Dipinjam {{ $pinjaman->borrowed_at?->format('d/m/Y H:i') }} &middot;
@@ -119,7 +119,7 @@
                                 <td class="px-4 py-2.5">
                                     <a href="{{ $pinjaman->tool_id ? route('alat.show', $pinjaman->tool_id) : '#' }}"
                                        class="font-medium text-slate-800 hover:text-teal-700">
-                                        {{ $pinjaman->tool?->group?->name ?? $pinjaman->tool_name }} ({{ $pinjaman->tool_code }})
+                                {{ $pinjaman->tool?->name ?? $pinjaman->tool_name }} ({{ $pinjaman->tool_code }})
                                     </a>
                                 </td>
                                 <td class="px-4 py-2.5 text-xs text-slate-600">{{ $pinjaman->peminjamLabel() }}</td>

@@ -24,7 +24,7 @@
                         </div>
                         <div class="min-w-0 flex-1">
                             <p class="text-sm font-semibold text-slate-900">
-                                {{ $pinjaman->tool?->group?->name ?? $pinjaman->tool_name }}
+                                {{ $pinjaman->tool?->name ?? $pinjaman->tool_name }}
                                 <span class="text-slate-500">({{ $pinjaman->tool_code }})</span>
                             </p>
                             <p class="text-xs text-slate-500">
@@ -86,7 +86,7 @@
 
                     <div class="min-w-0 flex-1">
                         <p class="text-sm font-semibold text-slate-900">
-                            {{ $pinjaman->tool?->group?->name ?? $pinjaman->tool_name }}
+                            {{ $pinjaman->tool?->name ?? $pinjaman->tool_name }}
                             <span class="text-slate-500">({{ $pinjaman->tool_code }})</span>
                         </p>
                         <p class="text-xs text-slate-500">
