@@ -19,6 +19,8 @@
 - **Gambar default alat**: alat tanpa foto memakai
   `public/images/tools/default-tool.svg` di dashboard, detail, form
   pinjam/kembali, daftar pinjaman, dan Barang Kembali.
+- **Foto alat tidak lagi terpotong**: semua thumbnail memakai
+  `object-contain`, jadi seluruh bagian foto tetap terlihat.
 - Pencarian tidak lagi menampilkan saran/master Jenis.
 
 ## Berkas
