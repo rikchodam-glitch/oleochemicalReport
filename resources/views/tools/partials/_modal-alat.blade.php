@@ -28,7 +28,7 @@
                     @endforelse
                 </select>
                 @if(($daftarRak ?? collect())->isEmpty())
-                    <p class="text-[11px] text-amber-700 mt-1">Buat Lokasi dan Rak lebih dulu di Setting.</p>
+                    <p class="text-[11px] text-amber-700 mt-1">Buat Lemari dan Rak lebih dulu di Setting.</p>
                 @endif
             </div>
 

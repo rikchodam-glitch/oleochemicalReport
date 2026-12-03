@@ -27,7 +27,7 @@ beforeEach(function () {
 
 test('halaman management tools dapat dibuka administrator', function () {
     $this->actingAs($this->admin)->get(route('tools.index'))->assertOk()->assertSee('Management Tools');
-    $this->actingAs($this->admin)->get(route('tools.locations.index'))->assertOk()->assertSee('Lokasi & Rak');
+    $this->actingAs($this->admin)->get(route('tools.locations.index'))->assertOk()->assertSee('Lemari & Rak');
     $this->actingAs($this->admin)->get(route('tools.loans.index'))->assertOk()->assertSee('Riwayat Peminjaman');
     $this->actingAs($this->admin)->get(route('tools.keepers.index'))->assertOk()->assertSee('Tool Keeper');
 });
@@ -43,15 +43,15 @@ test('menu management tools menggabungkan setting dan riwayat', function () {
     $this->actingAs($this->admin)
         ->get(route('tools.catalog.index'))
         ->assertOk()
-        ->assertSee('Kelompok & Lokasi')
+        ->assertSee('Kelompok & Lemari')
         ->assertSee('Kelompok')
-        ->assertSee('Lokasi & Rak')
+        ->assertSee('Lemari & Rak')
         ->assertSee('Tool Keeper');
 
     $this->actingAs($this->admin)
         ->get(route('tools.locations.index'))
         ->assertOk()
-        ->assertSee('Lokasi & Rak')
+        ->assertSee('Lemari & Rak')
         ->assertSee('Kelompok');
 
     $this->actingAs($this->admin)
@@ -146,6 +146,34 @@ test('dashboard admin menandai card dapat diklik dan rak dapat di-collapse', fun
         ->assertSee('aria-controls="rak-' . $rak->id . '"', false)
         ->assertSee('aria-controls="kelompok-' . $rak->id . '-' . $grup->id . '"', false)
         ->assertSee('data-collapse-all="tutup"', false);
+});
+
+test('dashboard mengurutkan lemari dan nomor rak secara alami', function () {
+    $grup = ToolGroup::create(['name' => 'Urut Uji']);
+
+    $lokasi10 = ToolLocation::create(['name' => 'Lemari 10']);
+    $lokasi2  = ToolLocation::create(['name' => 'Lemari 2']);
+    $rak10    = ToolRack::create(['tool_location_id' => $lokasi10->id, 'name' => 'Rak 10']);
+    $rak2     = ToolRack::create(['tool_location_id' => $lokasi2->id, 'name' => 'Rak 2']);
+
+    foreach ([[$rak10, 'U10'], [$rak2, 'U2']] as [$rak, $kode]) {
+        Tool::create([
+            'tool_rack_id'  => $rak->id,
+            'tool_group_id' => $grup->id,
+            'name'          => 'Unit ' . $kode,
+            'code'          => $kode,
+            'status'        => Tool::STATUS_TERSEDIA,
+        ]);
+    }
+
+    $html = (string) $this->actingAs($this->admin)->get(route('tools.index'))->assertOk()->getContent();
+
+    expect(strpos($html, 'data-grup-lokasi="' . $lokasi2->id . '"'))
+        ->toBeLessThan(strpos($html, 'data-grup-lokasi="' . $lokasi10->id . '"'))
+        ->and(strpos($html, 'data-grup-rak="' . $rak2->id . '"'))
+        ->toBeLessThan(strpos($html, 'data-grup-rak="' . $rak10->id . '"'))
+        ->and($html)->toContain('Lemari')
+        ->and($html)->toContain('No. Rak');
 });
 
 test('lokasi, rak, dan alat dapat ditambah diubah lalu dihapus', function () {

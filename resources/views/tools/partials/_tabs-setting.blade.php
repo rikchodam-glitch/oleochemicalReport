@@ -2,7 +2,7 @@
     $subTabs = [
         [
             'route' => 'tools.catalog.index',
-            'label' => 'Kelompok & Lokasi',
+            'label' => 'Kelompok & Lemari',
             'aktif' => ['tools.catalog.*', 'tools.locations.*'],
         ],
     ];

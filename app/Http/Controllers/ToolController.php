@@ -189,7 +189,7 @@ class ToolController extends Controller
             'is_active'   => (bool) ($data['is_active'] ?? true),
         ]);
 
-        return back()->with('success', 'Lokasi alat berhasil ditambahkan.');
+        return back()->with('success', 'Lemari berhasil ditambahkan.');
     }
 
     /**
@@ -211,7 +211,7 @@ class ToolController extends Controller
                 : $toolLocation->is_active,
         ]);
 
-        return back()->with('success', 'Lokasi alat berhasil diperbarui.');
+        return back()->with('success', 'Lemari berhasil diperbarui.');
     }
 
     /**
@@ -220,12 +220,12 @@ class ToolController extends Controller
     public function hapusLokasi(ToolLocation $toolLocation): RedirectResponse
     {
         if ($toolLocation->racks()->exists()) {
-            return back()->withErrors(['lokasi' => 'Lokasi masih punya rak. Pindahkan atau hapus raknya lebih dulu.']);
+            return back()->withErrors(['lokasi' => 'Lemari masih punya rak. Pindahkan atau hapus raknya lebih dulu.']);
         }
 
         $toolLocation->delete();
 
-        return back()->with('success', 'Lokasi alat berhasil dihapus.');
+        return back()->with('success', 'Lemari berhasil dihapus.');
     }
 
     /**
@@ -245,7 +245,7 @@ class ToolController extends Controller
             ->exists();
 
         if ($sudahAda) {
-            return back()->withErrors(['name' => 'Nama rak sudah dipakai di lokasi ini.']);
+            return back()->withErrors(['name' => 'Nama rak sudah dipakai di lemari ini.']);
         }
 
         ToolRack::create([
@@ -276,7 +276,7 @@ class ToolController extends Controller
             ->exists();
 
         if ($sudahAda) {
-            return back()->withErrors(['name' => 'Nama rak sudah dipakai di lokasi ini.']);
+            return back()->withErrors(['name' => 'Nama rak sudah dipakai di lemari ini.']);
         }
 
         $toolRack->update([
@@ -586,15 +586,21 @@ class ToolController extends Controller
             $hasil[$idLokasi]['rak'][$idRak]['kelompok'][$idKelompok]['tools'][] = $this->dataKartu($unit);
         }
 
-        return array_values(array_map(function (array $lokasi): array {
-            $lokasi['rak'] = array_values(array_map(function (array $rak): array {
-                $rak['kelompok'] = array_values($rak['kelompok']);
+        $daftarLokasi = array_values($hasil);
+        usort($daftarLokasi, fn (array $a, array $b): int => strnatcasecmp($a['name'], $b['name']));
 
-                return $rak;
-            }, $lokasi['rak']));
+        return array_map(function (array $lokasi): array {
+            $lokasi['rak'] = array_values($lokasi['rak']);
+            usort($lokasi['rak'], fn (array $a, array $b): int => strnatcasecmp($a['name'], $b['name']));
+
+            foreach ($lokasi['rak'] as &$rak) {
+                $rak['kelompok'] = array_values($rak['kelompok']);
+                usort($rak['kelompok'], fn (array $a, array $b): int => strnatcasecmp($a['name'], $b['name']));
+            }
+            unset($rak);
 
             return $lokasi;
-        }, $hasil));
+        }, $daftarLokasi);
     }
 
     /**
