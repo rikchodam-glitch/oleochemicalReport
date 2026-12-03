@@ -106,7 +106,7 @@
                                         <div class="w-20 h-20 rounded-lg bg-slate-100 overflow-hidden shrink-0">
                                             @include('tools.partials._foto-alat', [
                                                 'fotoUrl' => $pinjaman['foto_url'],
-                                                'alt'     => $pinjaman['group'],
+                                                'alt'     => $pinjaman['tool'],
                                             ])
                                         </div>
                                         <div class="min-w-0 flex-1">
@@ -114,9 +114,9 @@
                                                 <div class="min-w-0">
                                                     @if($pinjaman['tool_id'])
                                                         <a href="{{ route('alat.show', $pinjaman['tool_id']) }}"
-                                                           class="block text-sm font-semibold text-slate-900 truncate hover:text-teal-700">{{ $pinjaman['group'] }}</a>
+                                                           class="block text-sm font-semibold text-slate-900 truncate hover:text-teal-700">{{ $pinjaman['tool'] }}</a>
                                                     @else
-                                                        <p class="text-sm font-semibold text-slate-900">{{ $pinjaman['group'] }}</p>
+                                                        <p class="text-sm font-semibold text-slate-900">{{ $pinjaman['tool'] }}</p>
                                                     @endif
                                                     <p class="text-[11px] font-mono text-slate-500">{{ $pinjaman['code'] }}</p>
                                                 </div>

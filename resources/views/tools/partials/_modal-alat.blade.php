@@ -48,6 +48,13 @@
             </div>
 
             <div>
+                <label class="block text-xs font-medium text-slate-600 mb-1">Nama alat</label>
+                <input type="text" name="name" id="alat-nama" maxlength="150" required
+                       class="w-full rounded-lg border-slate-300 text-sm focus:border-teal-500 focus:ring-teal-500"
+                       placeholder="Contoh: Bor Batrai 18V">
+            </div>
+
+            <div>
                 <label class="block text-xs font-medium text-slate-600 mb-1">Kode unit</label>
                 <input type="text" name="code" id="alat-kode" maxlength="50" required
                        class="w-full rounded-lg border-slate-300 text-sm uppercase focus:border-teal-500 focus:ring-teal-500"
@@ -107,6 +114,7 @@
     const method = document.getElementById('alat-method');
     const rack = document.getElementById('alat-rack');
     const kelompok = document.getElementById('alat-kelompok');
+    const nama = document.getElementById('alat-nama');
     const kode = document.getElementById('alat-kode');
     const status = document.getElementById('alat-status');
     const catatan = document.getElementById('alat-catatan');
@@ -144,6 +152,7 @@
             form.action = '{{ route('tools.items.store') }}';
             method.value = '';
             judul.textContent = 'Tambah Alat';
+            nama.value = '';
             kode.value = '';
             status.disabled = false;
             status.value = 'tersedia';
@@ -164,6 +173,7 @@
             judul.textContent = 'Edit Alat';
             rack.value = tombol.dataset.rak;
             kelompok.value = tombol.dataset.grup;
+            nama.value = tombol.dataset.nama || '';
             kode.value = tombol.dataset.kode;
             catatan.value = tombol.dataset.catatan || '';
 

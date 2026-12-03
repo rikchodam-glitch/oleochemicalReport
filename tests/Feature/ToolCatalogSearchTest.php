@@ -39,7 +39,7 @@ test('halaman kelompok dan lokasi dapat dibuka tanpa jenis', function () {
         ->assertDontSee('Jenis');
 });
 
-test('kelompok dapat dikelola dan nama unit mengikuti kelompok', function () {
+test('kelompok dapat dikelola tanpa mengubah nama unit', function () {
     $this->actingAs($this->admin)->post(route('tools.groups.store'), [
         'name' => 'Kunci Pas',
     ])->assertRedirect();
@@ -50,7 +50,7 @@ test('kelompok dapat dikelola dan nama unit mengikuti kelompok', function () {
         'name' => 'Bor Batrai 18V',
     ])->assertRedirect();
 
-    expect($this->alat->fresh()->name)->toBe('Bor Batrai 18V')
+    expect($this->alat->fresh()->name)->toBe('Bor Batrai')
         ->and($grupBaru->name)->toBe('Kunci Pas');
 });
 
@@ -71,11 +71,12 @@ test('form alat memakai kelompok', function () {
     $this->actingAs($this->admin)->post(route('tools.items.store'), [
         'tool_rack_id'  => $this->rak->id,
         'tool_group_id' => $this->grup->id,
+        'name'          => 'Bor Batrai Unit 2',
         'code'          => 'BRBT002',
         'status'        => Tool::STATUS_TERSEDIA,
     ])->assertRedirect();
 
-    expect(Tool::where('code', 'BRBT002')->firstOrFail()->name)->toBe('Bor Batrai');
+    expect(Tool::where('code', 'BRBT002')->firstOrFail()->name)->toBe('Bor Batrai Unit 2');
 });
 
 test('pencarian dan saran menemukan kelompok, lokasi, rak, dan unit', function () {

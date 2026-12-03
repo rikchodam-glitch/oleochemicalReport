@@ -21,6 +21,9 @@
   pinjam/kembali, daftar pinjaman, dan Barang Kembali.
 - **Foto alat tidak lagi terpotong**: semua thumbnail memakai
   `object-contain`, jadi seluruh bagian foto tetap terlihat.
+- **Setiap unit alat punya nama sendiri** (diisi saat tambah/edit). Nama unit
+  tidak lagi disamakan dengan nama kelompok; mengganti nama kelompok tidak
+  mengubah nama unit.
 - Pencarian tidak lagi menampilkan saran/master Jenis.
 
 ## Berkas
@@ -48,8 +51,8 @@
 
 ## Bukti uji
 
-- `php artisan test --filter=Tool`: **46 test hijau, 251 assertions**.
-- Seluruh suite: **905 test hijau, 4.672 assertions**.
+- `php artisan test --filter=Tool`: **46 test hijau, 254 assertions**.
+- Seluruh suite: **905 test hijau, 4.675 assertions**.
 - `php artisan view:cache` dan `npm run build` sukses.
 
 ## Catatan deploy

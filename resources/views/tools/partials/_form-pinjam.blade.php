@@ -96,14 +96,14 @@
 
                                     <div class="bg-white rounded-xl border border-slate-200 overflow-hidden flex flex-col"
                                          data-kartu-tool
-                                         data-cari="{{ strtolower(($alat['group_name'] ?? $alat['name']) . ' ' . $alat['code']) }}"
+                                         data-cari="{{ strtolower($alat['name'] . ' ' . ($alat['group_name'] ?? '') . ' ' . $alat['code']) }}"
                                          data-lokasi="{{ $lokasi['id'] }}"
                                          data-rak="{{ $rak['id'] }}"
                                          data-status="{{ $alat['status'] }}">
                                         <div class="relative aspect-square bg-slate-100">
                                             @include('tools.partials._foto-alat', [
                                                 'fotoUrl' => $alat['foto_url'],
-                                                'alt'     => $alat['group_name'] ?? $alat['name'],
+                                                'alt'     => $alat['name'],
                                             ])
                                             <span class="absolute top-2 left-2 px-2 py-0.5 rounded-full text-[11px] font-semibold {{ $warna }}">
                                                 {{ $alat['status_label'] }}
@@ -112,8 +112,8 @@
 
                                         <div class="p-3 space-y-2 flex-1 flex flex-col">
                                             <div>
-                                                <p class="text-sm font-semibold text-slate-900">{{ $alat['group_name'] ?? $alat['name'] }}</p>
-                                                <p class="text-xs text-slate-500">{{ $alat['code'] }}</p>
+                                                <p class="text-sm font-semibold text-slate-900">{{ $alat['name'] }}</p>
+                                                <p class="text-xs text-slate-500">{{ $alat['code'] }}{{ ! empty($alat['group_name']) ? ' · ' . $alat['group_name'] : '' }}</p>
                                             </div>
 
                                             <div class="text-xs text-slate-600 flex-1">
@@ -128,7 +128,7 @@
                                                 <button type="button"
                                                         class="pilih-alat w-full px-3 py-2 rounded-lg bg-teal-600 text-white text-xs font-semibold hover:bg-teal-700"
                                                         data-id="{{ $alat['id'] }}"
-                                                        data-nama="{{ $alat['group_name'] ?? $alat['name'] }} ({{ $alat['code'] }})">
+                                                        data-nama="{{ $alat['name'] }} ({{ $alat['code'] }})">
                                                     Pilih Alat Ini
                                                 </button>
                                             @else

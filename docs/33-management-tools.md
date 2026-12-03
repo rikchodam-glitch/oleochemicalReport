@@ -14,12 +14,12 @@ peminjaman/pengembalian lewat bot Telegram. Aturan bisnis dikonfirmasi user
 - **Jenis** (`tool_types`) adalah data lama. Sejak UI disederhanakan, master
   Jenis tidak lagi ditampilkan atau dipilih pengguna; kolom `tool_type_id`
   dibiarkan untuk kompatibilitas data lama.
-- **Kelompok** (`tool_groups`): menaungi beberapa unit dengan nama yang sama
-  (mis. Bor Batrai berisi BRBT001 dan BRBT002). Nama kelompok unik. Mengganti
-  nama kelompok ikut memperbarui nama unit agar pencarian tetap konsisten.
-- **Unit alat** (`tools`): satu baris = satu unit fisik dan wajib memilih
-  kelompok. `code` wajib unik per unit. Setiap unit punya satu foto utama
-  opsional.
+- **Kelompok** (`tool_groups`): menaungi beberapa unit; setiap unit punya
+  **nama sendiri** (mis. kelompok Bor Batrai berisi unit “Bor Cadangan 1”,
+  “Bor Cadangan 2”). Mengganti nama kelompok TIDAK mengubah nama unit.
+- **Unit alat** (`tools`): satu baris = satu unit fisik, wajib punya nama
+  sendiri dan memilih kelompok. `code` wajib unik per unit. Setiap unit punya
+  satu foto utama opsional.
 
 Status unit: `tersedia`, `dipakai`, `rusak`. Status `dipakai` hanya diubah oleh
 layanan peminjaman; `rusak` diatur administrator saat unit tidak sedang
@@ -53,8 +53,8 @@ Tab utama:
      dan **Kelompok**. Tersedia **Buka semua/Tutup semua**.
    - Seluruh area card dapat diklik menuju halaman detail alat. Tombol aksi di
      dalam card tidak memicu navigasi.
-   - Card menampilkan kelompok, kode, status, peminjam, dan tombol Pinjamkan
-     untuk administrator.
+   - Card menampilkan **nama unit**, kode, kelompok, status, peminjam, dan
+     tombol Pinjamkan untuk administrator.
    - Alat tanpa foto memakai gambar default `images/tools/default-tool.svg`.
    - Edit dan hapus alat dilakukan dari halaman detail alat.
 2. **Setting** - satu halaman berisi **Kelompok** dan **Lokasi & Rak**

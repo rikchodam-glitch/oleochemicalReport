@@ -379,7 +379,8 @@ class ToolController extends Controller
     }
 
     /**
-     * Ubah kelompok alat dan samakan nama unit agar pencarian tetap konsisten.
+     * Ubah kelompok alat. Nama unit TIDAK diubah karena setiap unit punya nama
+     * sendiri.
      */
     public function ubahKelompok(Request $request, ToolGroup $toolGroup): RedirectResponse
     {
@@ -394,8 +395,6 @@ class ToolController extends Controller
             'name'         => trim($data['name']),
             'description'  => $data['description'] ?? $toolGroup->description,
         ]);
-
-        $toolGroup->tools()->update(['name' => trim($data['name'])]);
 
         return back()->with('success', 'Kelompok alat berhasil diperbarui.');
     }
@@ -422,20 +421,20 @@ class ToolController extends Controller
         $data = $request->validate([
             'tool_rack_id'  => ['required', 'exists:tool_racks,id'],
             'tool_group_id' => ['required', 'exists:tool_groups,id'],
+            'name'          => ['required', 'string', 'max:150'],
             'code'          => ['required', 'string', 'max:50', 'unique:tools,code'],
             'status'        => ['nullable', Rule::in([Tool::STATUS_TERSEDIA, Tool::STATUS_RUSAK])],
             'note'          => ['nullable', 'string', 'max:2000'],
             'photo'         => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:10240'],
         ]);
 
-        $grup = ToolGroup::query()->findOrFail($data['tool_group_id']);
         $foto = $request->file('photo');
         $path = $foto instanceof UploadedFile ? $foto->store('tools/photos', 'public') : null;
 
         Tool::create([
             'tool_rack_id'  => $data['tool_rack_id'],
-            'tool_group_id' => $grup->id,
-            'name'          => $grup->name,
+            'tool_group_id' => $data['tool_group_id'],
+            'name'          => trim($data['name']),
             'code'          => strtoupper(trim($data['code'])),
             'photo_path'    => $path,
             'status'        => $data['status'] ?? Tool::STATUS_TERSEDIA,
@@ -453,6 +452,7 @@ class ToolController extends Controller
         $data = $request->validate([
             'tool_rack_id'  => ['required', 'exists:tool_racks,id'],
             'tool_group_id' => ['required', 'exists:tool_groups,id'],
+            'name'          => ['required', 'string', 'max:150'],
             'code'          => ['required', 'string', 'max:50', Rule::unique('tools', 'code')->ignore($tool->id)],
             'status'        => ['nullable', Rule::in([Tool::STATUS_TERSEDIA, Tool::STATUS_RUSAK])],
             'note'          => ['nullable', 'string', 'max:2000'],
@@ -460,7 +460,6 @@ class ToolController extends Controller
             'hapus_foto'    => ['nullable', 'boolean'],
         ]);
 
-        $grup           = ToolGroup::query()->findOrFail($data['tool_group_id']);
         $sedangDipinjam = $tool->loans()->whereNull('returned_at')->exists();
         $statusBaru     = $data['status'] ?? Tool::STATUS_TERSEDIA;
 
@@ -487,8 +486,8 @@ class ToolController extends Controller
 
         $tool->update([
             'tool_rack_id'  => $data['tool_rack_id'],
-            'tool_group_id' => $grup->id,
-            'name'          => $grup->name,
+            'tool_group_id' => $data['tool_group_id'],
+            'name'          => trim($data['name']),
             'code'          => strtoupper(trim($data['code'])),
             'photo_path'    => $path,
             'status'        => $sedangDipinjam ? Tool::STATUS_DIPAKAI : $statusBaru,

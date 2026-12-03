@@ -15,8 +15,8 @@
      data-href-card="{{ route('alat.show', $alat['id']) }}"
      tabindex="0"
      role="link"
-     aria-label="Buka detail {{ $alat['group_name'] ?? $alat['name'] }} ({{ $alat['code'] }})"
-     data-cari="{{ strtolower(($alat['group_name'] ?? $alat['name']) . ' ' . $alat['code']) }}"
+     aria-label="Buka detail {{ $alat['name'] }} ({{ $alat['code'] }})"
+     data-cari="{{ strtolower($alat['name'] . ' ' . ($alat['group_name'] ?? '') . ' ' . $alat['code']) }}"
      data-lokasi="{{ $loopLokasiId ?? '' }}"
      data-rak="{{ $loopRakId ?? '' }}"
      data-status="{{ $alat['status'] }}">
@@ -24,7 +24,7 @@
     <div class="relative aspect-[4/3] overflow-hidden bg-slate-100">
         @include('tools.partials._foto-alat', [
             'fotoUrl' => $alat['foto_url'],
-            'alt'     => $alat['group_name'] ?? $alat['name'],
+            'alt'     => $alat['name'],
         ])
 
         <span class="absolute left-1.5 top-1.5 rounded-full px-1.5 py-0.5 text-[9px] font-semibold {{ $statusWarna }}">
@@ -33,10 +33,13 @@
     </div>
 
     <div class="flex flex-1 flex-col p-2">
-        <p class="truncate text-xs font-semibold text-slate-900" title="{{ $alat['group_name'] ?? $alat['name'] }}">
-            {{ $alat['group_name'] ?? $alat['name'] }}
+        <p class="truncate text-xs font-semibold text-slate-900" title="{{ $alat['name'] }}">
+            {{ $alat['name'] }}
         </p>
         <p class="font-mono text-[10px] text-slate-400">{{ $alat['code'] }}</p>
+        @if(! empty($alat['group_name']) && $alat['group_name'] !== $alat['name'])
+            <p class="truncate text-[10px] text-slate-400">{{ $alat['group_name'] }}</p>
+        @endif
 
         <p class="mt-1 min-h-[14px] truncate text-[10px] text-slate-500">
             @if(! empty($alat['menunggu_kembali']))
@@ -54,14 +57,14 @@
                     <button type="button"
                             class="tombol-pinjamkan w-full rounded-md bg-teal-600 px-2 py-1 text-[10px] font-semibold text-white hover:bg-teal-700"
                             data-id="{{ $alat['id'] }}"
-                            data-nama="{{ $alat['group_name'] ?? $alat['name'] }} ({{ $alat['code'] }})">
+                            data-nama="{{ $alat['name'] }} ({{ $alat['code'] }})">
                         Pinjamkan
                     </button>
                 @endif
             @else
                 @if($alat['boleh_pinjam'])
                     <form method="POST" action="{{ route('alat.pinjam', $alat['id']) }}" class="flex-1"
-                          onsubmit="return confirm('Pinjam {{ $alat['group_name'] ?? $alat['name'] }} ({{ $alat['code'] }}) untuk diri sendiri?')">
+                          onsubmit="return confirm('Pinjam {{ $alat['name'] }} ({{ $alat['code'] }}) untuk diri sendiri?')">
                         @csrf
                         <button type="submit" class="w-full rounded-md bg-teal-600 px-1.5 py-1 text-[10px] font-semibold text-white hover:bg-teal-700">
                             Pinjam
@@ -73,14 +76,14 @@
                     <button type="button"
                             class="tombol-pinjamkan flex-1 rounded-md border border-teal-300 px-1.5 py-1 text-[10px] font-semibold text-teal-700 hover:bg-teal-50"
                             data-id="{{ $alat['id'] }}"
-                            data-nama="{{ $alat['group_name'] ?? $alat['name'] }} ({{ $alat['code'] }})">
+                            data-nama="{{ $alat['name'] }} ({{ $alat['code'] }})">
                         Pinjamkan
                     </button>
                 @endif
 
                 @if($alat['boleh_kembalikan'])
                     <form method="POST" action="{{ route('alat.kembali', $alat['pinjaman_aktif_id']) }}" class="flex-1"
-                          onsubmit="return confirm('Ajukan pengembalian {{ $alat['group_name'] ?? $alat['name'] }} ({{ $alat['code'] }})?')">
+                          onsubmit="return confirm('Ajukan pengembalian {{ $alat['name'] }} ({{ $alat['code'] }})?')">
                         @csrf
                         <button type="submit" class="w-full rounded-md bg-amber-500 px-1.5 py-1 text-[10px] font-semibold text-white hover:bg-amber-600">
                             Kembali
