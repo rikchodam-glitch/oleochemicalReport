@@ -176,6 +176,53 @@ test('dashboard mengurutkan lemari dan nomor rak secara alami', function () {
         ->and($html)->toContain('No. Rak');
 });
 
+test('satu rak tetap utuh dalam satu halaman', function () {
+    $lokasi = ToolLocation::create(['name' => 'Lemari Besar']);
+    $rak    = ToolRack::create(['tool_location_id' => $lokasi->id, 'name' => 'Rak 1']);
+    $grup   = ToolGroup::create(['name' => 'Kelompok Besar']);
+
+    for ($i = 1; $i <= 40; $i++) {
+        Tool::create([
+            'tool_rack_id'  => $rak->id,
+            'tool_group_id' => $grup->id,
+            'name'          => 'Unit ' . $i,
+            'code'          => 'RAK1-' . str_pad((string) $i, 2, '0', STR_PAD_LEFT),
+            'status'        => Tool::STATUS_TERSEDIA,
+        ]);
+    }
+
+    $response = $this->actingAs($this->admin)->get(route('tools.index'))->assertOk();
+    $html     = (string) $response->getContent();
+
+    expect(substr_count($html, 'data-grup-rak="' . $rak->id . '"'))->toBe(1)
+        ->and($html)->toContain('RAK1-40')
+        ->and($html)->toContain('id="rak-' . $rak->id . '" class="hidden');
+});
+
+test('edit alat kembali ke dashboard dengan filter aktif', function () {
+    $lokasi = ToolLocation::create(['name' => 'Lemari Filter']);
+    $rak    = ToolRack::create(['tool_location_id' => $lokasi->id, 'name' => 'Rak Filter']);
+    $grup   = ToolGroup::create(['name' => 'Kelompok Filter']);
+    $alat   = Tool::create([
+        'tool_rack_id'  => $rak->id,
+        'tool_group_id' => $grup->id,
+        'name'          => 'Unit Filter',
+        'code'          => 'FLT001',
+        'status'        => Tool::STATUS_TERSEDIA,
+    ]);
+
+    $kembali = '/tools?search=filter&status=tersedia';
+
+    $this->actingAs($this->admin)->put(route('tools.items.update', $alat->id), [
+        'tool_rack_id'  => $rak->id,
+        'tool_group_id' => $grup->id,
+        'name'          => 'Unit Filter Baru',
+        'code'          => 'FLT001',
+        'status'        => Tool::STATUS_TERSEDIA,
+        'kembali'       => $kembali,
+    ])->assertRedirect($kembali);
+});
+
 test('lokasi, rak, dan alat dapat ditambah diubah lalu dihapus', function () {
     $this->actingAs($this->admin)->post(route('tools.locations.store'), [
         'name'        => 'Workshop Mekanik',

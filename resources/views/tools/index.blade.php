@@ -148,7 +148,7 @@
                     <div data-grup-rak="{{ $rak['id'] }}" class="overflow-hidden rounded-xl border border-slate-200 bg-white">
                         <button type="button"
                                 class="flex w-full items-center justify-between gap-2 bg-slate-50/80 px-3 py-2 text-left hover:bg-slate-100"
-                                data-collapse-toggle aria-expanded="true" aria-controls="rak-{{ $rak['id'] }}">
+                                data-collapse-toggle aria-expanded="false" aria-controls="rak-{{ $rak['id'] }}">
                             <span class="flex items-center gap-2 text-xs font-semibold text-slate-700">
                                 <svg data-collapse-chevron class="h-3.5 w-3.5 text-slate-400 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/>
@@ -161,12 +161,12 @@
                             </span>
                         </button>
 
-                        <div id="rak-{{ $rak['id'] }}" class="space-y-2 p-2">
+                        <div id="rak-{{ $rak['id'] }}" class="hidden space-y-2 p-2">
                             @foreach($rak['kelompok'] as $kelompok)
                                 <div data-grup-kelompok="{{ $kelompok['id'] }}">
                                     <button type="button"
                                             class="flex w-full items-center justify-between gap-2 px-1 py-1 text-left"
-                                            data-collapse-toggle aria-expanded="true" aria-controls="kelompok-{{ $rak['id'] }}-{{ $kelompok['id'] }}">
+                                            data-collapse-toggle aria-expanded="false" aria-controls="kelompok-{{ $rak['id'] }}-{{ $kelompok['id'] }}">
                                         <span class="flex items-center gap-1.5 text-[11px] font-semibold text-slate-500">
                                             <svg data-collapse-chevron class="h-3 w-3 text-slate-400 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/>
@@ -176,19 +176,20 @@
                                         <span class="text-[10px] text-slate-400">{{ count($kelompok['tools']) }}</span>
                                     </button>
 
-                                    <div id="kelompok-{{ $rak['id'] }}-{{ $kelompok['id'] }}"
-                                         class="mt-1 grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6">
-                                        @foreach($kelompok['tools'] as $alat)
-                                            @include('tools.partials._kartu-ringkas', [
-                                                'alat' => $alat,
-                                                'mode' => 'admin',
-                                                'bolehTulis' => $bolehTulis,
-                                                'lokasiName' => $lokasi['name'],
-                                                'rakName' => $rak['name'],
-                                                'loopLokasiId' => $lokasi['id'],
-                                                'loopRakId' => $rak['id'],
-                                            ])
-                                        @endforeach
+                                    <div id="kelompok-{{ $rak['id'] }}-{{ $kelompok['id'] }}" class="mt-1 hidden">
+                                        <div class="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6">
+                                            @foreach($kelompok['tools'] as $alat)
+                                                @include('tools.partials._kartu-ringkas', [
+                                                    'alat' => $alat,
+                                                    'mode' => 'admin',
+                                                    'bolehTulis' => $bolehTulis,
+                                                    'lokasiName' => $lokasi['name'],
+                                                    'rakName' => $rak['name'],
+                                                    'loopLokasiId' => $lokasi['id'],
+                                                    'loopRakId' => $rak['id'],
+                                                ])
+                                            @endforeach
+                                        </div>
                                     </div>
                                 </div>
                             @endforeach

@@ -52,6 +52,10 @@ Tab utama:
    - **Lemari menjadi pemisah**; yang dapat di-collapse adalah **Nomor Rak**
      dan **Kelompok**. Urutan memakai natural sort (Lemari 2 sebelum Lemari 10,
      Rak 2 sebelum Rak 10). Tersedia **Buka semua/Tutup semua**.
+   - Semua rak ditampilkan dalam satu halaman (tidak terpecah antar halaman).
+   - Tampilan awal semua rak/kelompok tertutup. Status buka/tutup disimpan di
+     browser, jadi tetap sama setelah refresh, ganti filter, peminjaman, atau
+     edit alat. Filter dashboard juga dipertahankan setelah edit.
    - Seluruh area card dapat diklik menuju halaman detail alat. Tombol aksi di
      dalam card tidak memicu navigasi.
    - Card menampilkan **nama unit**, kode, kelompok, status, peminjam, dan

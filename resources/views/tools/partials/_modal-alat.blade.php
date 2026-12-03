@@ -12,6 +12,8 @@
         <form id="form-alat" method="POST" action="{{ route('tools.items.store') }}" enctype="multipart/form-data" class="p-4 space-y-3">
             @csrf
             <input type="hidden" name="_method" id="alat-method" value="">
+            <input type="hidden" name="kembali"
+                   value="{{ request()->routeIs('tools.index') ? request()->getRequestUri() : route('tools.index') }}">
 
             <div>
                 <label class="block text-xs font-medium text-slate-600 mb-1">Rak penyimpanan</label>

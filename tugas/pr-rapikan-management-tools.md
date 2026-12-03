@@ -7,7 +7,7 @@
   dibuka. Field bawah tidak lagi terpotong pada layar pendek.
 - **Navigasi dirapikan**:
   - Tab utama: **Dashboard Tools**, **Setting**, **Riwayat**.
-  - **Setting** kini satu halaman berisi **Kelompok** dan **Lokasi & Rak**;
+  - **Setting** kini satu halaman berisi **Kelompok** dan **Lemari & Rak**;
     master **Jenis dihapus dari UI**. Tool Keeper tetap di Setting.
   - **Riwayat** menyatukan **Peminjaman** dan **Barang Kembali**.
 - **Setting dibuat minimal**: form tambah/ubah langsung di halaman, tanpa
@@ -17,7 +17,12 @@
   - Lemari menjadi pemisah; collapse berfokus pada **Nomor Rak** dan
     **Kelompok**. Urutan memakai natural sort (Lemari 2 sebelum Lemari 10,
     Rak 2 sebelum Rak 10).
-  - Card diubah menjadi grid katalog/ecommerce yang ringkas (2–6 kolom).
+  - Semua rak tampil dalam satu halaman; satu rak tidak terpecah ke halaman
+    berikutnya.
+  - Tampilan awal semua rak/kelompok tertutup. Status buka/tutup disimpan di
+    browser sehingga bertahan setelah refresh, ganti filter, peminjaman, atau
+    edit alat.
+  - Card diubah menjadi grid katalog/ecommerce yang ringkas (2-6 kolom).
 - **Gambar default alat**: alat tanpa foto memakai
   `public/images/tools/default-tool.svg` di dashboard, detail, form
   pinjam/kembali, daftar pinjaman, dan Barang Kembali.
@@ -29,7 +34,7 @@
 - **Rak baru langsung muncul** di pilihan rak pada form tambah/edit alat,
   termasuk rak yang belum punya alat.
 - **Selesai edit alat diarahkan ke dashboard** (`/tools`) dengan data terbaru,
-  bukan kembali ke halaman detail.
+  bukan kembali ke halaman detail. Filter yang sedang aktif ikut dipertahankan.
 - Pencarian tidak lagi menampilkan saran/master Jenis.
 
 ## Berkas
@@ -57,8 +62,8 @@
 
 ## Bukti uji
 
-- `php artisan test --filter=Tool`: **48 test hijau, 264 assertions**.
-- Seluruh suite: **907 test hijau, 4.685 assertions**.
+- `php artisan test --filter=Tool`: **50 test hijau, 270 assertions**.
+- Seluruh suite: **909 test hijau, 4.691 assertions**.
 - `php artisan view:cache` dan `npm run build` sukses.
 
 ## Catatan deploy
