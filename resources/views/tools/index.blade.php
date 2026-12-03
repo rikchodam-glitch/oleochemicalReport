@@ -216,7 +216,7 @@
 </div>
 
 @if($bolehTulis)
-    @include('tools.partials._modal-alat', ['grup' => $grup, 'daftarKelompok' => $daftarKelompok])
+    @include('tools.partials._modal-alat', ['daftarRak' => $daftarRak, 'daftarKelompok' => $daftarKelompok])
     @include('tools.partials._modal-pinjam', [
         'daftarTeknisi' => $daftarTeknisi,
         'daftarDepartemen' => $daftarDepartemen,

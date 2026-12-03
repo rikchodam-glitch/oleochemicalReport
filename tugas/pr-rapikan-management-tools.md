@@ -24,6 +24,10 @@
 - **Setiap unit alat punya nama sendiri** (diisi saat tambah/edit). Nama unit
   tidak lagi disamakan dengan nama kelompok; mengganti nama kelompok tidak
   mengubah nama unit.
+- **Rak baru langsung muncul** di pilihan rak pada form tambah/edit alat,
+  termasuk rak yang belum punya alat.
+- **Selesai edit alat diarahkan ke dashboard** (`/tools`) dengan data terbaru,
+  bukan kembali ke halaman detail.
 - Pencarian tidak lagi menampilkan saran/master Jenis.
 
 ## Berkas
@@ -51,8 +55,8 @@
 
 ## Bukti uji
 
-- `php artisan test --filter=Tool`: **46 test hijau, 254 assertions**.
-- Seluruh suite: **905 test hijau, 4.675 assertions**.
+- `php artisan test --filter=Tool`: **47 test hijau, 259 assertions**.
+- Seluruh suite: **906 test hijau, 4.680 assertions**.
 - `php artisan view:cache` dan `npm run build` sukses.
 
 ## Catatan deploy

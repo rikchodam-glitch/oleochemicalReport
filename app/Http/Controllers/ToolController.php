@@ -494,7 +494,9 @@ class ToolController extends Controller
             'note'          => $data['note'] ?? null,
         ]);
 
-        return back()->with('success', 'Alat berhasil diperbarui.');
+        return redirect()
+            ->route('tools.index')
+            ->with('success', 'Alat berhasil diperbarui.');
     }
 
     /**
