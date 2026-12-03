@@ -15,6 +15,7 @@ use App\Services\ToolLendingService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
@@ -61,8 +62,17 @@ class ToolController extends Controller
             $query->orderBy('name')->orderBy('code');
         }
 
-        $daftar = $query->paginate(36)->withQueryString();
-        $grup   = $this->grupDariKoleksi($daftar->getCollection());
+        // Tampilkan semua unit pada satu halaman supaya satu rak tidak
+        // terpecah ke halaman berikutnya.
+        $semua  = $query->get();
+        $daftar = new LengthAwarePaginator(
+            $semua,
+            $semua->count(),
+            max($semua->count(), 1),
+            1,
+            ['path' => route('tools.index'), 'query' => $request->query()]
+        );
+        $grup   = $this->grupDariKoleksi($semua);
 
         return view('tools.index', [
             'grup'             => $grup,
@@ -495,7 +505,7 @@ class ToolController extends Controller
         ]);
 
         return redirect()
-            ->route('tools.index')
+            ->to($this->tujuanKembali($request))
             ->with('success', 'Alat berhasil diperbarui.');
     }
 
@@ -511,6 +521,21 @@ class ToolController extends Controller
         $tool->delete();
 
         return redirect()->route('tools.index')->with('success', 'Alat berhasil dihapus.');
+    }
+
+    /**
+     * Tujuan setelah edit: dashboard dengan filter yang sedang aktif bila
+     * permintaan datang dari dashboard. Selain itu kembali ke dashboard biasa.
+     */
+    private function tujuanKembali(Request $request): string
+    {
+        $tujuan = (string) $request->input('kembali', '');
+
+        if (preg_match('#^/tools(?:[/?]|$)#', $tujuan) !== 1) {
+            return route('tools.index');
+        }
+
+        return $tujuan;
     }
 
     /**

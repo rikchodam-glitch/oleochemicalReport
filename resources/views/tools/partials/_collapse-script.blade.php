@@ -6,7 +6,27 @@
 
     window.__collapseAlatTerpasang = true;
 
-    function atur(tombol, buka) {
+    const KUNCI_SIMPAN = 'management-tools-collapse';
+
+    function bacaStatus() {
+        try {
+            return JSON.parse(localStorage.getItem(KUNCI_SIMPAN) || '{}') || {};
+        } catch (e) {
+            return {};
+        }
+    }
+
+    function simpanStatus(id, buka) {
+        try {
+            const data = bacaStatus();
+            data[id] = buka;
+            localStorage.setItem(KUNCI_SIMPAN, JSON.stringify(data));
+        } catch (e) {
+            // localStorage tidak tersedia; abaikan.
+        }
+    }
+
+    function atur(tombol, buka, simpan) {
         const id = tombol.getAttribute('aria-controls');
         const target = id ? document.getElementById(id) : null;
 
@@ -22,11 +42,15 @@
         if (chevron) {
             chevron.style.transform = buka ? 'rotate(90deg)' : '';
         }
+
+        if (simpan && id) {
+            simpanStatus(id, buka);
+        }
     }
 
     window.bukaSemuaCollapse = function () {
         document.querySelectorAll('[data-collapse-toggle]').forEach(function (tombol) {
-            atur(tombol, true);
+            atur(tombol, true, true);
         });
     };
 
@@ -37,7 +61,7 @@
             const buka = semua.getAttribute('data-collapse-all') === 'buka';
 
             document.querySelectorAll('[data-collapse-toggle]').forEach(function (tombol) {
-                atur(tombol, buka);
+                atur(tombol, buka, true);
             });
 
             return;
@@ -49,12 +73,22 @@
             return;
         }
 
-        atur(tombol, tombol.getAttribute('aria-expanded') !== 'true');
+        atur(tombol, tombol.getAttribute('aria-expanded') !== 'true', true);
     });
 
+    // Tampilan awal mengikuti status tersimpan; bila belum ada, gunakan
+    // kondisi server (dashboard Tools memulai semua rak/kelompok tertutup).
+    const tersimpan = bacaStatus();
+
     document.querySelectorAll('[data-collapse-toggle]').forEach(function (tombol) {
-        const target = document.getElementById(tombol.getAttribute('aria-controls'));
-        atur(tombol, target ? !target.classList.contains('hidden') : true);
+        const id = tombol.getAttribute('aria-controls');
+
+        if (id && Object.prototype.hasOwnProperty.call(tersimpan, id)) {
+            atur(tombol, tersimpan[id], false);
+        } else {
+            const target = id ? document.getElementById(id) : null;
+            atur(tombol, target ? !target.classList.contains('hidden') : true, false);
+        }
     });
 })();
 </script>
