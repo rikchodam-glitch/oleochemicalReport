@@ -13,8 +13,10 @@
 - **Setting dibuat minimal**: form tambah/ubah langsung di halaman, tanpa
   popover, tanpa kolom keterangan yang tidak perlu.
 - **Dashboard Tools**:
-  - Lokasi hanya menjadi pemisah.
-  - Collapse berfokus pada **Rak** dan **Kelompok**.
+  - Dikelompokkan berdasarkan **Lemari** lalu **Nomor Rak**.
+  - Lemari menjadi pemisah; collapse berfokus pada **Nomor Rak** dan
+    **Kelompok**. Urutan memakai natural sort (Lemari 2 sebelum Lemari 10,
+    Rak 2 sebelum Rak 10).
   - Card diubah menjadi grid katalog/ecommerce yang ringkas (2–6 kolom).
 - **Gambar default alat**: alat tanpa foto memakai
   `public/images/tools/default-tool.svg` di dashboard, detail, form
@@ -55,8 +57,8 @@
 
 ## Bukti uji
 
-- `php artisan test --filter=Tool`: **47 test hijau, 259 assertions**.
-- Seluruh suite: **906 test hijau, 4.680 assertions**.
+- `php artisan test --filter=Tool`: **48 test hijau, 264 assertions**.
+- Seluruh suite: **907 test hijau, 4.685 assertions**.
 - `php artisan view:cache` dan `npm run build` sukses.
 
 ## Catatan deploy

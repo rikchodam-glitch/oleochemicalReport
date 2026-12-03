@@ -88,14 +88,14 @@
 
         <section class="rounded-xl border border-slate-200 bg-white xl:col-span-3">
             <div class="flex items-center justify-between gap-3 border-b border-slate-200 px-4 py-3">
-                <h2 class="text-sm font-semibold text-slate-900">Lokasi &amp; Rak</h2>
-                <span class="text-xs text-slate-400">{{ $daftarLokasi->count() }} lokasi</span>
+                <h2 class="text-sm font-semibold text-slate-900">Lemari &amp; Rak</h2>
+                <span class="text-xs text-slate-400">{{ $daftarLokasi->count() }} lemari</span>
             </div>
 
             @if($bolehTulis)
                 <form method="POST" action="{{ route('tools.locations.store') }}" class="flex gap-2 border-b border-slate-100 p-3">
                     @csrf
-                    <input type="text" name="name" required maxlength="150" placeholder="Nama lokasi"
+                    <input type="text" name="name" required maxlength="150" placeholder="Nama lemari"
                            class="min-w-0 flex-1 rounded-lg border-slate-300 text-sm focus:border-teal-500 focus:ring-teal-500">
                     <button type="submit" class="rounded-lg bg-teal-600 px-3 py-2 text-xs font-semibold text-white hover:bg-teal-700">
                         Tambah
@@ -114,7 +114,7 @@
 
                             @if($bolehTulis && $lokasi->racks_count === 0)
                                 <form method="POST" action="{{ route('tools.locations.destroy', $lokasi->id) }}"
-                                      onsubmit="return confirm('Hapus lokasi {{ $lokasi->name }}?')">
+                                      onsubmit="return confirm('Hapus lemari {{ $lokasi->name }}?')">
                                     @csrf
                                     @method('DELETE')
                                     <button type="submit" class="text-xs font-semibold text-rose-600 hover:text-rose-700">Hapus</button>
@@ -187,7 +187,7 @@
                         </div>
                     </div>
                 @empty
-                    <p class="p-6 text-center text-sm text-slate-500">Belum ada lokasi.</p>
+                    <p class="p-6 text-center text-sm text-slate-500">Belum ada lemari.</p>
                 @endforelse
             </div>
         </section>

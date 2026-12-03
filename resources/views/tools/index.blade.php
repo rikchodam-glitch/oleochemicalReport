@@ -28,7 +28,7 @@
     <div class="flex flex-wrap items-center justify-between gap-3">
         <div>
             <h2 class="text-lg font-semibold text-slate-900">Dashboard Tools</h2>
-            <p class="text-xs text-slate-500">Card ringkas per unit, dikelompokkan menurut Lokasi dan Rak.</p>
+            <p class="text-xs text-slate-500">Card ringkas per unit, dikelompokkan menurut Lemari dan Nomor Rak.</p>
         </div>
         @if($bolehTulis)
             <button type="button" id="tombol-tambah-alat"
@@ -52,11 +52,11 @@
         'aksi'              => route('tools.index'),
         'saranUrl'          => route('tools.cari'),
         'idInput'           => 'toolsSearch',
-        'placeholder'       => 'Cari kelompok, kode unit, lokasi, atau rak...',
+        'placeholder'       => 'Cari kelompok, kode unit, lemari, atau nomor rak...',
         'kataKunci'         => $kataKunci,
         'total'             => $daftar->total(),
         'satuan'            => 'alat',
-        'petunjuk'          => 'Pencarian mencakup kelompok, kode, lokasi, dan rak.',
+        'petunjuk'          => 'Pencarian mencakup kelompok, kode, lemari, dan nomor rak.',
         'filterTersembunyi' => array_filter([
             'lokasi' => $filter['lokasi'],
             'rak'    => $filter['rak'],
@@ -70,20 +70,20 @@
             <input type="hidden" name="search" value="{{ $kataKunci }}">
         @endif
         <div>
-            <label for="filter-lokasi" class="block text-[11px] font-medium text-slate-600 mb-1">Lokasi</label>
+            <label for="filter-lokasi" class="block text-[11px] font-medium text-slate-600 mb-1">Lemari</label>
             <select id="filter-lokasi" name="lokasi" onchange="this.form.requestSubmit()"
                     class="rounded-lg border-slate-300 text-xs focus:border-teal-500 focus:ring-teal-500">
-                <option value="">Semua lokasi</option>
+                <option value="">Semua lemari</option>
                 @foreach($daftarLokasi as $lokasi)
                     <option value="{{ $lokasi->id }}" @selected((string) $filter['lokasi'] === (string) $lokasi->id)>{{ $lokasi->name }}</option>
                 @endforeach
             </select>
         </div>
         <div>
-            <label for="filter-rak" class="block text-[11px] font-medium text-slate-600 mb-1">Rak</label>
+            <label for="filter-rak" class="block text-[11px] font-medium text-slate-600 mb-1">Nomor Rak</label>
             <select id="filter-rak" name="rak" onchange="this.form.requestSubmit()"
                     class="rounded-lg border-slate-300 text-xs focus:border-teal-500 focus:ring-teal-500">
-                <option value="">Semua rak</option>
+                <option value="">Semua nomor rak</option>
                 @foreach($daftarRak->groupBy(fn($rak) => $rak->location?->name ?? 'Tanpa Lokasi') as $namaLokasi => $rakLokasi)
                     <optgroup label="{{ $namaLokasi }}">
                         @foreach($rakLokasi as $rak)
@@ -134,9 +134,10 @@
     <div id="wadah-grup" class="space-y-4">
         @forelse($grup as $lokasi)
             <section class="space-y-2" data-grup-lokasi="{{ $lokasi['id'] }}">
-                {{-- Lokasi hanya pemisah; yang dapat dilipat adalah rak dan kelompok. --}}
+                {{-- Lemari hanya pemisah; yang dapat dilipat adalah rak dan kelompok. --}}
                 <div class="flex items-center gap-2 px-1">
-                    <span class="text-[11px] font-bold uppercase tracking-widest text-slate-400">{{ $lokasi['name'] }}</span>
+                    <span class="text-[10px] font-bold uppercase tracking-widest text-slate-400">Lemari</span>
+                    <span class="text-xs font-semibold text-slate-600">{{ $lokasi['name'] }}</span>
                     <span class="h-px flex-1 bg-slate-200"></span>
                     <span class="text-[11px] text-slate-400">
                         {{ collect($lokasi['rak'])->sum(fn($rak) => collect($rak['kelompok'])->sum(fn($kelompok) => count($kelompok['tools']))) }} alat
@@ -152,7 +153,8 @@
                                 <svg data-collapse-chevron class="h-3.5 w-3.5 text-slate-400 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/>
                                 </svg>
-                                Rak {{ $rak['name'] }}
+                                <span class="text-[10px] font-medium uppercase tracking-wide text-slate-400">No. Rak</span>
+                                {{ $rak['name'] }}
                             </span>
                             <span class="text-[11px] text-slate-400">
                                 {{ collect($rak['kelompok'])->sum(fn($kelompok) => count($kelompok['tools'])) }} alat
@@ -201,7 +203,7 @@
                 </p>
                 @if($bolehTulis && $kataKunci === '' && ! array_filter($filter))
                     <a href="{{ route('tools.catalog.index') }}" class="inline-block mt-3 text-sm font-semibold text-teal-700 hover:text-teal-800">
-                        Buat Kelompok, Lokasi, dan Rak lebih dulu
+                        Buat Kelompok, Lemari, dan Rak lebih dulu
                     </a>
                 @endif
             </div>

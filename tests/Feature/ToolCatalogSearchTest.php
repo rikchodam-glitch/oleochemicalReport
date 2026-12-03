@@ -34,7 +34,7 @@ test('halaman kelompok dan lokasi dapat dibuka tanpa jenis', function () {
     $this->actingAs($this->admin)
         ->get(route('tools.catalog.index'))
         ->assertOk()
-        ->assertSee('Kelompok & Lokasi')
+        ->assertSee('Kelompok & Lemari')
         ->assertSee('Bor Batrai')
         ->assertDontSee('Jenis');
 });

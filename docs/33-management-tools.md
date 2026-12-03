@@ -6,17 +6,17 @@ peminjaman/pengembalian lewat bot Telegram. Aturan bisnis dikonfirmasi user
 
 ## Master data
 
-- **Lokasi** (`tool_locations`): nama lokasi fisik buatan administrator,
-  terpisah dari `functional_locations`. Nama unik, punya keterangan dan status
-  aktif.
+- **Lokasi/Lemari** (`tool_locations`): nama lemari/lokasi fisik buatan
+  administrator, terpisah dari `functional_locations`. Nama unik, punya
+  keterangan dan status aktif. Di UI Management Tools disebut **Lemari**.
 - **Rak** (`tool_racks`): selalu berada di bawah satu lokasi. Nama rak unik di
   dalam lokasinya.
 - **Jenis** (`tool_types`) adalah data lama. Sejak UI disederhanakan, master
   Jenis tidak lagi ditampilkan atau dipilih pengguna; kolom `tool_type_id`
   dibiarkan untuk kompatibilitas data lama.
 - **Kelompok** (`tool_groups`): menaungi beberapa unit; setiap unit punya
-  **nama sendiri** (mis. kelompok Bor Batrai berisi unit “Bor Cadangan 1”,
-  “Bor Cadangan 2”). Mengganti nama kelompok TIDAK mengubah nama unit.
+  **nama sendiri** (mis. kelompok Bor Batrai berisi unit â€œBor Cadangan 1â€,
+  â€œBor Cadangan 2â€). Mengganti nama kelompok TIDAK mengubah nama unit.
 - **Unit alat** (`tools`): satu baris = satu unit fisik, wajib punya nama
   sendiri dan memilih kelompok. `code` wajib unik per unit. Setiap unit punya
   satu foto utama opsional.
@@ -27,7 +27,7 @@ dipinjam.
 
 Aturan hapus:
 
-- Lokasi tidak bisa dihapus bila masih punya rak.
+- Lemari tidak bisa dihapus bila masih punya rak.
 - Rak tidak bisa dihapus bila masih berisi alat.
 - Kelompok tidak bisa dihapus bila masih berisi unit.
 - Unit alat tidak bisa dihapus bila masih dipinjam/menunggu diterima.
@@ -44,20 +44,21 @@ Tab utama:
 
 1. **Dashboard Tools**
    - Ringkasan total/tersedia/dipakai/rusak/barang kembali.
-   - Pencarian pintar dengan dropdown saran (kelompok, kode unit, lokasi,
-     rak) serta filter Lokasi, Rak, Kelompok, dan status. **Jenis tidak dipakai
-     lagi di UI.**
+   - Pencarian pintar dengan dropdown saran (kelompok, kode unit, lemari,
+     nomor rak) serta filter Lemari, Nomor Rak, Kelompok, dan status. **Jenis
+     tidak dipakai lagi di UI.**
    - Card ringkas gaya katalog/ecommerce: gambar di atas, teks minimal, grid
-     rapat (2–6 kolom mengikuti lebar layar).
-   - **Lokasi hanya menjadi pemisah**; yang dapat di-collapse adalah **Rak**
-     dan **Kelompok**. Tersedia **Buka semua/Tutup semua**.
+     rapat (2â€“6 kolom mengikuti lebar layar).
+   - **Lemari menjadi pemisah**; yang dapat di-collapse adalah **Nomor Rak**
+     dan **Kelompok**. Urutan memakai natural sort (Lemari 2 sebelum Lemari 10,
+     Rak 2 sebelum Rak 10). Tersedia **Buka semua/Tutup semua**.
    - Seluruh area card dapat diklik menuju halaman detail alat. Tombol aksi di
      dalam card tidak memicu navigasi.
    - Card menampilkan **nama unit**, kode, kelompok, status, peminjam, dan
      tombol Pinjamkan untuk administrator.
    - Alat tanpa foto memakai gambar default `images/tools/default-tool.svg`.
    - Edit dan hapus alat dilakukan dari halaman detail alat.
-2. **Setting** - satu halaman berisi **Kelompok** dan **Lokasi & Rak**
+2. **Setting** - satu halaman berisi **Kelompok** dan **Lemari & Rak**
    (tambahkan/ubah/hapus langsung di tempat), dengan sub-tab **Tool Keeper**
    untuk penunjukan keeper. Tidak ada master Jenis.
 3. **Riwayat** - satu akses dengan sub-tab:
