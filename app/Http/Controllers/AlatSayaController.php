@@ -142,8 +142,8 @@ class AlatSayaController extends Controller
             'menungguKembali'   => $aktif?->menungguPenerimaan() ?? false,
             'daftarTeknisi'     => $bolehMeminjamkan ? $this->teknisiPerBagian() : [],
             'daftarDepartemen'  => $bolehMeminjamkan ? app(LocationHierarchyService::class)->semuaDepartemen() : collect(),
-            'daftarKelompok'    => ToolGroup::query()->with('type')->orderBy('name')->get(),
-            'grupRak'           => $this->pilihanRak(),
+            'daftarKelompok'    => ToolGroup::query()->orderBy('name')->get(),
+            'daftarRak'         => ToolRack::query()->with('location')->orderBy('name')->get(),
         ]);
     }
 
@@ -508,29 +508,6 @@ class AlatSayaController extends Controller
             ->orderByDesc('borrowed_at')
             ->limit(100)
             ->get();
-    }
-
-    /**
-     * Pilihan lokasi/rak untuk modal edit alat.
-     *
-     * @return array<int,array<string,mixed>>
-     */
-    private function pilihanRak(): array
-    {
-        return ToolLocation::query()
-            ->with(['racks' => fn ($query) => $query->orderBy('name')])
-            ->orderBy('name')
-            ->get()
-            ->map(fn (ToolLocation $lokasi): array => [
-                'id'   => $lokasi->id,
-                'name' => $lokasi->name,
-                'rak'  => $lokasi->racks->map(fn (ToolRack $rak): array => [
-                    'id'   => $rak->id,
-                    'name' => $rak->name,
-                ])->values()->all(),
-            ])
-            ->values()
-            ->all();
     }
 
     /**

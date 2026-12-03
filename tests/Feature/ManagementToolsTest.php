@@ -68,6 +68,23 @@ test('menu management tools menggabungkan setting dan riwayat', function () {
         ->assertSee('Peminjaman');
 });
 
+test('rak baru langsung muncul di pilihan form tambah alat', function () {
+    $lokasi = ToolLocation::create(['name' => 'Workshop Rak Baru']);
+
+    $this->actingAs($this->admin)->post(route('tools.racks.store'), [
+        'tool_location_id' => $lokasi->id,
+        'name'             => 'Rak Baru',
+    ])->assertRedirect();
+
+    $rak = ToolRack::firstOrFail();
+
+    $this->actingAs($this->admin)
+        ->get(route('tools.index'))
+        ->assertOk()
+        ->assertSee('data-rak-id="' . $rak->id . '"', false)
+        ->assertSee('Rak Baru');
+});
+
 test('modal edit alat memakai panel lebar dan dapat discroll', function () {
     $lokasi = ToolLocation::create(['name' => 'Workshop Modal']);
     $rak    = ToolRack::create(['tool_location_id' => $lokasi->id, 'name' => 'Rak Modal']);
@@ -178,7 +195,7 @@ test('lokasi, rak, dan alat dapat ditambah diubah lalu dihapus', function () {
         'status'        => Tool::STATUS_RUSAK,
         'note'          => 'Perlu servis',
         'photo'         => UploadedFile::fake()->image('bor-baru.jpg', 500, 500),
-    ])->assertRedirect();
+    ])->assertRedirect(route('tools.index'));
 
     $alat->refresh();
 

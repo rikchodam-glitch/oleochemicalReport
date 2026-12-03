@@ -263,6 +263,6 @@
 @endif
 
 @if($bolehTulis)
-    @include('tools.partials._modal-alat', ['grup' => $grupRak, 'daftarKelompok' => $daftarKelompok])
+    @include('tools.partials._modal-alat', ['daftarRak' => $daftarRak, 'daftarKelompok' => $daftarKelompok])
 @endif
 @endsection

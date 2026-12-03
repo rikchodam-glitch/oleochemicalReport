@@ -17,18 +17,18 @@
                 <label class="block text-xs font-medium text-slate-600 mb-1">Rak penyimpanan</label>
                 <select name="tool_rack_id" id="alat-rack" required
                         class="w-full rounded-lg border-slate-300 text-sm focus:border-teal-500 focus:ring-teal-500">
-                    @forelse($grup as $lokasi)
-                        <optgroup label="{{ $lokasi['name'] }}">
-                            @foreach($lokasi['rak'] as $rak)
-                                <option value="{{ $rak['id'] }}">{{ $rak['name'] }}</option>
+                    @forelse(($daftarRak ?? collect())->groupBy(fn ($rak) => $rak->location?->name ?? 'Tanpa Lokasi') as $namaLokasi => $rakLokasi)
+                        <optgroup label="{{ $namaLokasi }}">
+                            @foreach($rakLokasi as $rak)
+                                <option value="{{ $rak->id }}" data-rak-id="{{ $rak->id }}">{{ $rak->name }}</option>
                             @endforeach
                         </optgroup>
                     @empty
                         <option value="">Belum ada rak</option>
                     @endforelse
                 </select>
-                @if(count($grup) === 0)
-                    <p class="text-[11px] text-amber-700 mt-1">Buat Lokasi dan Rak lebih dulu di tab Lokasi &amp; Rak.</p>
+                @if(($daftarRak ?? collect())->isEmpty())
+                    <p class="text-[11px] text-amber-700 mt-1">Buat Lokasi dan Rak lebih dulu di Setting.</p>
                 @endif
             </div>
 
