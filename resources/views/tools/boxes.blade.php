@@ -47,11 +47,15 @@
                            class="w-full rounded-lg border-slate-300 text-sm focus:border-teal-500 focus:ring-teal-500">
                     <input type="text" name="description" maxlength="2000" placeholder="Keterangan (opsional)"
                            class="w-full rounded-lg border-slate-300 text-sm focus:border-teal-500 focus:ring-teal-500">
-                    <div>
+                    <div data-box-picker>
                         <p class="mb-1 text-xs font-medium text-slate-600">Isi alat</p>
-                        <div class="max-h-72 space-y-1 overflow-y-auto rounded-lg border border-slate-200 p-2">
+                        <input type="search" data-cari-alat-box placeholder="Cari nama, kode, kelompok, atau rak..."
+                               class="mb-2 w-full rounded-lg border-slate-300 text-xs focus:border-teal-500 focus:ring-teal-500">
+                        <div data-daftar-alat-box class="max-h-72 space-y-1 overflow-y-auto rounded-lg border border-slate-200 p-2">
                             @foreach($daftarAlat as $alat)
-                                <label class="flex items-start gap-2 rounded-md px-1.5 py-1 text-xs hover:bg-slate-50">
+                                <label data-alat-box-item
+                                       data-cari-alat="{{ strtolower($alat->name . ' ' . $alat->code . ' ' . ($alat->group?->name ?? '') . ' ' . ($alat->rack?->location?->name ?? '') . ' ' . ($alat->rack?->name ?? '')) }}"
+                                       class="flex items-start gap-2 rounded-md px-1.5 py-1 text-xs hover:bg-slate-50">
                                     <input type="checkbox" name="tool_ids[]" value="{{ $alat->id }}" class="mt-0.5 rounded border-slate-300">
                                     <span class="min-w-0">
                                         <span class="block font-medium text-slate-700">{{ $alat->name }} <span class="font-mono text-slate-400">{{ $alat->code }}</span></span>
@@ -63,6 +67,7 @@
                             @endforeach
                         </div>
                     </div>
+                    </div>
                     <button type="submit" class="w-full rounded-lg bg-teal-600 px-3 py-2 text-xs font-semibold text-white hover:bg-teal-700">
                         Simpan Box
                     </button>
@@ -71,14 +76,19 @@
         @endif
 
         <section class="rounded-xl border border-slate-200 bg-white xl:col-span-2">
-            <div class="flex items-center justify-between border-b border-slate-200 px-4 py-3">
-                <h3 class="text-sm font-semibold text-slate-900">Daftar Box</h3>
-                <span class="text-xs text-slate-400">{{ $daftarBox->count() }} box</span>
+            <div class="border-b border-slate-200 px-4 py-3">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <h3 class="text-sm font-semibold text-slate-900">Daftar Box</h3>
+                    <span class="text-xs text-slate-400">{{ $daftarBox->count() }} box</span>
+                </div>
+                <input type="search" id="cari-box" placeholder="Cari nama atau isi box..."
+                       class="mt-2 w-full rounded-lg border-slate-300 text-xs focus:border-teal-500 focus:ring-teal-500">
             </div>
 
             <div class="divide-y divide-slate-100">
                 @forelse($daftarBox as $box)
-                    <div class="p-4">
+                    <div class="p-4" data-box-card
+                         data-cari-box="{{ strtolower($box->name . ' ' . $box->tools->pluck('code')->implode(' ') . ' ' . $box->tools->pluck('name')->implode(' ')) }}">
                         <div class="flex flex-wrap items-start justify-between gap-2">
                             <div class="min-w-0">
                                 <p class="font-semibold text-slate-800">{{ $box->name }}</p>
@@ -110,14 +120,20 @@
                                            class="w-full rounded-lg border-slate-300 text-xs focus:border-teal-500 focus:ring-teal-500">
                                     <input type="text" name="description" value="{{ $box->description }}" maxlength="2000" placeholder="Keterangan"
                                            class="w-full rounded-lg border-slate-300 text-xs focus:border-teal-500 focus:ring-teal-500">
-                                    <div class="max-h-56 space-y-1 overflow-y-auto rounded-lg border border-slate-200 bg-white p-2">
-                                        @foreach($daftarAlat as $alat)
-                                            <label class="flex items-center gap-2 rounded px-1.5 py-1 text-xs hover:bg-slate-50">
-                                                <input type="checkbox" name="tool_ids[]" value="{{ $alat->id }}"
-                                                       @checked($box->tools->contains('id', $alat->id)) class="rounded border-slate-300">
-                                                <span class="min-w-0 truncate">{{ $alat->name }} <span class="font-mono text-slate-400">{{ $alat->code }}</span></span>
-                                            </label>
-                                        @endforeach
+                                    <div data-box-picker>
+                                        <input type="search" data-cari-alat-box placeholder="Cari alat..."
+                                               class="mb-2 w-full rounded-lg border-slate-300 text-xs focus:border-teal-500 focus:ring-teal-500">
+                                        <div data-daftar-alat-box class="max-h-56 space-y-1 overflow-y-auto rounded-lg border border-slate-200 bg-white p-2">
+                                            @foreach($daftarAlat as $alat)
+                                                <label data-alat-box-item
+                                                       data-cari-alat="{{ strtolower($alat->name . ' ' . $alat->code . ' ' . ($alat->group?->name ?? '') . ' ' . ($alat->rack?->location?->name ?? '') . ' ' . ($alat->rack?->name ?? '')) }}"
+                                                       class="flex items-center gap-2 rounded px-1.5 py-1 text-xs hover:bg-slate-50">
+                                                    <input type="checkbox" name="tool_ids[]" value="{{ $alat->id }}"
+                                                           @checked($box->tools->contains('id', $alat->id)) class="rounded border-slate-300">
+                                                    <span class="min-w-0 truncate">{{ $alat->name }} <span class="font-mono text-slate-400">{{ $alat->code }}</span></span>
+                                                </label>
+                                            @endforeach
+                                        </div>
                                     </div>
                                     <button type="submit" class="rounded-lg bg-blue-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-blue-700">Simpan perubahan</button>
                                 </form>
@@ -132,3 +148,40 @@
     </div>
 </div>
 @endsection
+
+@push('scripts')
+<script>
+(function () {
+    function tokenCocok(nilai, kata) {
+        return kata.every(function (k) { return nilai.includes(k); });
+    }
+
+    document.querySelectorAll('[data-box-picker]').forEach(function (pembungkus) {
+        const input = pembungkus.querySelector('[data-cari-alat-box]');
+        const daftar = pembungkus.querySelector('[data-daftar-alat-box]');
+
+        if (!input || !daftar) return;
+
+        input.addEventListener('input', function () {
+            const kata = input.value.toLowerCase().trim().split(/\s+/).filter(Boolean);
+
+            daftar.querySelectorAll('[data-alat-box-item]').forEach(function (item) {
+                item.classList.toggle('hidden', ! tokenCocok((item.dataset.cariAlat || '').toLowerCase(), kata));
+            });
+        });
+    });
+
+    const cariBox = document.getElementById('cari-box');
+
+    if (cariBox) {
+        cariBox.addEventListener('input', function () {
+            const kata = cariBox.value.toLowerCase().trim().split(/\s+/).filter(Boolean);
+
+            document.querySelectorAll('[data-box-card]').forEach(function (item) {
+                item.classList.toggle('hidden', ! tokenCocok((item.dataset.cariBox || '').toLowerCase(), kata));
+            });
+        });
+    }
+})();
+</script>
+@endpush

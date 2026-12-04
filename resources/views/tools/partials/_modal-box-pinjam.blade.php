@@ -28,18 +28,24 @@
                         <label class="text-xs font-medium text-slate-600">Pilih alat</label>
                         <span class="text-[10px] text-slate-400">Centang alat yang tersedia</span>
                     </div>
-                    <div class="max-h-56 space-y-1 overflow-y-auto rounded-lg border border-slate-200 p-2">
-                        @foreach(($daftarAlat ?? collect()) as $alat)
-                            <label class="flex items-start gap-2 rounded px-1.5 py-1 text-xs {{ $alat->status !== \App\Models\Tool::STATUS_TERSEDIA ? 'opacity-50' : '' }}">
-                                <input type="checkbox" name="tool_ids[]" value="{{ $alat->id }}"
-                                       @disabled($alat->status !== \App\Models\Tool::STATUS_TERSEDIA)
-                                       class="mt-0.5 rounded border-slate-300">
-                                <span class="min-w-0">
-                                    <span class="block font-medium text-slate-700">{{ $alat->name }} <span class="font-mono text-slate-400">{{ $alat->code }}</span></span>
-                                    <span class="block text-[10px] text-slate-400">{{ $alat->rack?->location?->name ?? '-' }} / {{ $alat->rack?->name ?? '-' }}</span>
-                                </span>
-                            </label>
-                        @endforeach
+                    <div data-box-picker>
+                        <input type="search" data-cari-alat-box placeholder="Cari alat..."
+                               class="mb-2 w-full rounded-lg border-slate-300 text-xs focus:border-teal-500 focus:ring-teal-500">
+                        <div data-daftar-alat-box class="max-h-56 space-y-1 overflow-y-auto rounded-lg border border-slate-200 p-2">
+                            @foreach(($daftarAlat ?? collect()) as $alat)
+                                <label data-alat-box-item
+                                       data-cari-alat="{{ strtolower($alat->name . ' ' . $alat->code . ' ' . ($alat->rack?->location?->name ?? '') . ' ' . ($alat->rack?->name ?? '')) }}"
+                                       class="flex items-start gap-2 rounded px-1.5 py-1 text-xs {{ $alat->status !== \App\Models\Tool::STATUS_TERSEDIA ? 'opacity-50' : '' }}">
+                                    <input type="checkbox" name="tool_ids[]" value="{{ $alat->id }}"
+                                           @disabled($alat->status !== \App\Models\Tool::STATUS_TERSEDIA)
+                                           class="mt-0.5 rounded border-slate-300">
+                                    <span class="min-w-0">
+                                        <span class="block font-medium text-slate-700">{{ $alat->name }} <span class="font-mono text-slate-400">{{ $alat->code }}</span></span>
+                                        <span class="block text-[10px] text-slate-400">{{ $alat->rack?->location?->name ?? '-' }} / {{ $alat->rack?->name ?? '-' }}</span>
+                                    </span>
+                                </label>
+                            @endforeach
+                        </div>
                     </div>
 
                     <input type="text" name="box_name" id="box-nama" maxlength="150" placeholder="Nama box custom (opsional)"
@@ -153,6 +159,22 @@
     document.querySelectorAll('#modal-box-pinjam input[name="borrower_type"]').forEach(function (radio) {
         radio.addEventListener('change', aturPeminjam);
     });
+
+    const cariAlat = modal.querySelector('[data-cari-alat-box]');
+    const daftarAlat = modal.querySelector('[data-daftar-alat-box]');
+
+    if (cariAlat && daftarAlat) {
+        cariAlat.addEventListener('input', function () {
+            const kata = cariAlat.value.toLowerCase().trim().split(/\s+/).filter(Boolean);
+
+            daftarAlat.querySelectorAll('[data-alat-box-item]').forEach(function (item) {
+                const cocok = kata.every(function (k) {
+                    return (item.dataset.cariAlat || '').toLowerCase().includes(k);
+                });
+                item.classList.toggle('hidden', ! cocok);
+            });
+        });
+    }
 
     aturCustom();
     aturPeminjam();

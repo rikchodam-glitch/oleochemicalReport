@@ -48,6 +48,15 @@ beforeEach(function () {
     Http::fake(['api.telegram.org/*' => Http::response(['ok' => true, 'result' => []], 200)]);
 });
 
+test('halaman tools box memiliki pencarian alat dan box', function () {
+    $this->actingAs($this->admin)
+        ->get(route('tools.boxes.index'))
+        ->assertOk()
+        ->assertSee('data-cari-alat-box', false)
+        ->assertSee('data-cari-box', false)
+        ->assertSee('id="cari-box"', false);
+});
+
 test('tools box dapat dibuat dan dipinjam sekaligus', function () {
     $this->actingAs($this->admin)->post(route('tools.boxes.pinjam'), [
         'tool_box_id'   => $this->box->id,
