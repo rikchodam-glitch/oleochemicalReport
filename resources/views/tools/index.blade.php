@@ -31,10 +31,19 @@
             <p class="text-xs text-slate-500">Card ringkas per unit, dikelompokkan menurut Lemari dan Nomor Rak.</p>
         </div>
         @if($bolehTulis)
-            <button type="button" id="tombol-tambah-alat"
-                    class="px-4 py-2 rounded-lg bg-teal-600 text-white text-sm font-semibold hover:bg-teal-700">
-                Tambah Alat
-            </button>
+            <div class="flex flex-wrap items-center gap-2">
+                <button type="button" data-buka-box-pinjam
+                        class="inline-flex items-center gap-2 rounded-lg border border-teal-300 bg-teal-50 px-3 py-2 text-sm font-semibold text-teal-700 hover:bg-teal-100">
+                    <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"/>
+                    </svg>
+                    Tools Box
+                </button>
+                <button type="button" id="tombol-tambah-alat"
+                        class="px-4 py-2 rounded-lg bg-teal-600 text-white text-sm font-semibold hover:bg-teal-700">
+                    Tambah Alat
+                </button>
+            </div>
         @endif
     </div>
 
@@ -161,38 +170,22 @@
                             </span>
                         </button>
 
-                        <div id="rak-{{ $rak['id'] }}" class="hidden space-y-2 p-2">
-                            @foreach($rak['kelompok'] as $kelompok)
-                                <div data-grup-kelompok="{{ $kelompok['id'] }}">
-                                    <button type="button"
-                                            class="flex w-full items-center justify-between gap-2 px-1 py-1 text-left"
-                                            data-collapse-toggle aria-expanded="false" aria-controls="kelompok-{{ $rak['id'] }}-{{ $kelompok['id'] }}">
-                                        <span class="flex items-center gap-1.5 text-[11px] font-semibold text-slate-500">
-                                            <svg data-collapse-chevron class="h-3 w-3 text-slate-400 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/>
-                                            </svg>
-                                            {{ $kelompok['name'] }}
-                                        </span>
-                                        <span class="text-[10px] text-slate-400">{{ count($kelompok['tools']) }}</span>
-                                    </button>
-
-                                    <div id="kelompok-{{ $rak['id'] }}-{{ $kelompok['id'] }}" class="mt-1 hidden">
-                                        <div class="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6">
-                                            @foreach($kelompok['tools'] as $alat)
-                                                @include('tools.partials._kartu-ringkas', [
-                                                    'alat' => $alat,
-                                                    'mode' => 'admin',
-                                                    'bolehTulis' => $bolehTulis,
-                                                    'lokasiName' => $lokasi['name'],
-                                                    'rakName' => $rak['name'],
-                                                    'loopLokasiId' => $lokasi['id'],
-                                                    'loopRakId' => $rak['id'],
-                                                ])
-                                            @endforeach
-                                        </div>
-                                    </div>
-                                </div>
-                            @endforeach
+                        <div id="rak-{{ $rak['id'] }}" class="hidden p-2">
+                            <div class="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6">
+                                @foreach($rak['kelompok'] as $kelompok)
+                                    @foreach($kelompok['tools'] as $alat)
+                                        @include('tools.partials._kartu-ringkas', [
+                                            'alat' => $alat,
+                                            'mode' => 'admin',
+                                            'bolehTulis' => $bolehTulis,
+                                            'lokasiName' => $lokasi['name'],
+                                            'rakName' => $rak['name'],
+                                            'loopLokasiId' => $lokasi['id'],
+                                            'loopRakId' => $rak['id'],
+                                        ])
+                                    @endforeach
+                                @endforeach
+                            </div>
                         </div>
                     </div>
                 @endforeach
@@ -220,6 +213,12 @@
 
 @if($bolehTulis)
     @include('tools.partials._modal-alat', ['daftarRak' => $daftarRak, 'daftarKelompok' => $daftarKelompok])
+    @include('tools.partials._modal-box-pinjam', [
+        'daftarBox' => $daftarBox,
+        'daftarAlat' => $daftarAlat,
+        'daftarTeknisi' => $daftarTeknisi,
+        'daftarDepartemen' => $daftarDepartemen,
+    ])
     @include('tools.partials._modal-pinjam', [
         'daftarTeknisi' => $daftarTeknisi,
         'daftarDepartemen' => $daftarDepartemen,

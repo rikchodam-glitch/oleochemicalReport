@@ -10,7 +10,6 @@ use App\Services\Telegram\PhotoStorageService;
 use App\Services\Telegram\ReportWizardService;
 use App\Services\Telegram\SparepartRequestWizardService;
 use App\Services\Telegram\VoiceTranscriptionService;
-use App\Services\ToolTelegramService;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
@@ -316,14 +315,6 @@ class PollTelegramUpdates extends Command
             // Tombol konfirmasi transkrip suara berdiri sendiri.
             if (str_starts_with($data, 'suara:')) {
                 app(VoiceTranscriptionService::class)->handleCallback($callback, $chatId, $messageId);
-
-                return;
-            }
-
-            // Tombol Management Tools (hierarki alat dan pengembalian) berdiri
-            // sendiri, tidak membutuhkan sesi wizard laporan.
-            if (str_starts_with($data, 'alat:')) {
-                app(ToolTelegramService::class)->handleCallback($callback, $chatId, $messageId);
 
                 return;
             }

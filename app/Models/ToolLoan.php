@@ -37,6 +37,7 @@ class ToolLoan extends Model
         'tool_id',
         'tool_name',
         'tool_code',
+        'tool_box_loan_id',
         'borrower_type',
         'technician_id',
         'borrower_name',
@@ -77,6 +78,14 @@ class ToolLoan extends Model
     public function tool(): BelongsTo
     {
         return $this->belongsTo(Tool::class);
+    }
+
+    /**
+     * Transaksi Tools Box induk (bila pinjaman dibuat sekaligus dari box).
+     */
+    public function boxLoan(): BelongsTo
+    {
+        return $this->belongsTo(ToolBoxLoan::class, 'tool_box_loan_id');
     }
 
     /**

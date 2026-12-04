@@ -38,6 +38,7 @@ use App\Http\Controllers\StorageController;
 use App\Http\Controllers\ShiftScheduleController;
 use App\Http\Controllers\TechnicianController;
 use App\Http\Controllers\TelegramWebhookController;
+use App\Http\Controllers\ToolBoxController;
 use App\Http\Controllers\ToolController;
 use App\Http\Controllers\ToolFormController;
 use App\Http\Controllers\ToolKeeperController;
@@ -379,8 +380,15 @@ Route::post('/assets/unlinked-funcloc/run-sync', [AssetController::class, 'runAu
         Route::get('/riwayat', [ToolLoanController::class, 'index'])->name('loans.index');
         Route::post('/pinjamkan', [ToolLoanController::class, 'store'])->name('loans.store');
         Route::post('/pinjaman/{toolLoan}/kembali', [ToolLoanController::class, 'kembalikan'])->name('loans.kembalikan');
+        Route::get('/box', [ToolBoxController::class, 'index'])->name('boxes.index');
+        Route::post('/box', [ToolBoxController::class, 'store'])->name('boxes.store');
+        Route::post('/box/pinjam', [ToolBoxController::class, 'pinjam'])->name('boxes.pinjam');
+        Route::put('/box/{toolBox}', [ToolBoxController::class, 'update'])->name('boxes.update');
+        Route::delete('/box/{toolBox}', [ToolBoxController::class, 'destroy'])->name('boxes.destroy');
         Route::get('/keeper', [ToolKeeperController::class, 'index'])->name('keepers.index');
         Route::post('/keeper/{technician}', [ToolKeeperController::class, 'toggle'])->name('keepers.toggle');
+        Route::post('/riwayat/kembalikan', [ToolLoanController::class, 'kembalikanBanyak'])->name('loans.kembalikan-banyak');
+        Route::get('/riwayat/dokumen/{toolBoxLoan}', [ToolLoanController::class, 'dokumen'])->name('loans.dokumen');
     });
 
     // Bot

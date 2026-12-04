@@ -49,9 +49,10 @@ Tab utama:
      tidak dipakai lagi di UI.**
    - Card ringkas gaya katalog/ecommerce: gambar di atas, teks minimal, grid
      rapat (2â€“6 kolom mengikuti lebar layar).
-   - **Lemari menjadi pemisah**; yang dapat di-collapse adalah **Nomor Rak**
-     dan **Kelompok**. Urutan memakai natural sort (Lemari 2 sebelum Lemari 10,
-     Rak 2 sebelum Rak 10). Tersedia **Buka semua/Tutup semua**.
+   - **Lemari menjadi pemisah**; yang dapat di-collapse hanya **Nomor Rak**.
+     Saat rak dibuka, semua alat langsung tampil tanpa collapse kelompok.
+     Urutan memakai natural sort (Lemari 2 sebelum Lemari 10, Rak 2 sebelum
+     Rak 10). Tersedia **Buka semua/Tutup semua**.
    - Semua rak ditampilkan dalam satu halaman (tidak terpecah antar halaman).
    - Tampilan awal semua rak/kelompok tertutup. Status buka/tutup disimpan di
      browser, jadi tetap sama setelah refresh, ganti filter, peminjaman, atau
@@ -62,9 +63,9 @@ Tab utama:
      tombol Pinjamkan untuk administrator.
    - Alat tanpa foto memakai gambar default `images/tools/default-tool.svg`.
    - Edit dan hapus alat dilakukan dari halaman detail alat.
-2. **Setting** - satu halaman berisi **Kelompok** dan **Lemari & Rak**
-   (tambahkan/ubah/hapus langsung di tempat), dengan sub-tab **Tool Keeper**
-   untuk penunjukan keeper. Tidak ada master Jenis.
+2. **Setting** - satu halaman berisi **Kelompok**, **Lemari & Rak**, dan **Tools Box**
+   (CRUD langsung di tempat), dengan sub-tab **Tool Keeper** untuk
+   penunjukan keeper. Tidak ada master Jenis.
 3. **Riwayat** - satu akses dengan sub-tab:
    - **Peminjaman** - filter status/tanggal/lokasi/rak dan pencarian, tombol
      Kembalikan per pinjaman.
@@ -286,3 +287,31 @@ penyerahan dan penerimaan, serta catatan.
 - Tombol inline hanya berfungsi pada jalur polling; jalur webhook memakai
   tautan form.
 - Bot belum mendukung alur khusus grup Telegram; dipakai di chat pribadi.
+
+## TOOLS BOX, KEEPER WEB, DAN TELEGRAM — 04/12/2026
+
+- **Tools Box** adalah template global berisi beberapa unit alat. Admin dan
+  tool keeper dapat membuat/mengubah box. Isi box disimpan di
+  `tool_box_items`; transaksi peminjaman box disimpan di `tool_box_loans`
+  (snapshot peminjam) dan tiap unit di `tool_loans.tool_box_loan_id`.
+- Peminjaman box memakai satu pintu: pilih box yang ada atau custom (pilih
+  beberapa alat), lalu pilih teknisi/non-teknisi. Custom dapat langsung
+  dipinjam atau disimpan sebagai box baru. Bila ada alat tidak tersedia,
+  seluruh transaksi box ditolak dan alat yang bermasalah disebutkan.
+- Riwayat dikelompokkan per Tools Box (dan “Tanpa Tools Box”). Checklist
+  pengembalian bisa per alat, pilih box, atau pilih semua. Bila hanya sebagian
+  isi box dikembalikan, alat yang kembali dilepas dari grup box; bila seluruh
+  isi kembali, transaksi box ditutup.
+- Pengembalian hanya diproses tool keeper/administrator. Setelah box
+  non-teknisi selesai, tombol **Dokumen** membuka lembar siap cetak/simpan PDF
+  dengan kolom tanda tangan Head of Dept. Maintenance kosong.
+- **Tool keeper sekarang dipilih dari akun user yang terhubung ke teknisi
+  aktif, tanpa syarat Telegram.** Akun tersebut otomatis mendapat akses halaman
+  Management Tools dan boleh melakukan transaksi web.
+- **Telegram**: command /pakai, /pinjam, dan /selesai dihapus dari menu
+  dan handler. /info tetap ada dan sekarang juga mencari nama/kode alat serta
+  menampilkan status dan lemari/rak.
+- Tampilan dashboard/Setting/Riwayat/Tools Box dibuat responsif untuk
+  smartphone; rak di dashboard langsung menampilkan alat tanpa collapse
+  kelompok.
+- Migrasi baru: 2026_12_04_000001_create_tool_boxes_tables.

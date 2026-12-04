@@ -33,8 +33,8 @@
     <div>
         <h2 class="text-lg font-semibold text-slate-900">Tool Keeper</h2>
         <p class="text-xs text-slate-500">
-            Teknisi aktif yang boleh memakai /pinjam untuk mencatat peminjaman orang lain.
-            Keeper tetap bisa meminjam alat untuk dirinya lewat /pakai.
+            Pilih akun teknisi aktif yang boleh mengelola peminjaman dan pengembalian
+            alat lewat halaman web. Telegram tidak diperlukan.
         </p>
     </div>
 
@@ -42,7 +42,7 @@
           class="bg-white rounded-xl border border-slate-200 p-4 flex flex-wrap items-end gap-3">
         <div class="flex-1 min-w-[220px]">
             <label class="block text-xs font-medium text-slate-600 mb-1">Pencarian</label>
-            <input type="search" name="q" value="{{ $cari }}" placeholder="Nama, NIK, atau username Telegram..."
+            <input type="search" name="q" value="{{ $cari }}" placeholder="Nama akun, email, NIK, atau teknisi..."
                    class="w-full rounded-lg border-slate-300 text-sm focus:border-teal-500 focus:ring-teal-500">
         </div>
         <button type="submit" class="px-4 py-2 rounded-lg bg-teal-600 text-white text-sm font-semibold hover:bg-teal-700">
@@ -58,8 +58,8 @@
             <table class="min-w-full text-sm">
                 <thead class="bg-slate-50 text-slate-600">
                     <tr>
+                        <th class="text-left px-4 py-2 font-medium">Akun</th>
                         <th class="text-left px-4 py-2 font-medium">Teknisi</th>
-                        <th class="text-left px-4 py-2 font-medium">Bagian / Group</th>
                         <th class="text-left px-4 py-2 font-medium">Departemen</th>
                         <th class="text-left px-4 py-2 font-medium">Telegram</th>
                         <th class="text-left px-4 py-2 font-medium">Status Keeper</th>
@@ -67,29 +67,38 @@
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-slate-100">
-                    @forelse($daftar as $teknisi)
+                    @forelse($daftar as $akun)
+                        @php
+                            $teknisi = $akun->technician;
+                        @endphp
                         <tr class="hover:bg-slate-50">
                             <td class="px-4 py-2.5">
-                                <p class="font-medium text-slate-800">{{ $teknisi->name }}</p>
-                                <p class="text-[11px] text-slate-400">NIK {{ $teknisi->nik ?: '-' }}</p>
+                                <p class="font-medium text-slate-800">{{ $akun->name }}</p>
+                                <p class="text-[11px] text-slate-400">{{ $akun->email }}</p>
                             </td>
                             <td class="px-4 py-2.5 text-xs text-slate-600">
-                                {{ \App\Models\Technician::SECTIONS[$teknisi->section] ?? ($teknisi->section ?: '-') }}
-                                / {{ \App\Models\Technician::GROUPS[$teknisi->group] ?? ($teknisi->group ?: '-') }}
+                                {{ $teknisi?->name ?? '-' }}
+                                <p class="text-[11px] text-slate-400">NIK {{ $teknisi?->nik ?: '-' }}</p>
                             </td>
-                            <td class="px-4 py-2.5 text-xs text-slate-600">{{ $teknisi->department?->name ?? '-' }}</td>
+                            <td class="px-4 py-2.5 text-xs text-slate-600">{{ $teknisi?->department?->name ?? '-' }}</td>
                             <td class="px-4 py-2.5 text-xs text-slate-600">
-                                {{ $teknisi->telegram_username ? '@' . $teknisi->telegram_username : $teknisi->telegram_id }}
+                                @if($teknisi?->telegram_username)
+                                    {{ '@' . $teknisi->telegram_username }}
+                                @elseif($teknisi?->telegram_id)
+                                    {{ $teknisi->telegram_id }}
+                                @else
+                                    -
+                                @endif
                             </td>
                             <td class="px-4 py-2.5">
-                                @if($teknisi->is_tool_keeper)
+                                @if($teknisi?->is_tool_keeper)
                                     <span class="inline-flex px-2 py-0.5 rounded-full text-[11px] font-semibold bg-teal-100 text-teal-700">Keeper</span>
                                 @else
                                     <span class="inline-flex px-2 py-0.5 rounded-full text-[11px] font-semibold bg-slate-100 text-slate-600">Bukan keeper</span>
                                 @endif
                             </td>
                             <td class="px-4 py-2.5 text-right">
-                                @if($bolehAtur)
+                                @if($bolehAtur && $teknisi)
                                     <form method="POST" action="{{ route('tools.keepers.toggle', $teknisi->id) }}">
                                         @csrf
                                         <button type="submit"
@@ -105,7 +114,7 @@
                     @empty
                         <tr>
                             <td colspan="6" class="px-4 py-8 text-center text-sm text-slate-500">
-                                Tidak ada teknisi aktif dengan Telegram pada filter ini.
+                                Tidak ada akun teknisi aktif pada filter ini.
                             </td>
                         </tr>
                     @endforelse

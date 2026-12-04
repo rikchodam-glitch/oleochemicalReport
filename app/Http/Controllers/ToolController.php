@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Technician;
 use App\Models\Tool;
+use App\Models\ToolBox;
 use App\Models\ToolGroup;
 use App\Models\ToolLoan;
 use App\Models\ToolLocation;
@@ -84,9 +85,11 @@ class ToolController extends Controller
             'daftarLokasi'     => ToolLocation::query()->orderBy('name')->get(['id', 'name']),
             'daftarRak'        => ToolRack::query()->with('location')->orderBy('name')->get(),
             'daftarKelompok'   => ToolGroup::query()->withCount('tools')->orderBy('name')->get(),
+            'daftarBox'        => ToolBox::query()->withCount('tools')->orderBy('name')->get(),
+            'daftarAlat'       => Tool::query()->with(['rack.location', 'group'])->orderBy('name')->orderBy('code')->get(),
             'daftarTeknisi'    => $this->teknisiPerBagian(),
             'daftarDepartemen' => app(LocationHierarchyService::class)->semuaDepartemen(),
-            'bolehTulis'       => (bool) auth()->user()?->bolehMenulis(),
+            'bolehTulis'       => (bool) auth()->user()?->bolehMenulisTools(),
         ]);
     }
 
@@ -110,7 +113,7 @@ class ToolController extends Controller
                 ->with(['racks' => fn ($query) => $query->withCount('tools')])
                 ->orderBy('name')
                 ->get(),
-            'bolehTulis'     => (bool) auth()->user()?->bolehMenulis(),
+            'bolehTulis'     => (bool) auth()->user()?->bolehMenulisTools(),
         ]);
     }
 
@@ -165,7 +168,7 @@ class ToolController extends Controller
             'grup'          => $this->grupKembaliDariKoleksi($daftar->getCollection()),
             'kataKunci'     => $kataKunci,
             'filter'        => $filter,
-            'bolehTulis'    => (bool) auth()->user()?->bolehMenulis(),
+            'bolehTulis'    => (bool) auth()->user()?->bolehMenulisTools(),
             'tampilTabs'    => true,
             'namaRuteTerima'=> 'tools.returns.terima',
             'daftarLokasi'   => ToolLocation::query()->orderBy('name')->get(['id', 'name']),

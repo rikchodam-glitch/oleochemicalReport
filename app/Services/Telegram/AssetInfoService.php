@@ -11,6 +11,7 @@ use App\Models\Department;
 use App\Models\ItAsset;
 use App\Models\Report;
 use App\Models\SubArea;
+use App\Models\Tool;
 use App\Services\EquipmentMentionService;
 use App\Services\FuncLocParser;
 use App\Services\TechIdentSearchService;
@@ -137,6 +138,37 @@ class AssetInfoService
             $kandidat = Asset::with('functionalLocation')->whereIn('id', $idAset->all())->get();
 
             return $this->candidatesMessageFromAssets($kandidat, 'pencarian "' . $kata . '"');
+        }
+
+        $alat = Tool::query()
+            ->with(['rack.location', 'pinjamanAktif.technician', 'pinjamanAktif.borrowerDepartment'])
+            ->where(function ($sub) use ($kata): void {
+                $sub->where('name', 'like', '%' . $kata . '%')
+                    ->orWhere('code', 'like', '%' . $kata . '%');
+            })
+            ->orderBy('name')
+            ->limit(8)
+            ->get();
+
+        if ($alat->isNotEmpty()) {
+            $baris = [];
+
+            foreach ($alat as $unit) {
+                $aktif = $unit->pinjamanAktif;
+                $status = $aktif !== null
+                    ? 'Dipakai oleh ' . $aktif->peminjamLabel()
+                    : ($unit->status === Tool::STATUS_TERSEDIA ? 'Tersedia' : $unit->statusLabel());
+                $lokasi = trim(($unit->rack?->location?->name ?? '-') . ' / ' . ($unit->rack?->name ?? '-'));
+
+                $baris[] = '• *' . $this->escape($unit->name) . '* (' . $this->escape($unit->code) . ')' . "\n"
+                    . '  Status: ' . $this->escape($status) . "\n"
+                    . '  Lokasi: ' . $this->escape($lokasi);
+            }
+
+            return [
+                'message'  => "*Informasi Alat*\n\n" . implode("\n", $baris),
+                'keyboard' => [$this->closeButton()],
+            ];
         }
 
         return $this->notFound($kata);

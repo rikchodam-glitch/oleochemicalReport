@@ -8,6 +8,7 @@
     ];
 
     if (auth()->user()?->punyaAkses('tools')) {
+        $subTabs[] = ['route' => 'tools.boxes.index', 'label' => 'Tools Box', 'aktif' => 'tools.boxes.*'];
         $subTabs[] = ['route' => 'tools.keepers.index', 'label' => 'Tool Keeper', 'aktif' => 'tools.keepers.*'];
     }
 @endphp

@@ -55,10 +55,16 @@
             @if($mode === 'admin')
                 @if($bolehTulis && $alat['status'] === 'tersedia')
                     <button type="button"
-                            class="tombol-pinjamkan w-full rounded-md bg-teal-600 px-2 py-1 text-[10px] font-semibold text-white hover:bg-teal-700"
+                            class="tombol-pinjamkan flex-1 rounded-md bg-teal-600 px-2 py-1 text-[10px] font-semibold text-white hover:bg-teal-700"
                             data-id="{{ $alat['id'] }}"
                             data-nama="{{ $alat['name'] }} ({{ $alat['code'] }})">
                         Pinjamkan
+                    </button>
+                    <button type="button" data-buka-box-pinjam title="Pinjam lewat Tools Box"
+                            class="rounded-md border border-teal-300 px-2 py-1 text-teal-700 hover:bg-teal-50">
+                        <svg class="h-3.5 w-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"/>
+                        </svg>
                     </button>
                 @endif
             @else

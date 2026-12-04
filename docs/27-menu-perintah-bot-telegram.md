@@ -14,11 +14,8 @@ oleh klien Telegram secara native, bukan popup buatan aplikasi.
 | Command | Deskripsi |
 |---|---|
 | `/laporan` | Buat laporan lewat form web |
-| `/pakai` | Pinjam alat untuk diri sendiri |
-| `/pinjam` | Pinjamkan alat (tool keeper) |
-| `/selesai` | Kembalikan alat yang dipinjam |
 | `/req` | Request spare part |
-| `/info` | Cari informasi perangkat |
+| `/info` | Cari informasi aset dan alat |
 | `/reset` | Batalkan sesi laporan atau request |
 
 `/start` tidak ditampilkan di menu; handler pendaftaran teknisi tetap ada bila
@@ -55,45 +52,7 @@ setelah handler tersedia.
 
 ## Management Tools
 
-- `/pakai` mencari alat lalu mengirim foto/status dan tautan dashboard
-  peminjaman sekali pakai. Tanpa hasil, tombol inline menawarkan hierarki
-  Lokasi > Rak > Alat.
-- `/pinjam` hanya untuk teknisi yang ditandai tool keeper; mengirim tautan form
-  keeper yang bisa dipakai beberapa peminjaman sampai kedaluwarsa.
-- `/selesai` mengirim tautan **Barang Kembali** untuk keeper, atau daftar
-  pinjaman untuk teknisi. Teknisi hanya **mengajukan** pengembalian; alat tetap
-  dipakai sampai keeper/administrator menekan Terima.
-- Callback memakai prefix `alat:` dan hanya dilayani jalur polling. Rincian:
-  `docs/33-management-tools.md`.
-
-## Request spare part
-
-- `/req` memakai `SparepartRequestWizardService` dengan state cache
-  `sparepart_request_wizard:<chat_id>` (TTL 1 jam, basi setelah 30 menit).
-- Tombol inline memakai callback prefix `spr:` dan hanya dilayani jalur
-  polling. Jalur webhook tetap bisa memakai teks `KEMBALI`/`KIRIM`/`BATAL`.
-- Setiap langkah setelah keterangan punya tombol **Kembali** dan **Batalkan**;
-  konfirmasi punya **Kembali**, **Kirim**, dan **Batalkan**. Kembali tidak
-  menghapus isian sehingga teknisi bisa mengedit nilai sebelumnya.
-- `/reset` membatalkan sesi request (dan sesi laporan bila ada).
-
-## Berkas
-
-- `app/Services/TelegramService.php`
-- `app/Console/Commands/TelegramSetCommands.php`
-- `app/Http/Controllers/BotController.php`
-- `resources/views/bot/index.blade.php`
-- `routes/web.php`
-- `tests/Feature/TelegramMenuTest.php`
-- `app/Services/Telegram/SparepartRequestWizardService.php`
-- `app/Services/ToolTelegramService.php`
-- `app/Services/Telegram/VoiceTranscriptionService.php`
-- `app/Services/SpeechToTextService.php`
-- `docs/30-request-sparepart.md`
-- `docs/33-management-tools.md`
-- `docs/34-pesan-suara-telegram.md`
-
-## Uji
-
-- `TelegramMenuTest`: 3 test hijau, 7 assertion.
-- Seluruh suite: 714 test hijau, 3.505 assertion.
+- Perintah /pakai, /pinjam, dan /selesai sudah DIHAPUS dari menu Telegram.
+  Operasional peminjaman/pengembalian melalui halaman web Management Tools.
+- /info tetap tersedia dan dapat mencari nama/kode alat, lalu menampilkan
+  status (tersedia/dipakai oleh siapa) serta lemari/rak.
