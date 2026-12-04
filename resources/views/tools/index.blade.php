@@ -32,13 +32,14 @@
         </div>
         @if($bolehTulis)
             <div class="flex flex-wrap items-center gap-2">
-                <button type="button" data-buka-box-pinjam
-                        class="inline-flex items-center gap-2 rounded-lg border border-teal-300 bg-teal-50 px-3 py-2 text-sm font-semibold text-teal-700 hover:bg-teal-100">
+                <a href="{{ route('tools.checkout.index') }}"
+                   class="inline-flex items-center gap-2 rounded-lg border border-teal-300 bg-teal-50 px-3 py-2 text-sm font-semibold text-teal-700 hover:bg-teal-100">
                     <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"/>
                     </svg>
-                    Tools Box
-                </button>
+                    Checkout
+                    <span class="rounded-full bg-teal-600 px-1.5 py-0.5 text-[10px] font-bold text-white">{{ $jumlahCheckout ?? 0 }}</span>
+                </a>
                 <button type="button" id="tombol-tambah-alat"
                         class="px-4 py-2 rounded-lg bg-teal-600 text-white text-sm font-semibold hover:bg-teal-700">
                     Tambah Alat
@@ -213,12 +214,6 @@
 
 @if($bolehTulis)
     @include('tools.partials._modal-alat', ['daftarRak' => $daftarRak, 'daftarKelompok' => $daftarKelompok])
-    @include('tools.partials._modal-box-pinjam', [
-        'daftarBox' => $daftarBox,
-        'daftarAlat' => $daftarAlat,
-        'daftarTeknisi' => $daftarTeknisi,
-        'daftarDepartemen' => $daftarDepartemen,
-    ])
     @include('tools.partials._modal-pinjam', [
         'daftarTeknisi' => $daftarTeknisi,
         'daftarDepartemen' => $daftarDepartemen,

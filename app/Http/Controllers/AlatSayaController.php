@@ -55,6 +55,8 @@ class AlatSayaController extends Controller
             'pinjamanTerakhir.borrowerDepartment',
         ]);
 
+        // Unit yang sudah masuk Tools Box dikelola lewat box, bukan unit lepas.
+        $query->whereDoesntHave('boxes');
         $this->pencarian->terapkan($query, $kataKunci);
         $this->terapkanFilter($query, $filter);
 

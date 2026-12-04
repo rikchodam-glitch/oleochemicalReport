@@ -39,12 +39,14 @@ class ToolBoxController extends Controller
     {
         $data = $this->validasiBox($request);
 
-        ToolBox::create([
+        $box = ToolBox::create([
             'name'        => trim($data['name']),
             'description' => $data['description'] ?? null,
             'is_active'   => true,
             'created_by'  => $request->user()?->id,
-        ])->tools()->sync($data['tool_ids'] ?? []);
+        ]);
+
+        $this->syncAlat($box, $data['tool_ids'] ?? []);
 
         return back()->with('success', 'Tools Box berhasil dibuat.');
     }
@@ -58,7 +60,7 @@ class ToolBoxController extends Controller
             'description' => $data['description'] ?? $toolBox->description,
             'is_active'   => $request->boolean('is_active', $toolBox->is_active),
         ]);
-        $toolBox->tools()->sync($data['tool_ids'] ?? []);
+        $this->syncAlat($toolBox, $data['tool_ids'] ?? []);
 
         return back()->with('success', 'Tools Box berhasil diperbarui.');
     }
@@ -158,6 +160,26 @@ class ToolBoxController extends Controller
         }
 
         return back()->with('success', 'Tools Box "' . $namaBox . '" berhasil dipinjamkan.');
+    }
+
+    /**
+     * Sinkronkan isi box. Satu unit hanya boleh berada dalam satu Tools Box;
+     * memilih unit yang sudah ada di box lain akan memindahkannya.
+     *
+     * @param array<int,int> $toolIds
+     */
+    private function syncAlat(ToolBox $box, array $toolIds): void
+    {
+        $toolIds = array_values(array_unique(array_map('intval', $toolIds)));
+
+        $box->tools()->sync($toolIds);
+
+        if ($toolIds !== []) {
+            \Illuminate\Support\Facades\DB::table('tool_box_items')
+                ->whereIn('tool_id', $toolIds)
+                ->where('tool_box_id', '!=', $box->id)
+                ->delete();
+        }
     }
 
     /**

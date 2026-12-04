@@ -316,3 +316,21 @@ penyerahan dan penerimaan, serta catatan.
   smartphone; rak di dashboard langsung menampilkan alat tanpa collapse
   kelompok.
 - Migrasi baru: 2026_12_04_000001_create_tool_boxes_tables.
+
+## CHECKOUT TOOLS BOX — 04/12/2026
+
+- Alat yang sudah dipaketkan dalam Tools Box **tidak ditampilkan sebagai unit
+  lepas** di Dashboard Tools dan /alat; alat tersebut muncul di dalam Tools
+  Box pada halaman Setting.
+- Alur peminjaman memakai **Checkout Tools Box**:
+  1. Dari dashboard, klik tombol tambah pada card alat untuk memasukkan alat
+     ke checkout; atau buka tab **Tools Box**.
+  2. Di checkout, tambahkan satu Tools Box yang sudah dibuat dan/atau alat
+     tambahan.
+  3. Isi peminjam (teknisi/non-teknisi), lalu tekan **Pinjamkan**.
+  4. Setelah dipinjamkan, transaksi masuk **Riwayat → Peminjaman** dan dapat
+     dipantau/dikembalikan lewat checklist.
+- Satu unit hanya boleh berada dalam satu Tools Box. Memilih unit yang sudah
+  ada di box lain akan memindahkannya.
+- Bukti **Pinjam** dan **Kembali** tersedia dari Riwayat; dokumen non-teknisi
+  memuat kolom tanda tangan Head of Dept. Maintenance.

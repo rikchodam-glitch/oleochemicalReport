@@ -31,7 +31,10 @@
     <div class="flex flex-wrap items-center justify-between gap-2">
         <div>
             <h2 class="text-lg font-semibold text-slate-900">Tools Box</h2>
-            <p class="text-xs text-slate-500">Kumpulan alat yang dapat dipinjam sekaligus.</p>
+            <p class="text-xs text-slate-500">
+                Alat yang dipaketkan di sini tidak tampil sebagai unit lepas di dashboard;
+                alat tersebut dipinjam lewat checkout Tools Box.
+            </p>
         </div>
     </div>
 
@@ -105,8 +108,10 @@
                         </div>
 
                         <div class="mt-2 flex flex-wrap gap-1">
-                            @foreach($box->tools()->get() as $alat)
-                                <span class="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] text-slate-600">{{ $alat->code }}</span>
+                            @foreach($box->tools as $alat)
+                                <span class="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] text-slate-600">
+                                    {{ $alat->code }} · {{ $alat->rack?->location?->name ?? '-' }} / {{ $alat->rack?->name ?? '-' }}
+                                </span>
                             @endforeach
                         </div>
 

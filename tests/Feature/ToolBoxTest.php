@@ -149,6 +149,50 @@ test('riwayat dikelompokkan per box dan pengembalian sebagian melepas alat dari 
         ->and($boxLoan->fresh()->returned_at)->toBeNull();
 });
 
+test('checkout menggabungkan tools box dan alat tambahan lalu meminjamkan', function () {
+    $tambahan = Tool::create([
+        'tool_rack_id'  => $this->rak->id,
+        'tool_group_id' => $this->grup->id,
+        'name'          => 'Alat Tambahan',
+        'code'          => 'BOX003',
+        'status'        => Tool::STATUS_TERSEDIA,
+    ]);
+
+    // Alat box tidak tampil sebagai unit lepas di dashboard.
+    $this->actingAs($this->admin)
+        ->get(route('tools.index'))
+        ->assertOk()
+        ->assertDontSee('BOX001');
+
+    $this->actingAs($this->admin)->post(route('tools.checkout.box'), [
+        'tool_box_id' => $this->box->id,
+    ])->assertRedirect(route('tools.checkout.index'));
+
+    $this->actingAs($this->admin)->post(route('tools.checkout.tool', $tambahan))
+        ->assertRedirect(route('tools.checkout.index'));
+
+    $this->actingAs($this->admin)
+        ->get(route('tools.checkout.index'))
+        ->assertOk()
+        ->assertSee('Box Servis')
+        ->assertSee('Alat Box 1')
+        ->assertSee('Alat Box 2')
+        ->assertSee('Alat Tambahan');
+
+    $this->actingAs($this->admin)->post(route('tools.checkout.pinjam'), [
+        'borrower_type' => ToolLoan::BORROWER_TEKNISI,
+        'technician_id' => $this->teknisi->id,
+    ])->assertRedirect(route('tools.loans.index'));
+
+    $boxLoan = ToolBoxLoan::firstOrFail();
+
+    expect($boxLoan->loans()->count())->toBe(3)
+        ->and(ToolLoan::where('tool_box_loan_id', $boxLoan->id)->count())->toBe(3)
+        ->and($this->alat1->fresh()->status)->toBe(Tool::STATUS_DIPAKAI)
+        ->and($this->alat2->fresh()->status)->toBe(Tool::STATUS_DIPAKAI)
+        ->and($tambahan->fresh()->status)->toBe(Tool::STATUS_DIPAKAI);
+});
+
 test('pinjaman satuan juga memiliki bukti pinjam dan bukti kembali', function () {
     $layanan = app(ToolLendingService::class);
     $pinjaman = $layanan->pinjamkan(

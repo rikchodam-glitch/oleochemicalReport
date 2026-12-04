@@ -4,11 +4,15 @@
 
 - **Dashboard Tools**: rak langsung menampilkan seluruh alat tanpa harus membuka
   collapse kelompok.
-- **Tools Box**:
-  - Template global berisi beberapa unit alat; admin dan tool keeper dapat
-    membuat/mengubah box.
-  - Peminjaman dapat memilih box tersedia atau custom beberapa alat.
-  - Custom dapat langsung dipinjam atau disimpan sebagai Tools Box baru.
+- **Tools Box / Checkout**:
+  - Template box dibuat di Setting; alat yang sudah dipaketkan tidak tampil
+    sebagai unit lepas di dashboard.
+  - Dashboard memiliki tombol tambah ke checkout; tab **Tools Box** menjadi
+    halaman checkout.
+  - Checkout dapat menggabungkan satu Tools Box + alat tambahan, lalu mengisi
+    form peminjaman dan menekan Pinjamkan.
+  - Satu unit hanya boleh berada dalam satu Tools Box; memilih unit yang sudah
+    ada di box lain akan memindahkannya.
   - Peminjaman box membuat satu transaksi `tool_box_loans` dan beberapa
     `tool_loans` sekaligus. Jika ada alat tidak tersedia, seluruh transaksi
     ditolak dan alat yang bermasalah disebutkan.
@@ -31,19 +35,21 @@
     dan lemari/rak.
 - **Mobile**: dashboard, Setting, Tools Box, Riwayat, dan keeper dibuat
   responsif untuk smartphone.
-- **Pencarian**: form tambah/ubah Tools Box dan modal peminjaman box
-  memiliki pencarian alat; daftar box juga dapat dicari.
+- **Pencarian**: form tambah/ubah Tools Box, checkout alat tambahan, dan
+  daftar box memiliki pencarian.
 
 ## Berkas utama
 
 - `app/Http/Controllers/ToolBoxController.php` (baru)
+- `app/Http/Controllers/ToolCheckoutController.php` (baru)
 - `app/Http/Controllers/ToolLoanController.php`
 - `app/Http/Controllers/ToolKeeperController.php`
+- `app/Services/ToolCheckoutService.php` (baru)
 - `app/Services/ToolLendingService.php`
 - `app/Models/ToolBox.php`, `ToolBoxLoan.php`, `ToolLoan.php`
 - `database/migrations/2026_12_04_000001_create_tool_boxes_tables.php`
 - `resources/views/tools/boxes.blade.php`
-- `resources/views/tools/partials/_modal-box-pinjam.blade.php`
+- `resources/views/tools/checkout.blade.php` (baru)
 - `resources/views/tools/riwayat.blade.php`
 - `resources/views/tools/dokumen-peminjaman.blade.php`
 - `resources/views/tools/index.blade.php`
@@ -55,7 +61,7 @@
 
 ## Bukti uji
 
-- Seluruh suite: **909 test hijau, 4.718 assertions**.
+- Seluruh suite: **910 test hijau, 4.736 assertions**.
 - `php artisan view:cache` dan `npm run build` sukses.
 
 ## Catatan deploy
