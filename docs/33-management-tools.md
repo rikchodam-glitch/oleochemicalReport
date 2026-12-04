@@ -302,9 +302,10 @@ penyerahan dan penerimaan, serta catatan.
   pengembalian bisa per alat, pilih box, atau pilih semua. Bila hanya sebagian
   isi box dikembalikan, alat yang kembali dilepas dari grup box; bila seluruh
   isi kembali, transaksi box ditutup.
-- Pengembalian hanya diproses tool keeper/administrator. Setelah box
-  non-teknisi selesai, tombol **Dokumen** membuka lembar siap cetak/simpan PDF
-  dengan kolom tanda tangan Head of Dept. Maintenance kosong.
+- Pengembalian hanya diproses tool keeper/administrator. Riwayat menyediakan
+  **Bukti Pinjam** dan **Bukti Kembali** siap cetak/simpan PDF untuk box
+  maupun pinjaman satuan. Untuk non-teknisi, dokumen memuat kolom tanda
+  tangan Head of Dept. Maintenance kosong.
 - **Tool keeper sekarang dipilih dari akun user yang terhubung ke teknisi
   aktif, tanpa syarat Telegram.** Akun tersebut otomatis mendapat akses halaman
   Management Tools dan boleh melakukan transaksi web.

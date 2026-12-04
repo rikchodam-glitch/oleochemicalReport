@@ -184,15 +184,15 @@ class ToolLoanController extends Controller
     }
 
     /**
-     * Dokumen pengembalian satu Tools Box (print/save PDF).
+     * Bukti peminjaman/pengembalian satu Tools Box (print/save PDF).
      */
-    public function dokumen(Request $request, ToolBoxLoan $toolBoxLoan): View
+    public function dokumen(Request $request, ToolBoxLoan $toolBoxLoan, string $jenis = 'pinjam'): View
     {
-        abort_unless(
-            $request->user()?->isAdmin() || $request->user()?->adalahToolKeeper(),
-            403,
-            'Hanya tool keeper atau administrator yang boleh membuka dokumen.'
-        );
+        $this->pastikanBolehDokumen($request);
+
+        $jenis = in_array($jenis, ['pinjam', 'kembali'], true)
+            ? $jenis
+            : 'pinjam';
 
         $toolBoxLoan->load([
             'loans.tool.rack.location',
@@ -203,7 +203,87 @@ class ToolLoanController extends Controller
         ]);
 
         return view('tools.dokumen-peminjaman', [
-            'boxLoan' => $toolBoxLoan,
+            'dokumen' => $this->dataDokumen(
+                $jenis,
+                $toolBoxLoan->name,
+                $toolBoxLoan->peminjamLabel(),
+                $toolBoxLoan->borrower_type,
+                $toolBoxLoan->borrower_name,
+                $toolBoxLoan->borrowed_at,
+                $toolBoxLoan->returned_at,
+                $toolBoxLoan->handlerTechnician?->name ?? $toolBoxLoan->handlerUser?->name,
+                $toolBoxLoan->loans
+            ),
         ]);
+    }
+
+    /**
+     * Bukti peminjaman/pengembalian satu unit tanpa Tools Box.
+     */
+    public function dokumenTunggal(Request $request, ToolLoan $toolLoan, string $jenis): View
+    {
+        $this->pastikanBolehDokumen($request);
+
+        $jenis = in_array($jenis, ['pinjam', 'kembali'], true) ? $jenis : 'pinjam';
+
+        $toolLoan->load([
+            'tool.rack.location',
+            'technician',
+            'borrowerDepartment',
+            'handlerTechnician',
+            'handlerUser',
+        ]);
+
+        return view('tools.dokumen-peminjaman', [
+            'dokumen' => $this->dataDokumen(
+                $jenis,
+                'Tanpa Tools Box',
+                $toolLoan->peminjamLabel(),
+                $toolLoan->borrower_type,
+                $toolLoan->borrower_name,
+                $toolLoan->borrowed_at,
+                $toolLoan->returned_at,
+                $toolLoan->handlerTechnician?->name ?? $toolLoan->handlerUser?->name,
+                collect([$toolLoan])
+            ),
+        ]);
+    }
+
+    private function pastikanBolehDokumen(Request $request): void
+    {
+        abort_unless(
+            $request->user()?->isAdmin() || $request->user()?->adalahToolKeeper(),
+            403,
+            'Hanya tool keeper atau administrator yang boleh membuka dokumen.'
+        );
+    }
+
+    /**
+     * @param  \Illuminate\Support\Collection<int,ToolLoan> $items
+     * @return array<string,mixed>
+     */
+    private function dataDokumen(
+        string $jenis,
+        string $nama,
+        string $peminjam,
+        string $borrowerType,
+        string $borrowerName,
+        mixed $borrowedAt,
+        mixed $returnedAt,
+        ?string $handler,
+        $items
+    ): array {
+        return [
+            'jenis'        => $jenis,
+            'judul'        => $jenis === 'pinjam' ? 'Bukti Peminjaman Alat' : 'Bukti Pengembalian Alat',
+            'nama'         => $nama,
+            'peminjam'     => $peminjam,
+            'borrower_type'=> $borrowerType,
+            'borrower_name'=> $borrowerName,
+            'borrowed_at'  => $borrowedAt,
+            'returned_at'  => $returnedAt,
+            'handler'      => $handler,
+            'items'        => $items,
+        ];
     }
 }

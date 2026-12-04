@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Dokumen Peminjaman - {{ $boxLoan->name }}</title>
+    <title>{{ $dokumen['judul'] }} - {{ $dokumen['nama'] }}</title>
     @vite('resources/css/app.css')
     <style>
         @media print {
@@ -22,19 +22,19 @@
 
         <div class="lembar rounded-xl border border-slate-200 bg-white p-6 shadow-sm sm:p-10">
             <div class="border-b-2 border-slate-800 pb-4 text-center">
-                <h1 class="text-xl font-bold uppercase tracking-wide text-slate-900">Dokumen Peminjaman Alat</h1>
+                <h1 class="text-xl font-bold uppercase tracking-wide text-slate-900">{{ $dokumen['judul'] }}</h1>
                 <p class="mt-1 text-sm text-slate-500">Management Tools</p>
             </div>
 
             <div class="mt-5 grid grid-cols-1 gap-4 text-sm sm:grid-cols-2">
                 <div class="space-y-1">
-                    <p><span class="inline-block w-28 text-slate-500">Tools Box</span><span class="font-semibold">{{ $boxLoan->name }}</span></p>
-                    <p><span class="inline-block w-28 text-slate-500">Peminjam</span><span class="font-semibold">{{ $boxLoan->peminjamLabel() }}</span></p>
-                    <p><span class="inline-block w-28 text-slate-500">Tipe</span>{{ \App\Models\ToolLoan::BORROWER[$boxLoan->borrower_type] ?? $boxLoan->borrower_type }}</p>
+                    <p><span class="inline-block w-28 text-slate-500">Tools Box</span><span class="font-semibold">{{ $dokumen['nama'] }}</span></p>
+                    <p><span class="inline-block w-28 text-slate-500">Peminjam</span><span class="font-semibold">{{ $dokumen['peminjam'] }}</span></p>
+                    <p><span class="inline-block w-28 text-slate-500">Tipe</span>{{ \App\Models\ToolLoan::BORROWER[$dokumen['borrower_type']] ?? $dokumen['borrower_type'] }}</p>
                 </div>
                 <div class="space-y-1 sm:text-right">
-                    <p><span class="text-slate-500">Tanggal pinjam:</span> {{ $boxLoan->borrowed_at?->format('d/m/Y H:i') }}</p>
-                    <p><span class="text-slate-500">Tanggal kembali:</span> {{ $boxLoan->returned_at?->format('d/m/Y H:i') ?? '-' }}</p>
+                    <p><span class="text-slate-500">Tanggal pinjam:</span> {{ $dokumen['borrowed_at']?->format('d/m/Y H:i') ?? '-' }}</p>
+                    <p><span class="text-slate-500">Tanggal kembali:</span> {{ $dokumen['returned_at']?->format('d/m/Y H:i') ?? '-' }}</p>
                 </div>
             </div>
 
@@ -49,7 +49,7 @@
                         </tr>
                     </thead>
                     <tbody class="divide-y divide-slate-100">
-                        @foreach($boxLoan->loans as $i => $loan)
+                        @foreach($dokumen['items'] as $i => $loan)
                             <tr>
                                 <td class="py-2 pr-3">{{ $i + 1 }}</td>
                                 <td class="py-2 pr-3 font-medium text-slate-800">{{ $loan->tool_name }}</td>
@@ -61,11 +61,15 @@
                 </table>
             </div>
 
-            @if($boxLoan->borrower_type === \App\Models\ToolLoan::BORROWER_NON_TEKNISI)
-                <div class="mt-10 grid grid-cols-1 gap-8 text-center text-sm sm:grid-cols-2">
+            @if($dokumen['borrower_type'] === \App\Models\ToolLoan::BORROWER_NON_TEKNISI)
+                <div class="mt-10 grid grid-cols-1 gap-8 text-center text-sm sm:grid-cols-3">
                     <div>
                         <p class="text-slate-500">Peminjam</p>
-                        <div class="mt-16 border-t border-slate-400 pt-1 font-semibold">{{ $boxLoan->borrower_name }}</div>
+                        <div class="mt-16 border-t border-slate-400 pt-1 font-semibold">{{ $dokumen['borrower_name'] }}</div>
+                    </div>
+                    <div>
+                        <p class="text-slate-500">Tool Keeper</p>
+                        <div class="mt-16 border-t border-slate-400 pt-1 font-semibold">{{ $dokumen['handler'] ?? '................' }}</div>
                     </div>
                     <div>
                         <p class="text-slate-500">Head of Dept. Maintenance</p>
@@ -77,13 +81,11 @@
                 <div class="mt-10 grid grid-cols-1 gap-8 text-center text-sm sm:grid-cols-2">
                     <div>
                         <p class="text-slate-500">Peminjam</p>
-                        <div class="mt-16 border-t border-slate-400 pt-1 font-semibold">{{ $boxLoan->peminjamLabel() }}</div>
+                        <div class="mt-16 border-t border-slate-400 pt-1 font-semibold">{{ $dokumen['peminjam'] }}</div>
                     </div>
                     <div>
                         <p class="text-slate-500">Tool Keeper</p>
-                        <div class="mt-16 border-t border-slate-400 pt-1 font-semibold">
-                            {{ $boxLoan->handlerTechnician?->name ?? $boxLoan->handlerUser?->name ?? '................' }}
-                        </div>
+                        <div class="mt-16 border-t border-slate-400 pt-1 font-semibold">{{ $dokumen['handler'] ?? '................' }}</div>
                     </div>
                 </div>
             @endif
