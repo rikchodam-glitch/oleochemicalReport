@@ -31,6 +31,8 @@
     dan lemari/rak.
 - **Mobile**: dashboard, Setting, Tools Box, Riwayat, dan keeper dibuat
   responsif untuk smartphone.
+- **Pencarian**: form tambah/ubah Tools Box dan modal peminjaman box
+  memiliki pencarian alat; daftar box juga dapat dicari.
 
 ## Berkas utama
 
@@ -53,7 +55,7 @@
 
 ## Bukti uji
 
-- Seluruh suite: **907 test hijau, 4.700 assertions**.
+- Seluruh suite: **908 test hijau, 4.704 assertions**.
 - `php artisan view:cache` dan `npm run build` sukses.
 
 ## Catatan deploy
