@@ -215,15 +215,27 @@ test('administrator dapat menunjuk dan melepas tool keeper', function () {
     expect($this->keeper->fresh()->is_tool_keeper)->toBeTrue();
 });
 
-test('teknisi tanpa telegram tidak bisa dijadikan keeper', function () {
+test('teknisi tanpa telegram dapat dijadikan keeper lewat akun web', function () {
     $tanpaTelegram = Technician::create([
         'name'   => 'Tanpa Telegram',
         'nik'    => 'KPR003',
         'status' => 'active',
     ]);
 
-    $this->actingAs($this->admin)->post(route('tools.keepers.toggle', $tanpaTelegram->id))
-        ->assertSessionHasErrors('keeper');
+    $akun = User::create([
+        'name'          => 'Akun Tanpa Telegram',
+        'email'         => 'tanpa-telegram@oleochemical.pro',
+        'password'      => bcrypt('rahasia'),
+        'role'          => 'mekanik',
+        'technician_id' => $tanpaTelegram->id,
+    ]);
 
-    expect($tanpaTelegram->fresh()->is_tool_keeper)->toBeFalse();
+    $this->actingAs($this->admin)->post(route('tools.keepers.toggle', $tanpaTelegram->id))
+        ->assertRedirect();
+
+    expect($tanpaTelegram->fresh()->is_tool_keeper)->toBeTrue();
+
+    // Keeper mendapat akses halaman Management Tools tanpa harus punya akses
+    // modul tersendiri di Bagian.
+    $this->actingAs($akun)->get(route('tools.index'))->assertOk();
 });

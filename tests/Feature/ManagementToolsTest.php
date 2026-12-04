@@ -29,6 +29,7 @@ test('halaman management tools dapat dibuka administrator', function () {
     $this->actingAs($this->admin)->get(route('tools.index'))->assertOk()->assertSee('Management Tools');
     $this->actingAs($this->admin)->get(route('tools.locations.index'))->assertOk()->assertSee('Lemari & Rak');
     $this->actingAs($this->admin)->get(route('tools.loans.index'))->assertOk()->assertSee('Riwayat Peminjaman');
+    $this->actingAs($this->admin)->get(route('tools.boxes.index'))->assertOk()->assertSee('Tools Box');
     $this->actingAs($this->admin)->get(route('tools.keepers.index'))->assertOk()->assertSee('Tool Keeper');
 });
 
@@ -144,7 +145,7 @@ test('dashboard admin menandai card dapat diklik dan rak dapat di-collapse', fun
         ->assertSee('Bor Unit Klik')
         ->assertSee('data-href-card="' . route('alat.show', $alat->id) . '"', false)
         ->assertSee('aria-controls="rak-' . $rak->id . '"', false)
-        ->assertSee('aria-controls="kelompok-' . $rak->id . '-' . $grup->id . '"', false)
+        ->assertDontSee('aria-controls="kelompok-', false)
         ->assertSee('data-collapse-all="tutup"', false);
 });
 

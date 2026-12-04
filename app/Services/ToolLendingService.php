@@ -4,6 +4,8 @@ namespace App\Services;
 
 use App\Models\Technician;
 use App\Models\Tool;
+use App\Models\ToolBox;
+use App\Models\ToolBoxLoan;
 use App\Models\ToolLoan;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
@@ -90,6 +92,163 @@ class ToolLendingService
         $this->notifier->kirimDipinjam($pinjaman);
 
         return $pinjaman;
+    }
+
+    /**
+     * Pinjamkan beberapa alat sekaligus sebagai satu transaksi Tools Box.
+     *
+     * @param  array<int,int>      $toolIds       Unit yang dipinjam
+     * @param  array<string,mixed> $peminjam      Data peminjam tervalidasi
+     * @param  string              $jenisPenangan ToolLoan::HANDLED_*
+     * @param  Technician|null     $penangan     Keeper penyerah
+     * @param  User|null           $user         Admin penyerah
+     * @param  ToolBox|null        $box          Template box (null untuk custom)
+     * @param  string              $namaBox      Nama transaksi/box
+     */
+    public function pinjamkanKumpulan(
+        array $toolIds,
+        array $peminjam,
+        string $jenisPenangan,
+        ?Technician $penangan,
+        ?User $user,
+        ?ToolBox $box,
+        string $namaBox,
+        ?string $catatan = null
+    ): ToolBoxLoan {
+        $toolIds = array_values(array_unique(array_map('intval', $toolIds)));
+
+        if ($toolIds === []) {
+            throw ValidationException::withMessages(['tool_ids' => 'Pilih minimal satu alat.']);
+        }
+
+        $transaksi = DB::transaction(function () use (
+            $toolIds,
+            $peminjam,
+            $jenisPenangan,
+            $penangan,
+            $user,
+            $box,
+            $namaBox,
+            $catatan
+        ): array {
+            $alat = Tool::query()->whereIn('id', $toolIds)->lockForUpdate()->get();
+
+            if ($alat->count() !== count($toolIds)) {
+                throw ValidationException::withMessages(['tool_ids' => 'Ada alat yang tidak ditemukan.']);
+            }
+
+            $tidakSiap = $alat->filter(
+                fn (Tool $unit): bool => $unit->status !== Tool::STATUS_TERSEDIA
+                    || $unit->loans()->whereNull('returned_at')->exists()
+            );
+
+            if ($tidakSiap->isNotEmpty()) {
+                throw ValidationException::withMessages([
+                    'tool_ids' => 'Alat berikut tidak tersedia: ' . $tidakSiap->map(
+                        fn (Tool $unit): string => $unit->name . ' (' . $unit->code . ')'
+                    )->implode(', ') . '.',
+                ]);
+            }
+
+            $boxLoan = ToolBoxLoan::create([
+                'tool_box_id'              => $box?->id,
+                'name'                     => $namaBox,
+                'borrower_type'            => $peminjam['borrower_type'],
+                'technician_id'            => $peminjam['technician_id'] ?? null,
+                'borrower_name'            => $peminjam['borrower_name'],
+                'borrower_department_id'   => $peminjam['borrower_department_id'] ?? null,
+                'borrower_department_nama' => $peminjam['borrower_department_nama'] ?? null,
+                'borrowed_at'              => now(),
+                'handled_by_type'          => $jenisPenangan,
+                'handled_by_technician_id' => $penangan?->id,
+                'handled_by_user_id'       => $user?->id,
+            ]);
+
+            $pinjaman = [];
+
+            foreach ($alat as $unit) {
+                $pinjaman[] = ToolLoan::create([
+                    'kode'               => ToolLoan::generateKode(),
+                    'tool_id'            => $unit->id,
+                    'tool_name'          => $unit->name,
+                    'tool_code'          => $unit->code,
+                    'tool_box_loan_id'   => $boxLoan->id,
+                    'borrower_type'      => $peminjam['borrower_type'],
+                    'technician_id'      => $peminjam['technician_id'] ?? null,
+                    'borrower_name'      => $peminjam['borrower_name'],
+                    'borrower_department_id'   => $peminjam['borrower_department_id'] ?? null,
+                    'borrower_department_nama' => $peminjam['borrower_department_nama'] ?? null,
+                    'borrowed_at'        => now(),
+                    'handled_by_type'    => $jenisPenangan,
+                    'handled_by_technician_id' => $penangan?->id,
+                    'handled_by_user_id' => $user?->id,
+                    'catatan'            => $catatan,
+                ]);
+
+                $unit->update(['status' => Tool::STATUS_DIPAKAI]);
+            }
+
+            return [$boxLoan, $pinjaman];
+        });
+
+        [$boxLoan, $pinjaman] = $transaksi;
+
+        foreach ($pinjaman as $loan) {
+            $this->notifier->kirimDipinjam($loan->load(['technician', 'tool', 'borrowerDepartment']));
+        }
+
+        return $boxLoan->load(['loans', 'technician', 'borrowerDepartment']);
+    }
+
+    /**
+     * Terima beberapa pengembalian dari halaman Riwayat (checklist).
+     *
+     * Bila hanya sebagian isi Tools Box dikembalikan, pinjaman yang kembali
+     * dilepas dari box agar riwayatnya terpisah. Bila seluruh isi box
+     * dikembalikan, transaksi box ditutup dan tetap utuh sebagai riwayat.
+     *
+     * @param  array<int,int> $loanIds
+     */
+    public function terimaKembaliBanyak(
+        array $loanIds,
+        string $jenisPenerima,
+        ?Technician $teknisi = null,
+        ?User $user = null
+    ): int {
+        $loanIds = array_values(array_unique(array_map('intval', $loanIds)));
+        $daftar  = ToolLoan::query()
+            ->with('boxLoan')
+            ->whereIn('id', $loanIds)
+            ->get();
+
+        $jumlah = 0;
+
+        foreach ($daftar as $loan) {
+            if ($loan->returned_at !== null) {
+                continue;
+            }
+
+            $boxLoanId = $loan->tool_box_loan_id;
+
+            $this->terimaKembali($loan, $jenisPenerima, $teknisi, $user);
+            $jumlah++;
+
+            if ($boxLoanId !== null) {
+                $sisa = ToolLoan::query()
+                    ->where('tool_box_loan_id', $boxLoanId)
+                    ->whereNull('returned_at')
+                    ->exists();
+
+                if ($sisa) {
+                    // Kembali terpisah dari box: lepaskan dari grup.
+                    $loan->update(['tool_box_loan_id' => null]);
+                } else {
+                    ToolBoxLoan::query()->whereKey($boxLoanId)->update(['returned_at' => now()]);
+                }
+            }
+        }
+
+        return $jumlah;
     }
 
     /**

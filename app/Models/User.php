@@ -404,11 +404,32 @@ class User extends Authenticatable
             return true;
         }
 
+        if ($kunci === 'tools' && $this->adalahToolKeeper()) {
+            return true;
+        }
+
         if (AksesModul::khususAdmin($kunci)) {
             return false;
         }
 
         return in_array($kunci, $this->daftarAkses(), true);
+    }
+
+    /**
+     * Apakah akun ini terhubung dengan teknisi aktif yang menjadi tool keeper.
+     */
+    public function adalahToolKeeper(): bool
+    {
+        return $this->technician?->toolKeeperAktif() ?? false;
+    }
+
+    /**
+     * Apakah akun ini boleh mengubah data Management Tools. Administrator dan
+     * tool keeper boleh; akun pembaca biasa tidak.
+     */
+    public function bolehMenulisTools(): bool
+    {
+        return $this->bolehMenulis() || $this->adalahToolKeeper();
     }
 
     /**

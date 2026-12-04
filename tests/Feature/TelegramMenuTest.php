@@ -30,9 +30,10 @@ test('service mendaftarkan command dan menu button default', function () {
 
         return $daftar->contains(fn ($command) => $command['command'] === 'laporan')
             && $daftar->contains(fn ($command) => $command['command'] === 'req')
-            && $daftar->contains(fn ($command) => $command['command'] === 'pakai')
-            && $daftar->contains(fn ($command) => $command['command'] === 'pinjam')
-            && $daftar->contains(fn ($command) => $command['command'] === 'selesai')
+            && ! $daftar->contains(fn ($command) => $command['command'] === 'pakai')
+            && ! $daftar->contains(fn ($command) => $command['command'] === 'pinjam')
+            && ! $daftar->contains(fn ($command) => $command['command'] === 'selesai')
+            && $daftar->contains(fn ($command) => $command['command'] === 'info')
             && ! $daftar->contains(fn ($command) => $command['command'] === 'start')
             && ! $daftar->contains(fn ($command) => $command['command'] === 'cuti');
     });

@@ -1,0 +1,139 @@
+<?php
+
+use App\Models\Tool;
+use App\Models\ToolBox;
+use App\Models\ToolBoxLoan;
+use App\Models\ToolGroup;
+use App\Models\ToolLoan;
+use App\Models\ToolLocation;
+use App\Models\ToolRack;
+use App\Models\Technician;
+use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Http;
+
+uses(RefreshDatabase::class);
+
+beforeEach(function () {
+    $this->seed();
+    $this->admin = User::where('email', 'admin@oleochemical.pro')->firstOrFail();
+
+    $this->lokasi = ToolLocation::create(['name' => 'Lemari Box']);
+    $this->rak    = ToolRack::create(['tool_location_id' => $this->lokasi->id, 'name' => 'Rak 1']);
+    $this->grup   = ToolGroup::create(['name' => 'Kelompok Box']);
+
+    $this->alat1 = Tool::create([
+        'tool_rack_id'  => $this->rak->id,
+        'tool_group_id' => $this->grup->id,
+        'name'          => 'Alat Box 1',
+        'code'          => 'BOX001',
+        'status'        => Tool::STATUS_TERSEDIA,
+    ]);
+    $this->alat2 = Tool::create([
+        'tool_rack_id'  => $this->rak->id,
+        'tool_group_id' => $this->grup->id,
+        'name'          => 'Alat Box 2',
+        'code'          => 'BOX002',
+        'status'        => Tool::STATUS_TERSEDIA,
+    ]);
+    $this->teknisi = Technician::create([
+        'name'   => 'Teknisi Box',
+        'nik'    => 'BOX-TK-1',
+        'status' => 'active',
+    ]);
+
+    $this->box = ToolBox::create(['name' => 'Box Servis', 'is_active' => true]);
+    $this->box->tools()->sync([$this->alat1->id, $this->alat2->id]);
+
+    Http::fake(['api.telegram.org/*' => Http::response(['ok' => true, 'result' => []], 200)]);
+});
+
+test('tools box dapat dibuat dan dipinjam sekaligus', function () {
+    $this->actingAs($this->admin)->post(route('tools.boxes.pinjam'), [
+        'tool_box_id'   => $this->box->id,
+        'borrower_type' => ToolLoan::BORROWER_TEKNISI,
+        'technician_id' => $this->teknisi->id,
+    ])->assertRedirect();
+
+    $boxLoan = ToolBoxLoan::firstOrFail();
+
+    expect($boxLoan->name)->toBe('Box Servis')
+        ->and($boxLoan->loans()->count())->toBe(2)
+        ->and(ToolLoan::where('tool_box_loan_id', $boxLoan->id)->count())->toBe(2)
+        ->and($this->alat1->fresh()->status)->toBe(Tool::STATUS_DIPAKAI)
+        ->and($this->alat2->fresh()->status)->toBe(Tool::STATUS_DIPAKAI);
+});
+
+test('peminjaman box ditolak bila ada alat tidak tersedia', function () {
+    $this->alat2->update(['status' => Tool::STATUS_DIPAKAI]);
+
+    $this->actingAs($this->admin)->post(route('tools.boxes.pinjam'), [
+        'tool_box_id'   => $this->box->id,
+        'borrower_type' => ToolLoan::BORROWER_TEKNISI,
+        'technician_id' => $this->teknisi->id,
+    ])->assertSessionHasErrors('tool_ids');
+
+    expect(ToolBoxLoan::query()->count())->toBe(0);
+});
+
+test('pengembalian checklist menutup box dan dokumen non-teknisi dapat dibuka', function () {
+    $this->actingAs($this->admin)->post(route('tools.boxes.pinjam'), [
+        'tool_box_id'   => $this->box->id,
+        'borrower_type' => ToolLoan::BORROWER_NON_TEKNISI,
+        'borrower_name' => 'Tamu Box',
+    ])->assertRedirect();
+
+    $boxLoan = ToolBoxLoan::firstOrFail();
+    $ids     = ToolLoan::where('tool_box_loan_id', $boxLoan->id)->pluck('id')->all();
+
+    $this->actingAs($this->admin)->post(route('tools.loans.kembalikan-banyak'), [
+        'loan_ids' => $ids,
+    ])->assertRedirect();
+
+    expect($boxLoan->fresh()->returned_at)->not->toBeNull()
+        ->and($this->alat1->fresh()->status)->toBe(Tool::STATUS_TERSEDIA)
+        ->and($this->alat2->fresh()->status)->toBe(Tool::STATUS_TERSEDIA);
+
+    $this->actingAs($this->admin)
+        ->get(route('tools.loans.dokumen', $boxLoan))
+        ->assertOk()
+        ->assertSee('Head of Dept. Maintenance');
+});
+
+test('riwayat dikelompokkan per box dan pengembalian sebagian melepas alat dari box', function () {
+    $this->actingAs($this->admin)->post(route('tools.boxes.pinjam'), [
+        'tool_box_id'   => $this->box->id,
+        'borrower_type' => ToolLoan::BORROWER_TEKNISI,
+        'technician_id' => $this->teknisi->id,
+    ])->assertRedirect();
+
+    $boxLoan = ToolBoxLoan::firstOrFail();
+    $loans   = ToolLoan::where('tool_box_loan_id', $boxLoan->id)->orderBy('id')->get();
+
+    $this->actingAs($this->admin)
+        ->get(route('tools.loans.index'))
+        ->assertOk()
+        ->assertSee('Box Servis')
+        ->assertSee('Pilih box');
+
+    $this->actingAs($this->admin)->post(route('tools.loans.kembalikan-banyak'), [
+        'loan_ids' => [$loans->first()->id],
+    ])->assertRedirect();
+
+    expect($loans->first()->fresh()->tool_box_loan_id)->toBeNull()
+        ->and($loans->last()->fresh()->tool_box_loan_id)->toBe($boxLoan->id)
+        ->and($boxLoan->fresh()->returned_at)->toBeNull();
+});
+
+test('peminjaman custom dapat disimpan sebagai tools box', function () {
+    $this->actingAs($this->admin)->post(route('tools.boxes.pinjam'), [
+        'tool_ids'      => [$this->alat1->id],
+        'box_name'      => 'Box Custom Uji',
+        'simpan_box'    => '1',
+        'borrower_type' => ToolLoan::BORROWER_TEKNISI,
+        'technician_id' => $this->teknisi->id,
+    ])->assertRedirect();
+
+    expect(ToolBox::where('name', 'Box Custom Uji')->exists())->toBeTrue()
+        ->and(ToolBoxLoan::firstOrFail()->name)->toBe('Box Custom Uji');
+});

@@ -52,6 +52,13 @@ class HanyaBacaMiddleware
         }
 
         $namaRoute = (string) $request->route()?->getName();
+
+        // Tool keeper boleh mengubah data Management Tools lewat web, tanpa
+        // harus menjadi administrator penuh.
+        if ($user->adalahToolKeeper() && str_starts_with($namaRoute, 'tools.')) {
+            return $next($request);
+        }
+
         $bebas     = (array) config('akses.route_hanya_baca_bebas', []);
 
         if ($namaRoute !== '' && in_array($namaRoute, $bebas, true)) {

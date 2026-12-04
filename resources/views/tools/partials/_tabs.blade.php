@@ -4,7 +4,7 @@
         [
             'route' => 'tools.catalog.index',
             'label' => 'Setting',
-            'aktif' => ['tools.catalog.*', 'tools.locations.*', 'tools.keepers.*'],
+            'aktif' => ['tools.catalog.*', 'tools.locations.*', 'tools.boxes.*', 'tools.keepers.*'],
         ],
         [
             'route' => 'tools.loans.index',

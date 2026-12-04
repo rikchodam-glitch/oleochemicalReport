@@ -19,7 +19,7 @@
     @endif
 
     @if($errors->any())
-        <x-alert type="error" title="Periksa kembali isian">
+        <x-alert type="error" title="Periksa kembali">
             <ul class="list-disc ml-4 space-y-0.5">
                 @foreach($errors->all() as $pesan)
                     <li>{{ $pesan }}</li>
@@ -28,18 +28,16 @@
         </x-alert>
     @endif
 
-    <div class="flex flex-wrap items-center justify-between gap-3">
-        <div>
-            <h2 class="text-lg font-semibold text-slate-900">Riwayat Peminjaman</h2>
-            <p class="text-xs text-slate-500">Semua transaksi peminjaman alat, termasuk pengembalian.</p>
-        </div>
+    <div>
+        <h2 class="text-lg font-semibold text-slate-900">Riwayat Peminjaman</h2>
+        <p class="text-xs text-slate-500">Dikelompokkan berdasarkan Tools Box; pengembalian diperiksa tool keeper.</p>
     </div>
 
     <form method="GET" action="{{ route('tools.loans.index') }}"
-          class="bg-white rounded-xl border border-slate-200 p-4 flex flex-wrap items-end gap-3">
-        <div class="flex-1 min-w-[220px]">
+          class="bg-white rounded-xl border border-slate-200 p-3 sm:p-4 flex flex-wrap items-end gap-2">
+        <div class="min-w-[200px] flex-1">
             <label class="block text-xs font-medium text-slate-600 mb-1">Pencarian</label>
-            <input type="search" name="q" value="{{ $cari }}" placeholder="Kode, alat, peminjam, NIK..."
+            <input type="search" name="q" value="{{ $cari }}" placeholder="Kode, alat, peminjam, box..."
                    class="w-full rounded-lg border-slate-300 text-sm focus:border-teal-500 focus:ring-teal-500">
         </div>
         <div>
@@ -50,9 +48,9 @@
             </select>
         </div>
         <div>
-            <label class="block text-xs font-medium text-slate-600 mb-1">Lokasi</label>
+            <label class="block text-xs font-medium text-slate-600 mb-1">Lemari</label>
             <select name="lokasi" class="rounded-lg border-slate-300 text-sm focus:border-teal-500 focus:ring-teal-500">
-                <option value="">Semua lokasi</option>
+                <option value="">Semua lemari</option>
                 @foreach($daftarLokasi as $lokasi)
                     <option value="{{ $lokasi->id }}" @selected((string) request('lokasi') === (string) $lokasi->id)>{{ $lokasi->name }}</option>
                 @endforeach
@@ -67,104 +65,133 @@
                 @endforeach
             </select>
         </div>
-        <button type="submit" class="px-4 py-2 rounded-lg bg-teal-600 text-white text-sm font-semibold hover:bg-teal-700">
-            Saring
-        </button>
-        <a href="{{ route('tools.loans.index') }}" class="px-3 py-2 rounded-lg border border-slate-300 text-sm text-slate-600 hover:bg-slate-50">
-            Reset
-        </a>
+        <button type="submit" class="rounded-lg bg-teal-600 px-4 py-2 text-sm font-semibold text-white hover:bg-teal-700">Saring</button>
+        <a href="{{ route('tools.loans.index') }}" class="rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-600 hover:bg-slate-50">Reset</a>
     </form>
 
-    <div class="bg-white rounded-xl border border-slate-200 overflow-hidden">
-        <div class="overflow-x-auto">
-            <table class="min-w-full text-sm">
-                <thead class="bg-slate-50 text-slate-600">
-                    <tr>
-                        <th class="text-left px-4 py-2 font-medium">Kode</th>
-                        <th class="text-left px-4 py-2 font-medium">Alat</th>
-                        <th class="text-left px-4 py-2 font-medium">Peminjam</th>
-                        <th class="text-left px-4 py-2 font-medium">Lokasi / Rak</th>
-                        <th class="text-left px-4 py-2 font-medium">Dipinjam</th>
-                        <th class="text-left px-4 py-2 font-medium">Dikembalikan</th>
-                        <th class="text-left px-4 py-2 font-medium">Status</th>
-                        <th class="text-right px-4 py-2 font-medium">Aksi</th>
-                    </tr>
-                </thead>
-                <tbody class="divide-y divide-slate-100">
-                    @forelse($daftar as $pinjaman)
-                        @php
-                            $lokasiAlat = $pinjaman->tool?->rack?->location?->name;
-                            $rakAlat = $pinjaman->tool?->rack?->name;
-                        @endphp
-                        <tr class="hover:bg-slate-50">
-                            <td class="px-4 py-2.5 font-mono text-xs text-slate-600">{{ $pinjaman->kode }}</td>
-                            <td class="px-4 py-2.5">
-                                <p class="font-medium text-slate-800">{{ $pinjaman->tool_name }}</p>
-                                <p class="text-xs text-slate-400">{{ $pinjaman->tool_code }}</p>
-                            </td>
-                            <td class="px-4 py-2.5">
-                                <p class="text-slate-800">{{ $pinjaman->peminjamLabel() }}</p>
+    <form method="POST" action="{{ route('tools.loans.kembalikan-banyak') }}" class="space-y-3">
+        @csrf
+
+        @forelse($grup as $kunci => $pinjamanGrup)
+            @php
+                $pertama = $pinjamanGrup->first();
+                $box = $pertama?->boxLoan;
+                $bisaKembali = $pinjamanGrup->contains(fn ($pinjaman) => $pinjaman->returned_at === null);
+                $sudahSelesai = $box !== null && $box->returned_at !== null;
+            @endphp
+            <section class="overflow-hidden rounded-xl border border-slate-200 bg-white" data-box-group>
+                <div class="flex flex-wrap items-start justify-between gap-2 border-b border-slate-200 bg-slate-50/70 px-3 py-2.5">
+                    <div class="min-w-0">
+                        <p class="flex flex-wrap items-center gap-2 text-sm font-semibold text-slate-800">
+                            @if($box)
+                                {{ $box->name }}
+                                <span class="rounded-full bg-teal-100 px-2 py-0.5 text-[10px] font-semibold text-teal-700">Tools Box</span>
+                            @else
+                                Tanpa Tools Box
+                            @endif
+                        </p>
+                        <p class="text-[11px] text-slate-500">
+                            {{ $box?->peminjamLabel() ?? $pertama?->peminjamLabel() }}
+                            · {{ $box?->borrowed_at?->format('d/m/Y H:i') ?? $pertama?->borrowed_at?->format('d/m/Y H:i') }}
+                            · {{ count($pinjamanGrup) }} alat
+                        </p>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        @if($box && $sudahSelesai)
+                            <a href="{{ route('tools.loans.dokumen', $box) }}" target="_blank"
+                               class="rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-[11px] font-semibold text-slate-700 hover:bg-slate-50">
+                                Dokumen
+                            </a>
+                        @endif
+                        @if($bisaKembali)
+                            <label class="flex items-center gap-1.5 text-[11px] text-slate-500">
+                                <input type="checkbox" data-box-master class="rounded border-slate-300">
+                                Pilih box
+                            </label>
+                        @endif
+                    </div>
+                </div>
+
+                <div class="divide-y divide-slate-100">
+                    @foreach($pinjamanGrup as $pinjaman)
+                        <div class="flex flex-wrap items-center gap-2 px-3 py-2.5">
+                            @if($pinjaman->returned_at === null)
+                                <input type="checkbox" name="loan_ids[]" value="{{ $pinjaman->id }}" data-box-item
+                                       class="rounded border-slate-300">
+                            @else
+                                <span class="w-4"></span>
+                            @endif
+
+                            <div class="min-w-0 flex-1">
+                                <p class="truncate text-sm font-medium text-slate-800">{{ $pinjaman->tool_name }} <span class="font-mono text-xs text-slate-400">{{ $pinjaman->tool_code }}</span></p>
                                 <p class="text-[11px] text-slate-400">
-                                    {{ \App\Models\ToolLoan::BORROWER[$pinjaman->borrower_type] ?? $pinjaman->borrower_type }}
+                                    {{ $pinjaman->kode }} · {{ $pinjaman->tool?->rack?->location?->name ?? '-' }} / {{ $pinjaman->tool?->rack?->name ?? '-' }}
                                 </p>
-                            </td>
-                            <td class="px-4 py-2.5 text-xs text-slate-600">
-                                {{ $lokasiAlat ?? '-' }} / {{ $rakAlat ?? '-' }}
-                            </td>
-                            <td class="px-4 py-2.5 text-xs text-slate-600">{{ $pinjaman->borrowed_at?->format('d/m/Y H:i') }}</td>
-                            <td class="px-4 py-2.5 text-xs text-slate-600">
-                                {{ $pinjaman->returned_at?->format('d/m/Y H:i') ?? '-' }}
-                            </td>
-                            <td class="px-4 py-2.5">
-                                @if($pinjaman->returned_at !== null)
-                                    <span class="inline-flex px-2 py-0.5 rounded-full text-[11px] font-semibold bg-green-100 text-green-700">Dikembalikan</span>
-                                @elseif($pinjaman->menungguPenerimaan())
-                                    <span class="inline-flex px-2 py-0.5 rounded-full text-[11px] font-semibold bg-amber-100 text-amber-700">Menunggu diterima</span>
-                                @else
-                                    <span class="inline-flex px-2 py-0.5 rounded-full text-[11px] font-semibold bg-blue-100 text-blue-700">Dipinjam</span>
-                                @endif
-                            </td>
-                            <td class="px-4 py-2.5 text-right">
-                                <div class="flex items-center justify-end gap-2">
-                                    @if($pinjaman->tool_id)
-                                        <a href="{{ route('alat.show', $pinjaman->tool_id) }}"
-                                           class="text-xs font-semibold text-slate-600 hover:text-slate-800">
-                                            Log Alat
-                                        </a>
-                                    @endif
+                            </div>
 
-                                    @if($bolehTulis && $pinjaman->masihDipinjam())
-                                        <form method="POST" action="{{ route('tools.loans.kembalikan', $pinjaman->id) }}"
-                                              onsubmit="return confirm('Tandai alat {{ $pinjaman->tool_name }} ({{ $pinjaman->tool_code }}) sudah dikembalikan?')">
-                                            @csrf
-                                            <button type="submit" class="text-xs font-semibold text-teal-700 hover:text-teal-800">
-                                                Kembalikan
-                                            </button>
-                                        </form>
-                                    @endif
+                            <div class="text-[11px] text-slate-500">
+                                <p>{{ $pinjaman->borrowed_at?->format('d/m/Y H:i') }}</p>
+                                <p>{{ $pinjaman->returned_at?->format('d/m/Y H:i') ?? '-' }}</p>
+                            </div>
 
-                                    @if(! $pinjaman->tool_id && ! ($bolehTulis && $pinjaman->masihDipinjam()))
-                                        <span class="text-xs text-slate-300">-</span>
-                                    @endif
-                                </div>
-                            </td>
-                        </tr>
-                    @empty
-                        <tr>
-                            <td colspan="8" class="px-4 py-8 text-center text-sm text-slate-500">
-                                Belum ada riwayat peminjaman pada filter ini.
-                            </td>
-                        </tr>
-                    @endforelse
-                </tbody>
-            </table>
-        </div>
+                            <span class="rounded-full px-2 py-0.5 text-[10px] font-semibold
+                                {{ $pinjaman->returned_at !== null ? 'bg-green-100 text-green-700' : ($pinjaman->menungguPenerimaan() ? 'bg-amber-100 text-amber-700' : 'bg-blue-100 text-blue-700') }}">
+                                {{ $pinjaman->statusLabel() }}
+                            </span>
 
-        @if($daftar->hasPages())
-            <div class="px-4 py-3 border-t border-slate-200">
-                {{ $daftar->links() }}
+                            @if($pinjaman->tool_id)
+                                <a href="{{ route('alat.show', $pinjaman->tool_id) }}" class="text-[11px] font-semibold text-slate-500 hover:text-slate-800">Log</a>
+                            @endif
+                        </div>
+                    @endforeach
+                </div>
+            </section>
+        @empty
+            <div class="rounded-xl border border-slate-200 bg-white p-8 text-center text-sm text-slate-500">
+                Belum ada riwayat pada filter ini.
+            </div>
+        @endforelse
+
+        @if($bolehTulis && $grup->flatten()->contains(fn ($pinjaman) => $pinjaman->returned_at === null))
+            <div class="sticky bottom-2 z-20 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 bg-white/95 px-3 py-2 shadow-sm backdrop-blur">
+                <label class="flex items-center gap-2 text-xs text-slate-600">
+                    <input type="checkbox" id="pilih-semua-riwayat" class="rounded border-slate-300">
+                    Pilih semua alat yang masih dipinjam
+                </label>
+                <button type="submit" class="rounded-lg bg-teal-600 px-4 py-2 text-xs font-semibold text-white hover:bg-teal-700">
+                    Kembalikan terpilih
+                </button>
             </div>
         @endif
-    </div>
+    </form>
 </div>
 @endsection
+
+@push('scripts')
+<script>
+(function () {
+    const semua = document.getElementById('pilih-semua-riwayat');
+
+    if (semua) {
+        semua.addEventListener('change', function () {
+            document.querySelectorAll('[data-box-item]').forEach(function (item) {
+                if (! item.disabled) item.checked = semua.checked;
+            });
+            document.querySelectorAll('[data-box-master]').forEach(function (master) {
+                master.checked = semua.checked;
+            });
+        });
+    }
+
+    document.querySelectorAll('[data-box-master]').forEach(function (master) {
+        master.addEventListener('change', function () {
+            const grup = master.closest('[data-box-group]');
+            if (! grup) return;
+            grup.querySelectorAll('[data-box-item]').forEach(function (item) {
+                if (! item.disabled) item.checked = master.checked;
+            });
+        });
+    });
+})();
+</script>
+@endpush

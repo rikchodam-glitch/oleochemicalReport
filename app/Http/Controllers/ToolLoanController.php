@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Department;
 use App\Models\Technician;
 use App\Models\Tool;
+use App\Models\ToolBoxLoan;
 use App\Models\ToolLoan;
 use App\Models\ToolRack;
 use App\Services\ToolLendingService;
@@ -34,7 +35,17 @@ class ToolLoanController extends Controller
         $cari = trim((string) $request->query('q', ''));
 
         $daftar = ToolLoan::query()
-            ->with(['tool.rack.location', 'technician', 'borrowerDepartment', 'handlerTechnician', 'returnerTechnician'])
+            ->with([
+                'tool.rack.location',
+                'technician',
+                'borrowerDepartment',
+                'handlerTechnician',
+                'handlerUser',
+                'boxLoan.technician',
+                'boxLoan.borrowerDepartment',
+                'boxLoan.handlerTechnician',
+                'boxLoan.handlerUser',
+            ])
             ->when($status === 'aktif', fn ($query) => $query->aktif())
             ->when($status === 'selesai', fn ($query) => $query->selesai())
             ->when($cari !== '', function ($query) use ($cari): void {
@@ -46,7 +57,8 @@ class ToolLoanController extends Controller
                         ->orWhereHas('technician', function ($t) use ($cari): void {
                             $t->where('name', 'like', '%' . $cari . '%')
                                 ->orWhere('nik', 'like', '%' . $cari . '%');
-                        });
+                        })
+                        ->orWhereHas('boxLoan', fn ($box) => $box->where('name', 'like', '%' . $cari . '%'));
                 });
             })
             ->when($request->filled('lokasi'), function ($query) use ($request): void {
@@ -57,16 +69,21 @@ class ToolLoanController extends Controller
             })
             ->orderByDesc('borrowed_at')
             ->orderByDesc('id')
-            ->paginate(25)
-            ->withQueryString();
+            ->get();
+
+        $grup = $daftar->groupBy(
+            fn (ToolLoan $loan): string => $loan->tool_box_loan_id !== null
+                ? 'box-' . $loan->tool_box_loan_id
+                : 'loan-' . $loan->id
+        );
 
         return view('tools.riwayat', [
-            'daftar'           => $daftar,
+            'grup'             => $grup,
             'status'           => $status,
             'cari'             => $cari,
             'daftarLokasi'     => \App\Models\ToolLocation::query()->orderBy('name')->get(['id', 'name']),
             'daftarRak'        => ToolRack::query()->orderBy('name')->get(['id', 'tool_location_id', 'name']),
-            'bolehTulis'       => (bool) auth()->user()?->bolehMenulis(),
+            'bolehTulis'       => (bool) auth()->user()?->bolehMenulisTools(),
         ]);
     }
 
@@ -122,8 +139,71 @@ class ToolLoanController extends Controller
      */
     public function kembalikan(Request $request, ToolLoan $toolLoan): RedirectResponse
     {
-        $this->peminjaman->kembalikan($toolLoan, ToolLoan::HANDLED_ADMIN, null, $request->user());
+        $user   = $request->user();
+        $keeper = $user?->technician;
+        $jenis  = $user?->isAdmin() ? ToolLoan::HANDLED_ADMIN : ToolLoan::HANDLED_KEEPER;
+
+        $this->peminjaman->kembalikan(
+            $toolLoan,
+            $jenis,
+            $jenis === ToolLoan::HANDLED_KEEPER ? $keeper : null,
+            $jenis === ToolLoan::HANDLED_ADMIN ? $user : null
+        );
 
         return back()->with('success', 'Alat berhasil dikembalikan.');
+    }
+
+    /**
+     * Kembalikan beberapa alat dari checklist Riwayat.
+     */
+    public function kembalikanBanyak(Request $request): RedirectResponse
+    {
+        abort_unless(
+            $request->user()?->isAdmin() || $request->user()?->adalahToolKeeper(),
+            403,
+            'Hanya tool keeper atau administrator yang boleh mengembalikan alat.'
+        );
+
+        $data = $request->validate([
+            'loan_ids'   => ['required', 'array'],
+            'loan_ids.*' => ['integer', 'exists:tool_loans,id'],
+        ]);
+
+        $user   = $request->user();
+        $keeper = $user?->technician;
+        $jenis  = $user?->isAdmin() ? ToolLoan::HANDLED_ADMIN : ToolLoan::HANDLED_KEEPER;
+
+        $jumlah = $this->peminjaman->terimaKembaliBanyak(
+            $data['loan_ids'],
+            $jenis,
+            $jenis === ToolLoan::HANDLED_KEEPER ? $keeper : null,
+            $jenis === ToolLoan::HANDLED_ADMIN ? $user : null
+        );
+
+        return back()->with('success', $jumlah . ' alat berhasil dikembalikan.');
+    }
+
+    /**
+     * Dokumen pengembalian satu Tools Box (print/save PDF).
+     */
+    public function dokumen(Request $request, ToolBoxLoan $toolBoxLoan): View
+    {
+        abort_unless(
+            $request->user()?->isAdmin() || $request->user()?->adalahToolKeeper(),
+            403,
+            'Hanya tool keeper atau administrator yang boleh membuka dokumen.'
+        );
+
+        $toolBoxLoan->load([
+            'loans.tool.rack.location',
+            'technician',
+            'borrowerDepartment',
+            'handlerTechnician',
+            'handlerUser',
+        ]);
+
+        return view('tools.dokumen-peminjaman', [
+            'boxLoan' => $toolBoxLoan,
+        ]);
     }
 }

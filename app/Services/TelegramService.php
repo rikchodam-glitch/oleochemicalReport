@@ -237,11 +237,8 @@ class TelegramService
      */
     public const MENU_COMMANDS = [
         ['command' => 'laporan', 'description' => 'Buat laporan lewat form web'],
-        ['command' => 'pakai', 'description' => 'Pinjam alat untuk diri sendiri'],
-        ['command' => 'pinjam', 'description' => 'Pinjamkan alat (tool keeper)'],
-        ['command' => 'selesai', 'description' => 'Kembalikan alat yang dipinjam'],
         ['command' => 'req', 'description' => 'Request spare part'],
-        ['command' => 'info', 'description' => 'Cari informasi perangkat'],
+        ['command' => 'info', 'description' => 'Cari informasi aset dan alat'],
         ['command' => 'reset', 'description' => 'Batalkan sesi laporan atau request'],
     ];
 

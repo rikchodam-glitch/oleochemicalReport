@@ -1,0 +1,134 @@
+@extends('layouts.app')
+
+@section('title', 'Tools Box')
+@section('breadcrumb')
+    <a href="{{ route('dashboard') }}" class="hover:text-slate-700">Dashboard</a>
+    <span class="text-slate-300">/</span>
+    <a href="{{ route('tools.index') }}" class="hover:text-slate-700">Management Tools</a>
+    <span class="text-slate-300">/</span>
+    <span class="text-slate-900 font-medium">Tools Box</span>
+@endsection
+
+@section('content')
+<div class="space-y-4">
+    @include('tools.partials._tabs')
+    @include('tools.partials._tabs-setting')
+
+    @if(session('success'))
+        <x-alert type="success">{{ session('success') }}</x-alert>
+    @endif
+
+    @if($errors->any())
+        <x-alert type="error" title="Periksa kembali">
+            <ul class="list-disc ml-4 space-y-0.5">
+                @foreach($errors->all() as $pesan)
+                    <li>{{ $pesan }}</li>
+                @endforeach
+            </ul>
+        </x-alert>
+    @endif
+
+    <div class="flex flex-wrap items-center justify-between gap-2">
+        <div>
+            <h2 class="text-lg font-semibold text-slate-900">Tools Box</h2>
+            <p class="text-xs text-slate-500">Kumpulan alat yang dapat dipinjam sekaligus.</p>
+        </div>
+    </div>
+
+    <div class="grid grid-cols-1 gap-4 xl:grid-cols-3">
+        @if($bolehTulis)
+            <section class="rounded-xl border border-slate-200 bg-white">
+                <div class="border-b border-slate-200 px-4 py-3">
+                    <h3 class="text-sm font-semibold text-slate-900">Buat Box Baru</h3>
+                </div>
+                <form method="POST" action="{{ route('tools.boxes.store') }}" class="space-y-3 p-4">
+                    @csrf
+                    <input type="text" name="name" required maxlength="150" placeholder="Nama Tools Box"
+                           class="w-full rounded-lg border-slate-300 text-sm focus:border-teal-500 focus:ring-teal-500">
+                    <input type="text" name="description" maxlength="2000" placeholder="Keterangan (opsional)"
+                           class="w-full rounded-lg border-slate-300 text-sm focus:border-teal-500 focus:ring-teal-500">
+                    <div>
+                        <p class="mb-1 text-xs font-medium text-slate-600">Isi alat</p>
+                        <div class="max-h-72 space-y-1 overflow-y-auto rounded-lg border border-slate-200 p-2">
+                            @foreach($daftarAlat as $alat)
+                                <label class="flex items-start gap-2 rounded-md px-1.5 py-1 text-xs hover:bg-slate-50">
+                                    <input type="checkbox" name="tool_ids[]" value="{{ $alat->id }}" class="mt-0.5 rounded border-slate-300">
+                                    <span class="min-w-0">
+                                        <span class="block font-medium text-slate-700">{{ $alat->name }} <span class="font-mono text-slate-400">{{ $alat->code }}</span></span>
+                                        <span class="block text-[10px] text-slate-400">
+                                            {{ $alat->group?->name ?? '-' }} · {{ $alat->rack?->location?->name ?? '-' }} / {{ $alat->rack?->name ?? '-' }}
+                                        </span>
+                                    </span>
+                                </label>
+                            @endforeach
+                        </div>
+                    </div>
+                    <button type="submit" class="w-full rounded-lg bg-teal-600 px-3 py-2 text-xs font-semibold text-white hover:bg-teal-700">
+                        Simpan Box
+                    </button>
+                </form>
+            </section>
+        @endif
+
+        <section class="rounded-xl border border-slate-200 bg-white xl:col-span-2">
+            <div class="flex items-center justify-between border-b border-slate-200 px-4 py-3">
+                <h3 class="text-sm font-semibold text-slate-900">Daftar Box</h3>
+                <span class="text-xs text-slate-400">{{ $daftarBox->count() }} box</span>
+            </div>
+
+            <div class="divide-y divide-slate-100">
+                @forelse($daftarBox as $box)
+                    <div class="p-4">
+                        <div class="flex flex-wrap items-start justify-between gap-2">
+                            <div class="min-w-0">
+                                <p class="font-semibold text-slate-800">{{ $box->name }}</p>
+                                <p class="text-[11px] text-slate-400">{{ $box->tools_count }} alat{{ $box->description ? ' · ' . $box->description : '' }}</p>
+                            </div>
+                            @if($bolehTulis)
+                                <form method="POST" action="{{ route('tools.boxes.destroy', $box) }}"
+                                      onsubmit="return confirm('Hapus Tools Box {{ $box->name }}?')">
+                                    @csrf
+                                    @method('DELETE')
+                                    <button type="submit" class="text-xs font-semibold text-rose-600 hover:text-rose-700">Hapus</button>
+                                </form>
+                            @endif
+                        </div>
+
+                        <div class="mt-2 flex flex-wrap gap-1">
+                            @foreach($box->tools()->get() as $alat)
+                                <span class="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] text-slate-600">{{ $alat->code }}</span>
+                            @endforeach
+                        </div>
+
+                        @if($bolehTulis)
+                            <details class="mt-2">
+                                <summary class="cursor-pointer text-xs font-semibold text-blue-600 hover:text-blue-700">Ubah box</summary>
+                                <form method="POST" action="{{ route('tools.boxes.update', $box) }}" class="mt-2 space-y-2 rounded-lg bg-slate-50 p-2">
+                                    @csrf
+                                    @method('PUT')
+                                    <input type="text" name="name" value="{{ $box->name }}" required maxlength="150"
+                                           class="w-full rounded-lg border-slate-300 text-xs focus:border-teal-500 focus:ring-teal-500">
+                                    <input type="text" name="description" value="{{ $box->description }}" maxlength="2000" placeholder="Keterangan"
+                                           class="w-full rounded-lg border-slate-300 text-xs focus:border-teal-500 focus:ring-teal-500">
+                                    <div class="max-h-56 space-y-1 overflow-y-auto rounded-lg border border-slate-200 bg-white p-2">
+                                        @foreach($daftarAlat as $alat)
+                                            <label class="flex items-center gap-2 rounded px-1.5 py-1 text-xs hover:bg-slate-50">
+                                                <input type="checkbox" name="tool_ids[]" value="{{ $alat->id }}"
+                                                       @checked($box->tools->contains('id', $alat->id)) class="rounded border-slate-300">
+                                                <span class="min-w-0 truncate">{{ $alat->name }} <span class="font-mono text-slate-400">{{ $alat->code }}</span></span>
+                                            </label>
+                                        @endforeach
+                                    </div>
+                                    <button type="submit" class="rounded-lg bg-blue-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-blue-700">Simpan perubahan</button>
+                                </form>
+                            </details>
+                        @endif
+                    </div>
+                @empty
+                    <p class="p-6 text-center text-sm text-slate-500">Belum ada Tools Box.</p>
+                @endforelse
+            </div>
+        </section>
+    </div>
+</div>
+@endsection
