@@ -1,0 +1,65 @@
+# Tools Box, keeper web, dan tampilan tools mobile
+
+## Ringkasan
+
+- **Dashboard Tools**: rak langsung menampilkan seluruh alat tanpa harus membuka
+  collapse kelompok.
+- **Tools Box**:
+  - Template global berisi beberapa unit alat; admin dan tool keeper dapat
+    membuat/mengubah box.
+  - Peminjaman dapat memilih box tersedia atau custom beberapa alat.
+  - Custom dapat langsung dipinjam atau disimpan sebagai Tools Box baru.
+  - Peminjaman box membuat satu transaksi `tool_box_loans` dan beberapa
+    `tool_loans` sekaligus. Jika ada alat tidak tersedia, seluruh transaksi
+    ditolak dan alat yang bermasalah disebutkan.
+- **Riwayat**:
+  - Dikelompokkan per **Tools Box** (dan “Tanpa Tools Box”).
+  - Keeper/admin dapat mengembalikan alat lewat checklist per alat, pilih box,
+    atau pilih semua.
+  - Pengembalian sebagian melepas alat yang kembali dari grup box; jika semua
+    kembali, transaksi box ditutup.
+  - Box non-teknisi yang sudah selesai memiliki tombol **Dokumen** berupa
+    lembar siap cetak/simpan PDF dengan kolom tanda tangan Head of Dept.
+    Maintenance kosong.
+- **Tool Keeper**:
+  - Dipilih dari akun user yang terhubung ke teknisi aktif, **tanpa syarat
+    Telegram**.
+  - Akun keeper otomatis mendapat akses halaman Management Tools.
+- **Telegram**:
+  - Command `/pakai`, `/pinjam`, dan `/selesai` dihapus dari menu dan handler.
+  - `/info` tetap tersedia dan sekarang juga mencari alat, menampilkan status
+    dan lemari/rak.
+- **Mobile**: dashboard, Setting, Tools Box, Riwayat, dan keeper dibuat
+  responsif untuk smartphone.
+
+## Berkas utama
+
+- `app/Http/Controllers/ToolBoxController.php` (baru)
+- `app/Http/Controllers/ToolLoanController.php`
+- `app/Http/Controllers/ToolKeeperController.php`
+- `app/Services/ToolLendingService.php`
+- `app/Models/ToolBox.php`, `ToolBoxLoan.php`, `ToolLoan.php`
+- `database/migrations/2026_12_04_000001_create_tool_boxes_tables.php`
+- `resources/views/tools/boxes.blade.php`
+- `resources/views/tools/partials/_modal-box-pinjam.blade.php`
+- `resources/views/tools/riwayat.blade.php`
+- `resources/views/tools/dokumen-peminjaman.blade.php`
+- `resources/views/tools/index.blade.php`
+- `resources/views/tools/keeper.blade.php`
+- `app/Services/TelegramService.php`
+- `app/Console/Commands/Traits/TelegramMessageHandlerTrait.php`
+- `app/Services/Telegram/AssetInfoService.php`
+- tests terkait Tools Box, keeper, Telegram, dan tools.
+
+## Bukti uji
+
+- Seluruh suite: **907 test hijau, 4.700 assertions**.
+- `php artisan view:cache` dan `npm run build` sukses.
+
+## Catatan deploy
+
+- Ada migrasi baru `2026_12_04_000001_create_tool_boxes_tables`; jalankan
+  `Deploy-Laporan.bat` setelah merge.
+- Dokumen pengembalian dibuat sebagai halaman siap cetak; tombol
+  **Cetak / Simpan PDF** memakai dialog print browser.
+- Berkas kotor sesi lain di copy DEV tidak ikut di-commit.
