@@ -4,7 +4,6 @@ namespace App\Http\Controllers;
 
 use App\Models\Technician;
 use App\Models\Tool;
-use App\Models\ToolBox;
 use App\Models\ToolGroup;
 use App\Models\ToolLoan;
 use App\Models\ToolLocation;
@@ -54,6 +53,9 @@ class ToolController extends Controller
             'pinjamanTerakhir.borrowerDepartment',
         ]);
 
+        // Alat yang sudah menjadi isi Tools Box hanya dikelola lewat box,
+        // tidak ditampilkan lagi sebagai unit lepas di dashboard.
+        $query->whereDoesntHave('boxes');
         $this->pencarian->terapkan($query, $kataKunci);
         $this->terapkanFilter($query, $filter);
 
@@ -85,8 +87,7 @@ class ToolController extends Controller
             'daftarLokasi'     => ToolLocation::query()->orderBy('name')->get(['id', 'name']),
             'daftarRak'        => ToolRack::query()->with('location')->orderBy('name')->get(),
             'daftarKelompok'   => ToolGroup::query()->withCount('tools')->orderBy('name')->get(),
-            'daftarBox'        => ToolBox::query()->withCount('tools')->orderBy('name')->get(),
-            'daftarAlat'       => Tool::query()->with(['rack.location', 'group'])->orderBy('name')->orderBy('code')->get(),
+            'jumlahCheckout'   => app(\App\Services\ToolCheckoutService::class)->jumlah(),
             'daftarTeknisi'    => $this->teknisiPerBagian(),
             'daftarDepartemen' => app(LocationHierarchyService::class)->semuaDepartemen(),
             'bolehTulis'       => (bool) auth()->user()?->bolehMenulisTools(),

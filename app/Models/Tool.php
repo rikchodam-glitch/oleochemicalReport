@@ -5,6 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Support\Facades\Log;
@@ -81,6 +82,15 @@ class Tool extends Model
     public function pinjamanTerakhir(): HasOne
     {
         return $this->hasOne(ToolLoan::class)->orderByDesc('id');
+    }
+
+    /**
+     * Tools Box yang memuat unit ini.
+     */
+    public function boxes(): BelongsToMany
+    {
+        return $this->belongsToMany(ToolBox::class, 'tool_box_items')
+            ->withTimestamps();
     }
 
     /**

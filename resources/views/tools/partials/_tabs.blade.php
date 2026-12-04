@@ -2,6 +2,11 @@
     $tabs = [
         ['route' => 'tools.index', 'label' => 'Dashboard Tools', 'aktif' => 'tools.index'],
         [
+            'route' => 'tools.checkout.index',
+            'label' => 'Tools Box',
+            'aktif' => 'tools.checkout.*',
+        ],
+        [
             'route' => 'tools.catalog.index',
             'label' => 'Setting',
             'aktif' => ['tools.catalog.*', 'tools.locations.*', 'tools.boxes.*', 'tools.keepers.*'],
