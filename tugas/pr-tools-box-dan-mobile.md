@@ -18,9 +18,9 @@
     atau pilih semua.
   - Pengembalian sebagian melepas alat yang kembali dari grup box; jika semua
     kembali, transaksi box ditutup.
-  - Box non-teknisi yang sudah selesai memiliki tombol **Dokumen** berupa
-    lembar siap cetak/simpan PDF dengan kolom tanda tangan Head of Dept.
-    Maintenance kosong.
+  - Riwayat menyediakan **Bukti Pinjam** dan **Bukti Kembali** siap
+    cetak/simpan PDF untuk box maupun pinjaman satuan. Untuk non-teknisi,
+    dokumen memuat kolom tanda tangan Head of Dept. Maintenance kosong.
 - **Tool Keeper**:
   - Dipilih dari akun user yang terhubung ke teknisi aktif, **tanpa syarat
     Telegram**.
@@ -55,13 +55,13 @@
 
 ## Bukti uji
 
-- Seluruh suite: **908 test hijau, 4.704 assertions**.
+- Seluruh suite: **909 test hijau, 4.718 assertions**.
 - `php artisan view:cache` dan `npm run build` sukses.
 
 ## Catatan deploy
 
 - Ada migrasi baru `2026_12_04_000001_create_tool_boxes_tables`; jalankan
   `Deploy-Laporan.bat` setelah merge.
-- Dokumen pengembalian dibuat sebagai halaman siap cetak; tombol
+- Bukti pinjam/pengembalian dibuat sebagai halaman siap cetak; tombol
   **Cetak / Simpan PDF** memakai dialog print browser.
 - Berkas kotor sesi lain di copy DEV tidak ikut di-commit.
