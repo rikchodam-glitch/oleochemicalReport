@@ -149,6 +149,18 @@ test('riwayat dikelompokkan per box dan pengembalian sebagian melepas alat dari 
         ->and($boxLoan->fresh()->returned_at)->toBeNull();
 });
 
+test('checkout memakai pilihan departemen produksi dan tanpa daftar alat tambahan', function () {
+    $this->actingAs($this->admin)
+        ->get(route('tools.checkout.index'))
+        ->assertOk()
+        ->assertSee('Produksi EPE')
+        ->assertSee('NPA')
+        ->assertSee('CES')
+        ->assertDontSee('Tambah Alat Tambahan')
+        ->assertDontSee('QCRD')
+        ->assertDontSee('MTCE');
+});
+
 test('checkout menggabungkan tools box dan alat tambahan lalu meminjamkan', function () {
     $tambahan = Tool::create([
         'tool_rack_id'  => $this->rak->id,
@@ -169,7 +181,8 @@ test('checkout menggabungkan tools box dan alat tambahan lalu meminjamkan', func
     ])->assertRedirect(route('tools.checkout.index'));
 
     $this->actingAs($this->admin)->post(route('tools.checkout.tool', $tambahan))
-        ->assertRedirect(route('tools.checkout.index'));
+        ->assertRedirect()
+        ->assertSessionHas('success');
 
     $this->actingAs($this->admin)
         ->get(route('tools.checkout.index'))

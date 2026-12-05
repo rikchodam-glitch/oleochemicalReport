@@ -323,12 +323,15 @@ penyerahan dan penerimaan, serta catatan.
   lepas** di Dashboard Tools dan /alat; alat tersebut muncul di dalam Tools
   Box pada halaman Setting.
 - Alur peminjaman memakai **Checkout Tools Box**:
-  1. Dari dashboard, klik tombol tambah pada card alat untuk memasukkan alat
-     ke checkout; atau buka tab **Tools Box**.
-  2. Di checkout, tambahkan satu Tools Box yang sudah dibuat dan/atau alat
-     tambahan.
-  3. Isi peminjam (teknisi/non-teknisi), lalu tekan **Pinjamkan**.
-  4. Setelah dipinjamkan, transaksi masuk **Riwayat → Peminjaman** dan dapat
+  1. Dari dashboard, klik tombol + pada card alat untuk memasukkan alat ke
+     checkout. Halaman tetap di dashboard dan hanya menampilkan notifikasi.
+  2. Buka tab **Tools Box**; tambahkan satu Tools Box yang sudah dibuat.
+     Alat tambahan yang sudah dimasukkan dari dashboard tetap tampil di
+     checkout, tanpa daftar “Tambah Alat Tambahan” di halaman checkout.
+  3. Isi peminjam (teknisi/non-teknisi), lalu tekan **Pinjamkan**. Pilihan
+     departemen non-teknisi hanya Produksi EPE, NPA, dan CES.
+  4. Isi box dapat di-collapse dan menampilkan foto tiap alat.
+  5. Setelah dipinjamkan, transaksi masuk **Riwayat → Peminjaman** dan dapat
      dipantau/dikembalikan lewat checklist.
 - Satu unit hanya boleh berada dalam satu Tools Box. Memilih unit yang sudah
   ada di box lain akan memindahkannya.

@@ -35,8 +35,16 @@
     dan lemari/rak.
 - **Mobile**: dashboard, Setting, Tools Box, Riwayat, dan keeper dibuat
   responsif untuk smartphone.
-- **Pencarian**: form tambah/ubah Tools Box, checkout alat tambahan, dan
-  daftar box memiliki pencarian.
+- **Checkout & UX**:
+  - Tombol + di dashboard hanya menambah alat ke checkout dan menampilkan
+    notifikasi; tidak langsung pindah halaman.
+  - Checkout menampilkan isi box dengan foto dan dapat di-collapse; tidak ada
+    daftar "Tambah Alat Tambahan" di halaman checkout.
+  - Pilihan departemen non-teknisi dibatasi ke Produksi EPE, NPA, dan CES.
+- **Pencarian**: form tambah/ubah Tools Box dan daftar box memiliki pencarian.
+- **Notifikasi Telegram**: daftar alat yang dipinjam/dikembalikan dikirim
+  sekali; tidak lagi menyuruh `/selesai`. Setelah deploy, sinkronkan menu bot
+  agar command lama hilang.
 
 ## Berkas utama
 
@@ -61,7 +69,7 @@
 
 ## Bukti uji
 
-- Seluruh suite: **910 test hijau, 4.736 assertions**.
+- Seluruh suite: **911 test hijau, 4.743 assertions**.
 - `php artisan view:cache` dan `npm run build` sukses.
 
 ## Catatan deploy
