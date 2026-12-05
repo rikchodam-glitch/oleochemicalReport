@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\Technician;
+use App\Models\ToolBoxLoan;
 use App\Models\ToolLoan;
 use App\Models\ToolToken;
 use Illuminate\Support\Facades\Log;
@@ -32,12 +33,33 @@ class ToolLoanNotifier
             return;
         }
 
-        $pesan = 'Alat <b>' . e($pinjaman->tool_name) . '</b> (' . e($pinjaman->tool_code) . ')'
-            . ' tercatat dipinjam atas nama <b>' . e($pinjaman->peminjamLabel()) . '</b>.'
-            . "\nKode pinjaman: " . e($pinjaman->kode)
-            . "\nKetik /selesai bila alat sudah dikembalikan.";
+        $pesan = 'Alat berikut tercatat dipinjam atas nama <b>' . e($pinjaman->peminjamLabel()) . "</b>:\n"
+            . '- <b>' . e($pinjaman->tool_name) . '</b> (' . e($pinjaman->tool_code) . ")\n"
+            . 'Kode pinjaman: ' . e($pinjaman->kode);
 
         $this->kirim((string) $teknisi->telegram_id, $pesan, $pinjaman->id);
+    }
+
+    /**
+     * Kabari peminjam teknisi bahwa isi Tools Box sudah tercatat dipinjam.
+     */
+    public function kirimDipinjamKumpulan(ToolBoxLoan $boxLoan): void
+    {
+        $teknisi = $boxLoan->technician;
+
+        if ($teknisi === null || blank($teknisi->telegram_id)) {
+            return;
+        }
+
+        $baris = $boxLoan->loans
+            ->map(fn (ToolLoan $loan): string => '- <b>' . e($loan->tool_name) . '</b> (' . e($loan->tool_code) . ')')
+            ->implode("\n");
+
+        $pesan = 'Alat berikut tercatat dipinjam atas nama <b>' . e($boxLoan->peminjamLabel()) . "</b>:\n"
+            . $baris
+            . "\nTools Box: " . e($boxLoan->name);
+
+        $this->kirim((string) $teknisi->telegram_id, $pesan, (int) ($boxLoan->loans->first()?->id ?? 0));
     }
 
     /**
@@ -89,11 +111,39 @@ class ToolLoanNotifier
             return;
         }
 
-        $pesan = 'Alat <b>' . e($pinjaman->tool_name) . '</b> (' . e($pinjaman->tool_code) . ')'
-            . ' sudah dikembalikan. Terima kasih.'
-            . "\nKode pinjaman: " . e($pinjaman->kode);
+        $pesan = 'Alat berikut sudah dikembalikan. Terima kasih.' . "\n"
+            . '- <b>' . e($pinjaman->tool_name) . '</b> (' . e($pinjaman->tool_code) . ")\n"
+            . 'Kode pinjaman: ' . e($pinjaman->kode);
 
         $this->kirim((string) $teknisi->telegram_id, $pesan, $pinjaman->id);
+    }
+
+    /**
+     * Kabari peminjam teknisi bahwa beberapa alat sudah dikembalikan.
+     *
+     * @param array<int,ToolLoan> $daftar
+     */
+    public function kirimDikembalikanKumpulan(array $daftar): void
+    {
+        $pertama = $daftar[0] ?? null;
+
+        if ($pertama === null) {
+            return;
+        }
+
+        $teknisi = $pertama->technician;
+
+        if ($teknisi === null || blank($teknisi->telegram_id)) {
+            return;
+        }
+
+        $baris = collect($daftar)
+            ->map(fn (ToolLoan $loan): string => '- <b>' . e($loan->tool_name) . '</b> (' . e($loan->tool_code) . ')')
+            ->implode("\n");
+
+        $pesan = 'Alat berikut sudah dikembalikan. Terima kasih.' . "\n" . $baris;
+
+        $this->kirim((string) $teknisi->telegram_id, $pesan, (int) $pertama->id);
     }
 
     /**

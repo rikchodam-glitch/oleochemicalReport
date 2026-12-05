@@ -193,11 +193,10 @@ class ToolLendingService
 
         [$boxLoan, $pinjaman] = $transaksi;
 
-        foreach ($pinjaman as $loan) {
-            $this->notifier->kirimDipinjam($loan->load(['technician', 'tool', 'borrowerDepartment']));
-        }
+        $boxLoan = $boxLoan->load(['loans', 'technician', 'borrowerDepartment']);
+        $this->notifier->kirimDipinjamKumpulan($boxLoan);
 
-        return $boxLoan->load(['loans', 'technician', 'borrowerDepartment']);
+        return $boxLoan;
     }
 
     /**
@@ -222,6 +221,7 @@ class ToolLendingService
             ->get();
 
         $jumlah = 0;
+        $dikembalikan = [];
 
         foreach ($daftar as $loan) {
             if ($loan->returned_at !== null) {
@@ -230,8 +230,9 @@ class ToolLendingService
 
             $boxLoanId = $loan->tool_box_loan_id;
 
-            $this->terimaKembali($loan, $jenisPenerima, $teknisi, $user);
+            $this->terimaKembali($loan, $jenisPenerima, $teknisi, $user, false);
             $jumlah++;
+            $dikembalikan[] = $loan->fresh(['technician', 'tool']);
 
             if ($boxLoanId !== null) {
                 $sisa = ToolLoan::query()
@@ -246,6 +247,12 @@ class ToolLendingService
                     ToolBoxLoan::query()->whereKey($boxLoanId)->update(['returned_at' => now()]);
                 }
             }
+        }
+
+        $perTeknisi = collect($dikembalikan)->groupBy(fn (ToolLoan $loan): int => (int) $loan->technician_id);
+
+        foreach ($perTeknisi as $grup) {
+            $this->notifier->kirimDikembalikanKumpulan($grup->values()->all());
         }
 
         return $jumlah;
@@ -318,7 +325,8 @@ class ToolLendingService
         ToolLoan $pinjaman,
         string $jenisPenerima,
         ?Technician $teknisi = null,
-        ?User $user = null
+        ?User $user = null,
+        bool $kirimNotifikasi = true
     ): ToolLoan {
         $baruDikembalikan = false;
 
@@ -355,7 +363,7 @@ class ToolLendingService
             return $terkunci->load(['technician', 'tool', 'borrowerDepartment']);
         });
 
-        if ($baruDikembalikan) {
+        if ($baruDikembalikan && $kirimNotifikasi) {
             $this->notifier->kirimDikembalikan($hasil);
         }
 

@@ -2,7 +2,6 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\Department;
 use App\Models\Technician;
 use App\Models\Tool;
 use App\Models\ToolBox;
@@ -19,6 +18,9 @@ use Illuminate\View\View;
  */
 class ToolCheckoutController extends Controller
 {
+    /** Departemen non-teknisi yang boleh dipilih pada checkout. */
+    public const DEPARTEMEN_NON_TEKNISI = ['Produksi EPE', 'NPA', 'CES'];
+
     public function __construct(
         private ToolCheckoutService $keranjang,
         private ToolLendingService $peminjaman
@@ -38,18 +40,12 @@ class ToolCheckoutController extends Controller
                 ->withCount('tools')
                 ->orderBy('name')
                 ->get(),
-            'daftarAlat'     => Tool::query()
-                ->with(['rack.location', 'group'])
-                ->whereDoesntHave('boxes')
-                ->orderBy('name')
-                ->orderBy('code')
-                ->get(),
             'daftarTeknisi'  => Technician::query()
                 ->active()
                 ->with('department')
                 ->orderBy('name')
                 ->get(),
-            'daftarDepartemen' => Department::query()->orderBy('name')->get(),
+            'daftarDepartemenNonTeknisi' => self::DEPARTEMEN_NON_TEKNISI,
             'bolehTulis'     => (bool) auth()->user()?->bolehMenulisTools(),
         ]);
     }
@@ -68,8 +64,7 @@ class ToolCheckoutController extends Controller
 
         $this->keranjang->tambahTool($tool->id);
 
-        return redirect()->route('tools.checkout.index')
-            ->with('success', $tool->name . ' ditambahkan ke checkout.');
+        return back()->with('success', $tool->name . ' berhasil ditambahkan ke checkout.');
     }
 
     public function pilihBox(Request $request): RedirectResponse
@@ -110,7 +105,7 @@ class ToolCheckoutController extends Controller
             'borrower_type'          => ['required', Rule::in([ToolLoan::BORROWER_TEKNISI, ToolLoan::BORROWER_NON_TEKNISI])],
             'technician_id'          => ['required_if:borrower_type,teknisi', 'nullable', 'exists:technicians,id'],
             'borrower_name'          => ['required_if:borrower_type,non_teknisi', 'nullable', 'string', 'max:150'],
-            'borrower_department_id' => ['nullable', 'exists:departments,id'],
+            'borrower_department_nama' => ['nullable', Rule::in(self::DEPARTEMEN_NON_TEKNISI)],
             'catatan'                => ['nullable', 'string', 'max:1000'],
         ]);
 
@@ -128,14 +123,10 @@ class ToolCheckoutController extends Controller
             $teknisi = Technician::query()->active()->with('department')->findOrFail($data['technician_id']);
             $peminjam = $this->peminjaman->dataPeminjamTeknisi($teknisi);
         } else {
-            $departemen = isset($data['borrower_department_id'])
-                ? Department::query()->find($data['borrower_department_id'])
-                : null;
-
             $peminjam = $this->peminjaman->dataPeminjamNonTeknisi(
                 trim((string) $data['borrower_name']),
-                $departemen?->id,
-                $departemen?->name
+                null,
+                (string) ($data['borrower_department_nama'] ?? '')
             );
         }
 
