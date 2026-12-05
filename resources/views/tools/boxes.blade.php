@@ -38,51 +38,19 @@
         </div>
     </div>
 
-    <div class="grid grid-cols-1 gap-4 xl:grid-cols-3">
-        @if($bolehTulis)
-            <section class="rounded-xl border border-slate-200 bg-white">
-                <div class="border-b border-slate-200 px-4 py-3">
-                    <h3 class="text-sm font-semibold text-slate-900">Buat Box Baru</h3>
-                </div>
-                <form method="POST" action="{{ route('tools.boxes.store') }}" class="space-y-3 p-4">
-                    @csrf
-                    <input type="text" name="name" required maxlength="150" placeholder="Nama Tools Box"
-                           class="w-full rounded-lg border-slate-300 text-sm focus:border-teal-500 focus:ring-teal-500">
-                    <input type="text" name="description" maxlength="2000" placeholder="Keterangan (opsional)"
-                           class="w-full rounded-lg border-slate-300 text-sm focus:border-teal-500 focus:ring-teal-500">
-                    <div data-box-picker>
-                        <p class="mb-1 text-xs font-medium text-slate-600">Isi alat</p>
-                        <input type="search" data-cari-alat-box placeholder="Cari nama, kode, kelompok, atau rak..."
-                               class="mb-2 w-full rounded-lg border-slate-300 text-xs focus:border-teal-500 focus:ring-teal-500">
-                        <div data-daftar-alat-box class="max-h-72 space-y-1 overflow-y-auto rounded-lg border border-slate-200 p-2">
-                            @foreach($daftarAlat as $alat)
-                                <label data-alat-box-item
-                                       data-cari-alat="{{ strtolower($alat->name . ' ' . $alat->code . ' ' . ($alat->group?->name ?? '') . ' ' . ($alat->rack?->location?->name ?? '') . ' ' . ($alat->rack?->name ?? '')) }}"
-                                       class="flex items-start gap-2 rounded-md px-1.5 py-1 text-xs hover:bg-slate-50">
-                                    <input type="checkbox" name="tool_ids[]" value="{{ $alat->id }}" class="mt-0.5 rounded border-slate-300">
-                                    <span class="min-w-0">
-                                        <span class="block font-medium text-slate-700">{{ $alat->name }} <span class="font-mono text-slate-400">{{ $alat->code }}</span></span>
-                                        <span class="block text-[10px] text-slate-400">
-                                            {{ $alat->group?->name ?? '-' }} · {{ $alat->rack?->location?->name ?? '-' }} / {{ $alat->rack?->name ?? '-' }}
-                                        </span>
-                                    </span>
-                                </label>
-                            @endforeach
-                        </div>
-                    </div>
-                    </div>
-                    <button type="submit" class="w-full rounded-lg bg-teal-600 px-3 py-2 text-xs font-semibold text-white hover:bg-teal-700">
-                        Simpan Box
-                    </button>
-                </form>
-            </section>
-        @endif
-
-        <section class="rounded-xl border border-slate-200 bg-white xl:col-span-2">
+        <section class="rounded-xl border border-slate-200 bg-white">
             <div class="border-b border-slate-200 px-4 py-3">
                 <div class="flex flex-wrap items-center justify-between gap-2">
                     <h3 class="text-sm font-semibold text-slate-900">Daftar Box</h3>
-                    <span class="text-xs text-slate-400">{{ $daftarBox->count() }} box</span>
+                    <div class="flex items-center gap-2">
+                        <span class="text-xs text-slate-400">{{ $daftarBox->count() }} box</span>
+                        @if($bolehTulis)
+                            <button type="button" data-buka-tools-box
+                                    class="rounded-lg bg-teal-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-teal-700">
+                                Tambah Tools Box
+                            </button>
+                        @endif
+                    </div>
                 </div>
                 <input type="search" id="cari-box" placeholder="Cari nama atau isi box..."
                        class="mt-2 w-full rounded-lg border-slate-300 text-xs focus:border-teal-500 focus:ring-teal-500">
@@ -150,8 +118,54 @@
                 @endforelse
             </div>
         </section>
-    </div>
 </div>
+
+@if($bolehTulis)
+    <div id="modal-tools-box" class="hidden fixed inset-0 z-50 overflow-y-auto">
+        <div class="fixed inset-0 bg-slate-900/50" data-tutup-tools-box></div>
+        <div class="relative my-6 mx-auto w-[calc(100%-2rem)] max-w-2xl rounded-xl border border-slate-200 bg-white shadow-xl">
+            <div class="flex items-center justify-between border-b border-slate-200 px-4 py-3">
+                <h3 class="text-sm font-semibold text-slate-900">Tambah Tools Box</h3>
+                <button type="button" class="text-xl leading-none text-slate-400 hover:text-slate-600" data-tutup-tools-box>&times;</button>
+            </div>
+            <form method="POST" action="{{ route('tools.boxes.store') }}" class="space-y-3 p-4">
+                @csrf
+                <input type="text" name="name" required maxlength="150" placeholder="Nama Tools Box"
+                       class="w-full rounded-lg border-slate-300 text-sm focus:border-teal-500 focus:ring-teal-500">
+                <input type="text" name="description" maxlength="2000" placeholder="Keterangan (opsional)"
+                       class="w-full rounded-lg border-slate-300 text-sm focus:border-teal-500 focus:ring-teal-500">
+                <div data-box-picker>
+                    <input type="search" data-cari-alat-box placeholder="Cari nama, kode, kelompok, atau rak..."
+                           class="mb-2 w-full rounded-lg border-slate-300 text-xs focus:border-teal-500 focus:ring-teal-500">
+                    <div data-daftar-alat-box class="max-h-72 overflow-y-auto rounded-lg border border-slate-200 p-2">
+                        @foreach($daftarAlat->groupBy(fn ($alat) => $alat->group?->name ?? 'Tanpa Kelompok') as $namaKelompok => $daftarKelompokAlat)
+                            <details class="mb-1.5 rounded-lg border border-slate-100 bg-slate-50/50" open>
+                                <summary class="cursor-pointer px-2 py-1.5 text-[11px] font-semibold text-slate-600">{{ $namaKelompok }} ({{ $daftarKelompokAlat->count() }})</summary>
+                                <div class="grid grid-cols-2 gap-1.5 p-2 sm:grid-cols-3">
+                                    @foreach($daftarKelompokAlat as $alat)
+                                        <label data-alat-box-item
+                                               data-cari-alat="{{ strtolower($alat->name . ' ' . $alat->code . ' ' . ($alat->group?->name ?? '') . ' ' . ($alat->rack?->location?->name ?? '') . ' ' . ($alat->rack?->name ?? '')) }}"
+                                               class="flex min-w-0 items-center gap-2 rounded-lg border border-slate-200 bg-white p-1.5 text-xs">
+                                            <input type="checkbox" name="tool_ids[]" value="{{ $alat->id }}" class="shrink-0 rounded border-slate-300">
+                                            <div class="h-8 w-8 shrink-0 overflow-hidden rounded bg-slate-100">
+                                                @include('tools.partials._foto-alat', ['fotoUrl' => $alat->foto_url, 'alt' => $alat->name])
+                                            </div>
+                                            <span class="min-w-0">
+                                                <span class="block truncate font-medium text-slate-700">{{ $alat->name }}</span>
+                                                <span class="block font-mono text-[10px] text-slate-400">{{ $alat->code }}</span>
+                                            </span>
+                                        </label>
+                                    @endforeach
+                                </div>
+                            </details>
+                        @endforeach
+                    </div>
+                </div>
+                <button type="submit" class="w-full rounded-lg bg-teal-600 px-3 py-2 text-xs font-semibold text-white hover:bg-teal-700">Simpan Box</button>
+            </form>
+        </div>
+    </div>
+@endif
 @endsection
 
 @push('scripts')
@@ -175,6 +189,23 @@
             });
         });
     });
+
+    const modalBox = document.getElementById('modal-tools-box');
+
+    if (modalBox) {
+        document.querySelectorAll('[data-buka-tools-box]').forEach(function (tombol) {
+            tombol.addEventListener('click', function () {
+                modalBox.classList.remove('hidden');
+                document.body.classList.add('overflow-hidden');
+            });
+        });
+        document.querySelectorAll('[data-tutup-tools-box]').forEach(function (tombol) {
+            tombol.addEventListener('click', function () {
+                modalBox.classList.add('hidden');
+                document.body.classList.remove('overflow-hidden');
+            });
+        });
+    }
 
     const cariBox = document.getElementById('cari-box');
 

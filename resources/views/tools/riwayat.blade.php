@@ -33,41 +33,63 @@
         <p class="text-xs text-slate-500">Dikelompokkan berdasarkan Tools Box; pengembalian diperiksa tool keeper.</p>
     </div>
 
-    <form method="GET" action="{{ route('tools.loans.index') }}"
-          class="bg-white rounded-xl border border-slate-200 p-3 sm:p-4 flex flex-wrap items-end gap-2">
-        <div class="min-w-[200px] flex-1">
-            <label class="block text-xs font-medium text-slate-600 mb-1">Pencarian</label>
-            <input type="search" name="q" value="{{ $cari }}" placeholder="Kode, alat, peminjam, box..."
-                   class="w-full rounded-lg border-slate-300 text-sm focus:border-teal-500 focus:ring-teal-500">
-        </div>
-        <div>
-            <label class="block text-xs font-medium text-slate-600 mb-1">Status</label>
-            <select name="status" class="rounded-lg border-slate-300 text-sm focus:border-teal-500 focus:ring-teal-500">
-                <option value="aktif" @selected($status === 'aktif')>Masih dipinjam</option>
-                <option value="selesai" @selected($status === 'selesai')>Sudah dikembalikan</option>
-            </select>
-        </div>
-        <div>
-            <label class="block text-xs font-medium text-slate-600 mb-1">Lemari</label>
-            <select name="lokasi" class="rounded-lg border-slate-300 text-sm focus:border-teal-500 focus:ring-teal-500">
-                <option value="">Semua lemari</option>
-                @foreach($daftarLokasi as $lokasi)
-                    <option value="{{ $lokasi->id }}" @selected((string) request('lokasi') === (string) $lokasi->id)>{{ $lokasi->name }}</option>
-                @endforeach
-            </select>
-        </div>
-        <div>
-            <label class="block text-xs font-medium text-slate-600 mb-1">Rak</label>
-            <select name="rak" class="rounded-lg border-slate-300 text-sm focus:border-teal-500 focus:ring-teal-500">
-                <option value="">Semua rak</option>
-                @foreach($daftarRak as $rak)
-                    <option value="{{ $rak->id }}" @selected((string) request('rak') === (string) $rak->id)>{{ $rak->name }}</option>
-                @endforeach
-            </select>
-        </div>
-        <button type="submit" class="rounded-lg bg-teal-600 px-4 py-2 text-sm font-semibold text-white hover:bg-teal-700">Saring</button>
-        <a href="{{ route('tools.loans.index') }}" class="rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-600 hover:bg-slate-50">Reset</a>
-    </form>
+    @include('partials._pencarian-entitas', [
+        'aksi'              => route('tools.loans.index'),
+        'saranUrl'          => route('tools.cari'),
+        'idInput'           => 'riwayatSearch',
+        'placeholder'       => 'Cari kode, alat, peminjam, atau Tools Box...',
+        'kataKunci'         => $cari,
+        'total'             => $grup->flatten()->count(),
+        'satuan'            => 'transaksi',
+        'petunjuk'          => 'Pencarian mencakup kode pinjaman, nama/kode alat, peminjam, dan nama Tools Box.',
+        'namaInput'         => 'q',
+        'filterTersembunyi' => array_filter([
+            'status' => $status,
+            'lokasi' => request('lokasi'),
+            'rak'    => request('rak'),
+        ]),
+    ])
+
+    <details class="rounded-xl border border-slate-200 bg-white">
+        <summary class="flex cursor-pointer list-none items-center justify-between px-4 py-3 text-sm font-semibold text-slate-700 hover:bg-slate-50">
+            <span>Filter lanjutan</span>
+            <span class="text-xs font-normal text-slate-400">Status, lemari, rak</span>
+        </summary>
+        <form method="GET" action="{{ route('tools.loans.index') }}"
+              class="border-t border-slate-100 p-3 sm:p-4 flex flex-wrap items-end gap-2">
+            @if($cari !== '')
+                <input type="hidden" name="q" value="{{ $cari }}">
+            @endif
+            <div>
+                <label class="block text-xs font-medium text-slate-600 mb-1">Status</label>
+                <select name="status" class="rounded-lg border-slate-300 text-sm focus:border-teal-500 focus:ring-teal-500">
+                    <option value="semua" @selected($status === 'semua')>Semua</option>
+                    <option value="aktif" @selected($status === 'aktif')>Masih dipinjam</option>
+                    <option value="selesai" @selected($status === 'selesai')>Sudah dikembalikan</option>
+                </select>
+            </div>
+            <div>
+                <label class="block text-xs font-medium text-slate-600 mb-1">Lemari</label>
+                <select name="lokasi" class="rounded-lg border-slate-300 text-sm focus:border-teal-500 focus:ring-teal-500">
+                    <option value="">Semua lemari</option>
+                    @foreach($daftarLokasi as $lokasi)
+                        <option value="{{ $lokasi->id }}" @selected((string) request('lokasi') === (string) $lokasi->id)>{{ $lokasi->name }}</option>
+                    @endforeach
+                </select>
+            </div>
+            <div>
+                <label class="block text-xs font-medium text-slate-600 mb-1">Rak</label>
+                <select name="rak" class="rounded-lg border-slate-300 text-sm focus:border-teal-500 focus:ring-teal-500">
+                    <option value="">Semua rak</option>
+                    @foreach($daftarRak as $rak)
+                        <option value="{{ $rak->id }}" @selected((string) request('rak') === (string) $rak->id)>{{ $rak->name }}</option>
+                    @endforeach
+                </select>
+            </div>
+            <button type="submit" class="rounded-lg bg-teal-600 px-4 py-2 text-sm font-semibold text-white hover:bg-teal-700">Saring</button>
+            <a href="{{ route('tools.loans.index') }}" class="rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-600 hover:bg-slate-50">Reset</a>
+        </form>
+    </details>
 
     <form method="POST" action="{{ route('tools.loans.kembalikan-banyak') }}" class="space-y-3">
         @csrf

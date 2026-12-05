@@ -38,8 +38,7 @@ class ToolKeeperController extends Controller
                 });
             })
             ->orderBy('name')
-            ->paginate(50)
-            ->withQueryString();
+            ->get();
 
         return view('tools.keeper', [
             'daftar'     => $daftar,

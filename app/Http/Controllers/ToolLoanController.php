@@ -28,9 +28,9 @@ class ToolLoanController extends Controller
      */
     public function index(Request $request): View
     {
-        $status = in_array($request->query('status'), ['aktif', 'selesai'], true)
+        $status = in_array($request->query('status'), ['aktif', 'selesai', 'semua'], true)
             ? $request->query('status')
-            : 'aktif';
+            : 'semua';
 
         $cari = trim((string) $request->query('q', ''));
 

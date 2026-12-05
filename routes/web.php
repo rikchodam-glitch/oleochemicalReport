@@ -364,6 +364,7 @@ Route::post('/assets/unlinked-funcloc/run-sync', [AssetController::class, 'runAu
         Route::post('/jenis', [ToolController::class, 'simpanJenis'])->name('types.store');
         Route::put('/jenis/{toolType}', [ToolController::class, 'ubahJenis'])->name('types.update');
         Route::delete('/jenis/{toolType}', [ToolController::class, 'hapusJenis'])->name('types.destroy');
+        Route::get('/kelompok/{toolGroup}', [ToolController::class, 'detailKelompok'])->name('groups.show');
         Route::post('/kelompok', [ToolController::class, 'simpanKelompok'])->name('groups.store');
         Route::put('/kelompok/{toolGroup}', [ToolController::class, 'ubahKelompok'])->name('groups.update');
         Route::delete('/kelompok/{toolGroup}', [ToolController::class, 'hapusKelompok'])->name('groups.destroy');
