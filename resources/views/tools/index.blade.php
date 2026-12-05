@@ -88,60 +88,80 @@
         ]),
     ])
 
-    <form method="GET" action="{{ route('tools.index') }}" class="bg-white rounded-xl border border-slate-200 p-3 flex flex-wrap items-end gap-2">
-        @if($kataKunci !== '')
-            <input type="hidden" name="search" value="{{ $kataKunci }}">
-        @endif
-        <div>
-            <label for="filter-lokasi" class="block text-[11px] font-medium text-slate-600 mb-1">Lemari</label>
-            <select id="filter-lokasi" name="lokasi" onchange="this.form.requestSubmit()"
-                    class="rounded-lg border-slate-300 text-xs focus:border-teal-500 focus:ring-teal-500">
-                <option value="">Semua lemari</option>
-                @foreach($daftarLokasi as $lokasi)
-                    <option value="{{ $lokasi->id }}" @selected((string) $filter['lokasi'] === (string) $lokasi->id)>{{ $lokasi->name }}</option>
-                @endforeach
-            </select>
-        </div>
-        <div>
-            <label for="filter-rak" class="block text-[11px] font-medium text-slate-600 mb-1">Nomor Rak</label>
-            <select id="filter-rak" name="rak" onchange="this.form.requestSubmit()"
-                    class="rounded-lg border-slate-300 text-xs focus:border-teal-500 focus:ring-teal-500">
-                <option value="">Semua nomor rak</option>
-                @foreach($daftarRak->groupBy(fn($rak) => $rak->location?->name ?? 'Tanpa Lokasi') as $namaLokasi => $rakLokasi)
-                    <optgroup label="{{ $namaLokasi }}">
-                        @foreach($rakLokasi as $rak)
-                            <option value="{{ $rak->id }}" @selected((string) $filter['rak'] === (string) $rak->id)>{{ $rak->name }}</option>
-                        @endforeach
-                    </optgroup>
-                @endforeach
-            </select>
-        </div>
-        <div>
-            <label for="filter-grup" class="block text-[11px] font-medium text-slate-600 mb-1">Kelompok</label>
-            <select id="filter-grup" name="grup" onchange="this.form.requestSubmit()"
-                    class="rounded-lg border-slate-300 text-xs focus:border-teal-500 focus:ring-teal-500">
-                <option value="">Semua kelompok</option>
-                @foreach($daftarKelompok as $kelompok)
-                    <option value="{{ $kelompok->id }}" @selected((string) $filter['grup'] === (string) $kelompok->id)>{{ $kelompok->name }}</option>
-                @endforeach
-            </select>
-        </div>
-        <div>
-            <label for="filter-status" class="block text-[11px] font-medium text-slate-600 mb-1">Status</label>
-            <select id="filter-status" name="status" onchange="this.form.requestSubmit()"
-                    class="rounded-lg border-slate-300 text-xs focus:border-teal-500 focus:ring-teal-500">
-                <option value="">Semua status</option>
-                <option value="tersedia" @selected($filter['status'] === 'tersedia')>Tersedia</option>
-                <option value="dipakai" @selected($filter['status'] === 'dipakai')>Dipakai</option>
-                <option value="rusak" @selected($filter['status'] === 'rusak')>Rusak</option>
-            </select>
-        </div>
-        <a href="{{ route('tools.index', $kataKunci !== '' ? ['search' => $kataKunci] : []) }}"
-           class="px-3 py-2 rounded-lg border border-slate-300 text-xs text-slate-600 hover:bg-slate-50">
-            Reset filter
-        </a>
-        <span class="ml-auto text-[11px] text-slate-400">{{ $daftar->total() }} alat</span>
-    </form>
+    @php
+        $jumlahFilterAktif = count(array_filter([
+            $filter['lokasi'],
+            $filter['rak'],
+            $filter['grup'],
+            $filter['status'],
+        ]));
+    @endphp
+
+    <details class="rounded-xl border border-slate-200 bg-white">
+        <summary class="flex cursor-pointer list-none items-center justify-between gap-2 px-3 py-2.5 sm:px-4">
+            <span class="text-sm font-semibold text-slate-700">Filter</span>
+            <span class="text-[11px] text-slate-400">
+                {{ $jumlahFilterAktif > 0 ? $jumlahFilterAktif . ' aktif' : 'Lemari, rak, kelompok, status' }}
+            </span>
+        </summary>
+        <form method="GET" action="{{ route('tools.index') }}"
+              class="grid grid-cols-1 gap-2 border-t border-slate-100 p-3 sm:grid-cols-2 sm:p-4 lg:grid-cols-4">
+            @if($kataKunci !== '')
+                <input type="hidden" name="search" value="{{ $kataKunci }}">
+            @endif
+            <div>
+                <label for="filter-lokasi" class="block text-[11px] font-medium text-slate-600 mb-1">Lemari</label>
+                <select id="filter-lokasi" name="lokasi" onchange="this.form.requestSubmit()"
+                        class="w-full rounded-lg border-slate-300 text-xs focus:border-teal-500 focus:ring-teal-500">
+                    <option value="">Semua lemari</option>
+                    @foreach($daftarLokasi as $lokasi)
+                        <option value="{{ $lokasi->id }}" @selected((string) $filter['lokasi'] === (string) $lokasi->id)>{{ $lokasi->name }}</option>
+                    @endforeach
+                </select>
+            </div>
+            <div>
+                <label for="filter-rak" class="block text-[11px] font-medium text-slate-600 mb-1">Nomor Rak</label>
+                <select id="filter-rak" name="rak" onchange="this.form.requestSubmit()"
+                        class="w-full rounded-lg border-slate-300 text-xs focus:border-teal-500 focus:ring-teal-500">
+                    <option value="">Semua nomor rak</option>
+                    @foreach($daftarRak->groupBy(fn($rak) => $rak->location?->name ?? 'Tanpa Lokasi') as $namaLokasi => $rakLokasi)
+                        <optgroup label="{{ $namaLokasi }}">
+                            @foreach($rakLokasi as $rak)
+                                <option value="{{ $rak->id }}" @selected((string) $filter['rak'] === (string) $rak->id)>{{ $rak->name }}</option>
+                            @endforeach
+                        </optgroup>
+                    @endforeach
+                </select>
+            </div>
+            <div>
+                <label for="filter-grup" class="block text-[11px] font-medium text-slate-600 mb-1">Kelompok</label>
+                <select id="filter-grup" name="grup" onchange="this.form.requestSubmit()"
+                        class="w-full rounded-lg border-slate-300 text-xs focus:border-teal-500 focus:ring-teal-500">
+                    <option value="">Semua kelompok</option>
+                    @foreach($daftarKelompok as $kelompok)
+                        <option value="{{ $kelompok->id }}" @selected((string) $filter['grup'] === (string) $kelompok->id)>{{ $kelompok->name }}</option>
+                    @endforeach
+                </select>
+            </div>
+            <div>
+                <label for="filter-status" class="block text-[11px] font-medium text-slate-600 mb-1">Status</label>
+                <select id="filter-status" name="status" onchange="this.form.requestSubmit()"
+                        class="w-full rounded-lg border-slate-300 text-xs focus:border-teal-500 focus:ring-teal-500">
+                    <option value="">Semua status</option>
+                    <option value="tersedia" @selected($filter['status'] === 'tersedia')>Tersedia</option>
+                    <option value="dipakai" @selected($filter['status'] === 'dipakai')>Dipakai</option>
+                    <option value="rusak" @selected($filter['status'] === 'rusak')>Rusak</option>
+                </select>
+            </div>
+            <div class="flex items-center gap-2 sm:col-span-2 lg:col-span-4">
+                <a href="{{ route('tools.index', $kataKunci !== '' ? ['search' => $kataKunci] : []) }}"
+                   class="rounded-lg border border-slate-300 px-3 py-2 text-xs text-slate-600 hover:bg-slate-50">
+                    Reset filter
+                </a>
+                <span class="ml-auto text-[11px] text-slate-400">{{ $daftar->total() }} alat</span>
+            </div>
+        </form>
+    </details>
 
     <div class="flex flex-wrap items-center justify-end gap-2">
         <button type="button" data-collapse-all="buka"

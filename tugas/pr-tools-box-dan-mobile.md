@@ -80,7 +80,7 @@
 
 ## Bukti uji
 
-- Seluruh suite: **911 test hijau, 4.743 assertions**.
+- Seluruh suite: **911 test hijau, 4.747 assertions**.
 - `php artisan view:cache` dan `npm run build` sukses.
 
 ## Catatan deploy
