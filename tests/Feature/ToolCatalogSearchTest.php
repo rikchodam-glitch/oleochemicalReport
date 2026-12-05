@@ -36,6 +36,8 @@ test('halaman kelompok dan lokasi dapat dibuka tanpa jenis', function () {
         ->assertOk()
         ->assertSee('Kelompok & Lemari')
         ->assertSee('Bor Batrai')
+        ->assertSee('cari-kelompok', false)
+        ->assertSee('data-buka-kelompok', false)
         ->assertDontSee('Jenis');
 });
 

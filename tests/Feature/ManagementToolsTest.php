@@ -30,7 +30,7 @@ test('halaman management tools dapat dibuka administrator', function () {
     $this->actingAs($this->admin)->get(route('tools.locations.index'))->assertOk()->assertSee('Lemari & Rak');
     $this->actingAs($this->admin)->get(route('tools.loans.index'))->assertOk()->assertSee('Riwayat Peminjaman');
     $this->actingAs($this->admin)->get(route('tools.boxes.index'))->assertOk()->assertSee('Tools Box');
-    $this->actingAs($this->admin)->get(route('tools.keepers.index'))->assertOk()->assertSee('Tool Keeper');
+    $this->actingAs($this->admin)->get(route('tools.keepers.index'))->assertOk()->assertSee('Tool Keeper')->assertSee('data-buka-keeper', false);
 });
 
 test('menu management tools menggabungkan setting dan riwayat', function () {

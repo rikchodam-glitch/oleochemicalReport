@@ -55,7 +55,8 @@ test('halaman tools box memiliki pencarian alat dan box', function () {
         ->assertOk()
         ->assertSee('data-cari-alat-box', false)
         ->assertSee('data-cari-box', false)
-        ->assertSee('id="cari-box"', false);
+        ->assertSee('id="cari-box"', false)
+        ->assertSee('data-buka-tools-box', false);
 });
 
 test('tools box dapat dibuat dan dipinjam sekaligus', function () {
