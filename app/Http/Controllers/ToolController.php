@@ -108,13 +108,26 @@ class ToolController extends Controller
     public function katalog(): View
     {
         return view('tools.katalog', [
-            'daftarKelompok' => ToolGroup::query()->withCount('tools')->orderBy('name')->get(),
+            'daftarKelompok' => ToolGroup::query()->with(['tools.rack.location'])->withCount('tools')->orderBy('name')->get(),
             'daftarLokasi'   => ToolLocation::query()
                 ->withCount('racks')
                 ->with(['racks' => fn ($query) => $query->withCount('tools')])
                 ->orderBy('name')
                 ->get(),
             'bolehTulis'     => (bool) auth()->user()?->bolehMenulisTools(),
+        ]);
+    }
+
+    /**
+     * Detail satu kelompok beserta daftar alatnya.
+     */
+    public function detailKelompok(ToolGroup $toolGroup): View
+    {
+        $toolGroup->load(['tools.rack.location']);
+
+        return view('tools.group-detail', [
+            'kelompok'   => $toolGroup,
+            'bolehTulis' => (bool) auth()->user()?->bolehMenulisTools(),
         ]);
     }
 

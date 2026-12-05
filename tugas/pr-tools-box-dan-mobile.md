@@ -9,8 +9,9 @@
     sebagai unit lepas di dashboard.
   - Dashboard memiliki tombol tambah ke checkout; tab **Tools Box** menjadi
     halaman checkout.
-  - Checkout dapat menggabungkan satu Tools Box + alat tambahan, lalu mengisi
-    form peminjaman dan menekan Pinjamkan.
+  - Checkout dapat menggabungkan satu Tools Box + alat tambahan yang sudah
+    dimasukkan dari dashboard, lalu mengisi form peminjaman dan menekan
+    Pinjamkan. Tidak ada lagi daftar tambah alat di halaman checkout.
   - Satu unit hanya boleh berada dalam satu Tools Box; memilih unit yang sudah
     ada di box lain akan memindahkannya.
   - Peminjaman box membuat satu transaksi `tool_box_loans` dan beberapa
@@ -18,6 +19,8 @@
     ditolak dan alat yang bermasalah disebutkan.
 - **Riwayat**:
   - Dikelompokkan per **Tools Box** (dan “Tanpa Tools Box”).
+  - Tampil per order/transaksi (Tools Box maupun tanpa box), default semua status agar transaksi baru langsung terlihat.
+  - Filter disembunyikan dalam expand "Filter lanjutan"; pencarian memakai komponen pintar yang sama dengan dashboard.
   - Keeper/admin dapat mengembalikan alat lewat checklist per alat, pilih box,
     atau pilih semua.
   - Pengembalian sebagian melepas alat yang kembali dari grup box; jika semua
@@ -40,7 +43,15 @@
     notifikasi; tidak langsung pindah halaman.
   - Checkout menampilkan isi box dengan foto dan dapat di-collapse; tidak ada
     daftar "Tambah Alat Tambahan" di halaman checkout.
-  - Pilihan departemen non-teknisi dibatasi ke Produksi EPE, NPA, dan CES.
+  - Pilihan departemen non-teknisi: PRODUKSI CES, HRGA EPE, LOGISTIK EPE,
+    PRODUKSI EPE, QC EPE, PRODUKSI NPA, LOGISTIK NPA, dan QC NPA.
+  - Indikator dashboard dibuat minimalis dan responsif.
+- **Setting**:
+  - Kelompok dapat dicari, di-collapse untuk melihat alat, dan diedit lewat
+    halaman detail kelompok; penambahan lewat popup “Tambah Kelompok”.
+  - Tools Box berupa daftar; penambahan lewat popup dengan pencarian, foto,
+    dan panel kelompok yang dapat di-collapse.
+  - Tool Keeper berupa daftar keeper; penambahan lewat popup dengan pencarian.
 - **Pencarian**: form tambah/ubah Tools Box dan daftar box memiliki pencarian.
 - **Notifikasi Telegram**: daftar alat yang dipinjam/dikembalikan dikirim
   sekali; tidak lagi menyuruh `/selesai`. Setelah deploy, sinkronkan menu bot

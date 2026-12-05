@@ -153,7 +153,7 @@ test('checkout memakai pilihan departemen produksi dan tanpa daftar alat tambaha
     $this->actingAs($this->admin)
         ->get(route('tools.checkout.index'))
         ->assertOk()
-        ->assertSee('Produksi EPE')
+        ->assertSee('PRODUKSI EPE')
         ->assertSee('NPA')
         ->assertSee('CES')
         ->assertDontSee('Tambah Alat Tambahan')

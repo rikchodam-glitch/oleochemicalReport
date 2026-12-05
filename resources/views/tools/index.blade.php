@@ -48,13 +48,26 @@
         @endif
     </div>
 
-    <div class="grid grid-cols-2 lg:grid-cols-5 gap-3">
-        <x-stat-card label="Total Alat" :value="$ringkasan['total']" icon="box" />
-        <x-stat-card label="Tersedia" :value="$ringkasan['tersedia']" value-color="text-green-600" icon="box" />
-        <x-stat-card label="Dipakai" :value="$ringkasan['dipakai']" value-color="text-amber-600" icon="document" />
-        <x-stat-card label="Rusak" :value="$ringkasan['rusak']" value-color="text-red-600" icon="alert" />
-        <a href="{{ route('tools.returns.index') }}">
-            <x-stat-card label="Barang Kembali" :value="$ringkasan['kembali']" value-color="text-amber-600" icon="document" />
+    <div class="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5">
+        <div class="flex items-center justify-between gap-2 rounded-lg border border-slate-200 bg-white px-3 py-2">
+            <span class="text-[10px] font-medium uppercase tracking-wide text-slate-500">Total</span>
+            <span class="text-lg font-bold text-slate-900">{{ $ringkasan['total'] }}</span>
+        </div>
+        <div class="flex items-center justify-between gap-2 rounded-lg border border-slate-200 bg-white px-3 py-2">
+            <span class="text-[10px] font-medium uppercase tracking-wide text-slate-500">Tersedia</span>
+            <span class="text-lg font-bold text-green-600">{{ $ringkasan['tersedia'] }}</span>
+        </div>
+        <div class="flex items-center justify-between gap-2 rounded-lg border border-slate-200 bg-white px-3 py-2">
+            <span class="text-[10px] font-medium uppercase tracking-wide text-slate-500">Dipakai</span>
+            <span class="text-lg font-bold text-amber-600">{{ $ringkasan['dipakai'] }}</span>
+        </div>
+        <div class="flex items-center justify-between gap-2 rounded-lg border border-slate-200 bg-white px-3 py-2">
+            <span class="text-[10px] font-medium uppercase tracking-wide text-slate-500">Rusak</span>
+            <span class="text-lg font-bold text-red-600">{{ $ringkasan['rusak'] }}</span>
+        </div>
+        <a href="{{ route('tools.returns.index') }}" class="flex items-center justify-between gap-2 rounded-lg border border-slate-200 bg-white px-3 py-2">
+            <span class="text-[10px] font-medium uppercase tracking-wide text-slate-500">Kembali</span>
+            <span class="text-lg font-bold text-amber-600">{{ $ringkasan['kembali'] }}</span>
         </a>
     </div>
 

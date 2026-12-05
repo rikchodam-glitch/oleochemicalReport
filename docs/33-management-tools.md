@@ -337,3 +337,18 @@ penyerahan dan penerimaan, serta catatan.
   ada di box lain akan memindahkannya.
 - Bukti **Pinjam** dan **Kembali** tersedia dari Riwayat; dokumen non-teknisi
   memuat kolom tanda tangan Head of Dept. Maintenance.
+## PENYEMPURNAAN RIWAYAT DAN SETTING — 04/12/2026
+
+- Riwayat default menampilkan semua status dan dikelompokkan per order
+  (Tools Box atau pinjaman satuan), dengan tombol Bukti Pinjam/Bukti Kembali.
+  Filter lanjutan dapat dibuka-tutup; pencarian memakai widget pintar yang sama
+  dengan dashboard.
+- Indikator dashboard dibuat ringkas dan responsif.
+- Pilihan departemen non-teknisi pada checkout: PRODUKSI CES, HRGA EPE,
+  LOGISTIK EPE, PRODUKSI EPE, QC EPE, PRODUKSI NPA, LOGISTIK NPA, QC NPA.
+- Setting Kelompok: pencarian + collapse daftar alat, tombol Tambah Kelompok
+  berupa popup, dan edit melalui halaman detail kelompok.
+- Setting Tools Box: daftar box + tombol Tambah Tools Box berupa popup dengan
+  pencarian, foto alat, dan kelompok yang dapat di-collapse.
+- Setting Tool Keeper: daftar keeper + tombol Tambahkan Tools Keeper berupa
+  popup pencarian akun.

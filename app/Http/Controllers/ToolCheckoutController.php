@@ -19,7 +19,16 @@ use Illuminate\View\View;
 class ToolCheckoutController extends Controller
 {
     /** Departemen non-teknisi yang boleh dipilih pada checkout. */
-    public const DEPARTEMEN_NON_TEKNISI = ['Produksi EPE', 'NPA', 'CES'];
+    public const DEPARTEMEN_NON_TEKNISI = [
+        'PRODUKSI CES',
+        'HRGA EPE',
+        'LOGISTIK EPE',
+        'PRODUKSI EPE',
+        'QC EPE',
+        'PRODUKSI NPA',
+        'LOGISTIK NPA',
+        'QC NPA',
+    ];
 
     public function __construct(
         private ToolCheckoutService $keranjang,
