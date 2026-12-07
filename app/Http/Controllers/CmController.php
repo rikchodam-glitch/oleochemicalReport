@@ -1160,6 +1160,7 @@ class CmController extends Controller
             ->join('cm_equipment', 'cm_equipment.id', '=', 'cm_readings.cm_equipment_id')
             ->where('cm_equipment.is_active', true)
             ->whereIn('cm_readings.cm_equipment_id', $activeEquipmentIds)
+            ->where('cm_readings.status_cm', true)
             ->whereYear('cm_readings.tanggal', $tahunAsOf)
             ->whereDate('cm_readings.tanggal', '<=', $asOf->toDateString())
             ->where(function ($q) {
@@ -1263,6 +1264,7 @@ class CmController extends Controller
         $trendAllQuery = CmReading::query()
             ->join('cm_equipment', 'cm_equipment.id', '=', 'cm_readings.cm_equipment_id')
             ->where('cm_equipment.is_active', true)
+            ->where('cm_readings.status_cm', true)
             ->whereIn('cm_readings.kondisi', $statusFilter)
             ->where('cm_readings.max_vibration', '>', $vibThreshold)
             ->whereNotNull('cm_readings.analysis')
@@ -2035,6 +2037,7 @@ class CmController extends Controller
                      ->on('cm_readings.tanggal', '=', 'latest.max_tanggal');
             })
             ->whereIn('cm_readings.cm_equipment_id', $activeEquipmentIds)
+            ->where('cm_readings.status_cm', true)
             ->whereIn('cm_readings.kondisi', $statusFilter)
             ->where('cm_readings.max_vibration', '>', $vibThreshold);
 
@@ -2051,6 +2054,7 @@ class CmController extends Controller
         $baseQuery = CmReading::join('cm_equipment', 'cm_equipment.id', '=', 'cm_readings.cm_equipment_id')
             ->where('cm_equipment.is_active', true)
             ->whereIn('cm_readings.cm_equipment_id', $vibEqIds)
+            ->where('cm_readings.status_cm', true)
             ->whereIn('cm_readings.kondisi', $statusFilter)
             ->where('cm_readings.max_vibration', '>', $vibThreshold);
 
@@ -2091,6 +2095,7 @@ class CmController extends Controller
         // --- Sheet 2: Ranking Bulanan ---
         $trendBase = CmReading::join('cm_equipment', 'cm_equipment.id', '=', 'cm_readings.cm_equipment_id')
             ->where('cm_equipment.is_active', true)
+            ->where('cm_readings.status_cm', true)
             ->whereIn('cm_readings.kondisi', $statusFilter)
             ->where('cm_readings.max_vibration', '>', $vibThreshold)
             ->whereNotNull('cm_readings.analysis')
