@@ -1,16 +1,17 @@
 # Papan Klaim: erik
 
-Diperbarui: 2026-12-04 09:14 WIB
+Diperbarui: 2026-12-07 11:20 WIB
 
-- Cabang aktif: `tugas/erik/tools-box-dan-mobile`
-- Mulai: 2026-12-04 09:14
-- Status: SELESAI (PR siap, menunggu review/merge integrator)
+- Cabang aktif: `tugas/erik/perbaiki-kategori-analisis-report-cm`
+- Mulai: 2026-12-07 11:10
+- Status: SEDANG DIKERJAKAN (menunggu PR)
 - Modul/berkas yang disentuh:
-  - Tools Box (template box, pinjam sekaligus, riwayat per box, return checklist, dokumen cetak/PDF)
-  - Keeper berbasis akun user tanpa Telegram, hapus perintah tools Telegram kecuali /info
-  - Dashboard Tools: rak langsung menampilkan tools; responsif mobile
-  - ToolController, ToolLoanController, ToolBoxController, ToolKeeperController, model/migrasi, views tools, Telegram service, tests
-- Catatan: berkas kotor sesi lain TIDAK ikut di-commit. PR: tugas/pr-tools-box-dan-mobile.md.
+  - `app/Http/Controllers/CmController.php` — analisis report dari reading terpilih, normalisasi kategori, Belum dianalisis, export
+  - `resources/views/cm/report-analysis.blade.php` — keterangan Belum dianalisis
+  - `tests/Feature/CmReportAnalysisCategoryTest.php` — tes kategori lama/typo
+  - `docs/32-tampilan-riwayat-pembacaan-dan-temuan.md`
+- Catatan: `php artisan test` 913 passed (4754 assertions). Kasus 7831-SC05A: reading Des-2026 alarm, Analysis kosong, sebelumnya mengambil "Vibration Min : 13 mm/s" dari reading Apr-2026. Sekarang tampil sebagai "Belum dianalisis"; Vibration Min dan typo Cavitaton hilang.
 
 ## Riwayat
-- tugas/erik/rapikan-management-tools (mulai 2026-12-02 13:27) -> dilanjutkan 2026-12-04 09:14
+- tugas/erik/selaraskan-data-cm-dengan-spreadsheet (mulai 2026-12-01 16:41) -> PR #92 masih terbuka
+- tugas/erik/perbaiki-kategori-analisis-report-cm (mulai 2026-12-07 11:10)

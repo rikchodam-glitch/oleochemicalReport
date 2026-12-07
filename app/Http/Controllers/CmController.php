@@ -1169,15 +1169,8 @@ class CmController extends Controller
             ->groupBy('r1.cm_equipment_id')
             ->pluck('id');
 
-        // STEP 2b: Cari ID reading terakhir yang PUNYA analysis per equipment
-        // (untuk fallback analysis jika reading hasil fallback analysis-nya kosong)
-        $latestAnalysisIds = DB::table('cm_readings as r1')
-            ->select(DB::raw('MAX(r1.id) as id'))
-            ->whereIn('r1.cm_equipment_id', $activeEquipmentIds)
-            ->whereNotNull('r1.analysis')
-            ->where('r1.analysis', '!=', '')
-            ->groupBy('r1.cm_equipment_id')
-            ->pluck('id');
+        // STEP 2b tidak dipakai lagi: analisis harus berasal dari reading yang
+        // dipilih (latest/fallback), bukan analisis lama dari reading lain.
 
         // STEP 2c: Ambil SEMUA data yang relevan — gabung via UNION logic
         // Set A: Latest reading ALARM/DANGER (masih aktif)
@@ -1217,17 +1210,11 @@ class CmController extends Controller
             $fallbackSet->where('cm_equipment.pt_location', $filterPt);
         }
 
-        // LEFT JOIN ke analysis fallback untuk kedua set
-        $analysisFallbackTable = DB::table('cm_readings')
-            ->select('cm_equipment_id', 'analysis as fallback_analysis')
-            ->whereIn('id', $latestAnalysisIds);
-
         $alarmDangerRows = (clone $alarmDangerLatest)
-            ->leftJoinSub($analysisFallbackTable, 'fb_ad', 'fb_ad.cm_equipment_id', '=', 'cm_readings.cm_equipment_id')
             ->select(
                 DB::raw("'aktif' as source"),
                 'cm_equipment.pt_location',
-                DB::raw("COALESCE(NULLIF(cm_readings.analysis, ''), fb_ad.fallback_analysis) as analysis"),
+                'cm_readings.analysis',
                 'cm_readings.cm_equipment_id',
                 'cm_equipment.equipment_tag',
                 'cm_readings.kondisi',
@@ -1235,11 +1222,10 @@ class CmController extends Controller
             );
 
         $fallbackRows = (clone $fallbackSet)
-            ->leftJoinSub($analysisFallbackTable, 'fb_fb', 'fb_fb.cm_equipment_id', '=', 'cm_readings.cm_equipment_id')
             ->select(
                 DB::raw("'fallback' as source"),
                 'cm_equipment.pt_location',
-                DB::raw("COALESCE(NULLIF(cm_readings.analysis, ''), fb_fb.fallback_analysis) as analysis"),
+                'cm_readings.analysis',
                 'cm_readings.cm_equipment_id',
                 'cm_equipment.equipment_tag',
                 'cm_readings.kondisi',
@@ -1259,13 +1245,13 @@ class CmController extends Controller
         );
 
         $latestRows = collect(DB::select($unionSql, $unionBindings))
-            ->filter(function ($row) {
-                return !empty($row->analysis);
-            })
-            ->values();
+            ->map(function ($row) {
+                $row->analysis = $this->normalizeAnalysisCategory($row->analysis) ?? 'Belum dianalisis';
 
-        // Pastikan unik per equipment (fallback tidak boleh duplikat dengan aktif)
-        $latestRows = $latestRows->unique('cm_equipment_id')->values();
+                return $row;
+            })
+            ->unique('cm_equipment_id')
+            ->values();
 
         // Jika user memilih BULAN tertentu, kotak "Equipment Vibrasi Tinggi per PT"
         // ditampilkan berdasarkan equipment yang alarm/danger pada bulan tersebut,
@@ -1286,8 +1272,6 @@ class CmController extends Controller
                 ->join('cm_equipment', 'cm_equipment.id', '=', 'cm_readings.cm_equipment_id')
                 ->where('cm_equipment.is_active', true)
                 ->whereIn('cm_readings.id', $monthlyIds)
-                ->whereNotNull('cm_readings.analysis')
-                ->where('cm_readings.analysis', '!=', '')
                 ->select(
                     DB::raw("'bulanan' as source"),
                     'cm_equipment.pt_location',
@@ -1298,6 +1282,11 @@ class CmController extends Controller
                     'cm_readings.tanggal'
                 )
                 ->get()
+                ->map(function ($row) {
+                    $row->analysis = $this->normalizeAnalysisCategory($row->analysis) ?? 'Belum dianalisis';
+
+                    return $row;
+                })
                 ->unique('cm_equipment_id')
                 ->values();
         }
@@ -1329,8 +1318,9 @@ class CmController extends Controller
                 $count = $group->count();
                 $pct = $totalPt > 0 ? round(($count / $totalPt) * 100, 1) : 0;
 
-                // Sample equipment (max 10, unik per tag)
-                $sampleTags = $group->pluck('equipment_tag')->unique()->take(10);
+                // Sample equipment (semua tag unik; jangan dipotong supaya
+                // equipment pada kategori "Belum dianalisis" tidak hilang).
+                $sampleTags = $group->pluck('equipment_tag')->unique();
                 $equipments = $sampleTags->map(function ($tag) use ($group) {
                     $row = $group->firstWhere('equipment_tag', $tag);
                     $bulanLabel = $row->tanggal
@@ -1381,7 +1371,21 @@ class CmController extends Controller
             ->groupBy('cm_readings.analysis', 'bulan')
             ->orderBy('cm_readings.analysis')
             ->orderBy('bulan')
-            ->get();
+            ->get()
+            ->map(function ($row) {
+                $row->analysis = $this->normalizeAnalysisCategory($row->analysis);
+
+                return $row;
+            })
+            ->filter(fn($row) => !empty($row->analysis))
+            ->groupBy(fn($row) => $row->analysis . '|' . (int) $row->bulan)
+            ->map(function ($group) {
+                $row = clone $group->first();
+                $row->total = (int) $group->sum('total');
+
+                return $row;
+            })
+            ->values();
 
         // Kumpulkan semua kategori dan bulan
         $allCategories = $trendRaw->pluck('analysis')->unique()->values()->toArray();
@@ -1896,6 +1900,43 @@ class CmController extends Controller
     /**
      * Konversi angka bulan ke label Indonesia.
      */
+    /**
+     * Normalisasi kategori analisa dari sheet Status CM.
+     *
+     * Menggabungkan typo yang diketahui dan membuang catatan yang bukan
+     * kategori (mis. "Vibration Min : 13 mm/s"). Mengembalikan null bila
+     * nilainya kosong/bukan kategori, supaya tidak muncul sebagai grup palsu
+     * di Report & Analysis.
+     */
+    private function normalizeAnalysisCategory(?string $analysis): ?string
+    {
+        $text = trim(preg_replace('/\s+/u', ' ', (string) $analysis));
+
+        if ($text === '') {
+            return null;
+        }
+
+        $lower = strtolower($text);
+        $map = [
+            'structure looseness' => 'Structure Looseness',
+            'bearing defect'      => 'Bearing Defect',
+            'misalignment'        => 'Misalignment',
+            'unbalance'           => 'Unbalance',
+            'cavitation'          => 'Cavitation',
+            'cavitaton'           => 'Cavitation',
+        ];
+
+        if (isset($map[$lower])) {
+            return $map[$lower];
+        }
+
+        if (str_contains($lower, 'vibration min') || preg_match('/mm\s*\/\s*s/i', $text)) {
+            return null;
+        }
+
+        return $text;
+    }
+
     private function bulanLabel(int $bulan): string
     {
         $labels = [
@@ -2089,9 +2130,7 @@ class CmController extends Controller
             })
             ->whereIn('cm_readings.cm_equipment_id', $activeEquipmentIds)
             ->whereIn('cm_readings.kondisi', $statusFilter)
-            ->where('cm_readings.max_vibration', '>', $vibThreshold)
-            ->whereNotNull('cm_readings.analysis')
-            ->where('cm_readings.analysis', '!=', '');
+            ->where('cm_readings.max_vibration', '>', $vibThreshold);
 
         if ($filterTahun) { $vibEqIds->whereYear('cm_readings.tanggal', $filterTahun); }
         if ($filterBulan) { $vibEqIds->whereMonth('cm_readings.tanggal', $filterBulan); }
@@ -2107,9 +2146,7 @@ class CmController extends Controller
             ->where('cm_equipment.is_active', true)
             ->whereIn('cm_readings.cm_equipment_id', $vibEqIds)
             ->whereIn('cm_readings.kondisi', $statusFilter)
-            ->where('cm_readings.max_vibration', '>', $vibThreshold)
-            ->whereNotNull('cm_readings.analysis')
-            ->where('cm_readings.analysis', '!=', '');
+            ->where('cm_readings.max_vibration', '>', $vibThreshold);
 
         $sheet1Data = (clone $baseQuery)
             ->select(
@@ -2126,6 +2163,11 @@ class CmController extends Controller
             ->orderBy('cm_readings.analysis')
             ->orderBy('cm_equipment.equipment_tag')
             ->get()
+            ->map(function ($item) {
+                $item->analysis = $this->normalizeAnalysisCategory($item->analysis) ?? 'Belum dianalisis';
+
+                return $item;
+            })
             ->map(function ($item) {
                 return [
                     'PT'             => $item->pt_location,
@@ -2155,7 +2197,21 @@ class CmController extends Controller
             ->groupBy('cm_readings.analysis', 'bulan')
             ->orderBy('cm_readings.analysis')
             ->orderBy('bulan')
-            ->get();
+            ->get()
+            ->map(function ($row) {
+                $row->analysis = $this->normalizeAnalysisCategory($row->analysis);
+
+                return $row;
+            })
+            ->filter(fn($row) => !empty($row->analysis))
+            ->groupBy(fn($row) => $row->analysis . '|' . (int) $row->bulan)
+            ->map(function ($group) {
+                $row = clone $group->first();
+                $row->total = (int) $group->sum('total');
+
+                return $row;
+            })
+            ->values();
 
         $allCategories = $trendRaw->pluck('analysis')->unique()->values()->toArray();
         $allMonths = range(1, 12);
