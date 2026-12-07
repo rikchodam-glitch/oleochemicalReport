@@ -78,3 +78,74 @@ test('typo Cavitaton digabung menjadi Cavitation', function () {
         ->assertSee('6.10 mm/s')
         ->assertSee('Plant PLANT-1');
 });
+
+test('STOP diabaikan dan equipment yang sudah good hilang dari daftar', function () {
+    $belumDiperbaiki = CmEquipment::create([
+        'equipment_tag'  => 'TEST-REPORT-APRIL',
+        'pt_location'    => 'PT. NPA',
+        'plant'          => 'PLANT-1',
+        'tipe_lubrikasi' => 'oli',
+    ]);
+
+    CmReading::create([
+        'cm_equipment_id' => $belumDiperbaiki->id,
+        'tanggal'         => '2026-04-10',
+        'status'          => 'Start',
+        'kondisi'         => 'danger',
+        'max_vibration'   => 6.50,
+        'analysis'        => 'Misalignment',
+    ]);
+
+    foreach (['2026-05-10', '2026-06-10', '2026-07-10', '2026-08-10', '2026-09-10', '2026-10-10', '2026-11-10'] as $tanggal) {
+        CmReading::create([
+            'cm_equipment_id' => $belumDiperbaiki->id,
+            'tanggal'         => $tanggal,
+            'status'          => 'Stop',
+            'kondisi'         => 'danger',
+            'max_vibration'   => 6.50,
+            'analysis'        => null,
+        ]);
+    }
+
+    $sudahDiperbaiki = CmEquipment::create([
+        'equipment_tag'  => 'TEST-REPORT-CORRECTED',
+        'pt_location'    => 'PT. NPA',
+        'plant'          => 'PLANT-1',
+        'tipe_lubrikasi' => 'oli',
+    ]);
+
+    CmReading::create([
+        'cm_equipment_id' => $sudahDiperbaiki->id,
+        'tanggal'         => '2026-04-10',
+        'status'          => 'Start',
+        'kondisi'         => 'danger',
+        'max_vibration'   => 6.50,
+        'analysis'        => 'Misalignment',
+    ]);
+
+    CmReading::create([
+        'cm_equipment_id' => $sudahDiperbaiki->id,
+        'tanggal'         => '2026-10-10',
+        'status'          => 'Stop',
+        'kondisi'         => 'danger',
+        'max_vibration'   => 6.50,
+        'analysis'        => null,
+    ]);
+
+    CmReading::create([
+        'cm_equipment_id' => $sudahDiperbaiki->id,
+        'tanggal'         => '2026-11-10',
+        'status'          => 'Start',
+        'kondisi'         => 'good',
+        'max_vibration'   => 2.10,
+        'analysis'        => 'Misalignment',
+    ]);
+
+    $response = $this->actingAs($this->admin)
+        ->get('/cm/report-analysis?tahun=2026');
+
+    $response->assertOk()
+        ->assertSee('TEST-REPORT-APRIL')
+        ->assertDontSee('TEST-REPORT-CORRECTED')
+        ->assertSee('Apr-26');
+});

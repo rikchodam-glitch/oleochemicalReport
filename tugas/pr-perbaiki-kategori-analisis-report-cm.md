@@ -9,9 +9,11 @@ reading lama (April 2026), bukan analisis dari reading yang dipilih.
 
 Perubahan:
 
-- Analisis memakai reading yang dipilih (latest, atau reading alarm/danger
-  terakhir untuk fallback). Tidak ada lagi fallback ke analisis lama dari
-  reading lain.
+- Analisis memakai **reading terakhir yang bukan STOP** per equipment. Baris
+  STOP diabaikan saat menentukan kondisi/tanggal. Contoh: April danger,
+  Mei-November STOP → equipment tetap tampil dengan danger April. April
+  danger, Mei-Oktober STOP, November GOOD → equipment hilang karena sudah
+  dikoreksi.
 - Equipment yang reading terpilihnya **tidak punya hasil analisa di-skip**,
   tidak ditampilkan sebagai "Belum dianalisis".
 - Catatan non-kategori (mengandung "Vibration Min" atau "mm/s") tidak menjadi
@@ -23,7 +25,7 @@ Perubahan:
 
 ## Uji
 
-- `php artisan test`: **913 passed (4754 assertions)**.
+- `php artisan test`: **914 passed (4760 assertions)**.
 - `php artisan view:cache`: sukses.
 - Cek halaman DEV: "Vibration Min" dan "Cavitaton" tidak ada; "Cavitation"
   tampil; equipment tanpa analisa terbaru tidak ditampilkan.

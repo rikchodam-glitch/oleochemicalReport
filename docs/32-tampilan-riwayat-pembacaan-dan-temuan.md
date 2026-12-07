@@ -207,12 +207,13 @@ baris salinan kolaborasi tetap tidak bisa diedit langsung).
 
 ## Kategori Analisis Report & Analysis (7 Des 2026)
 
-- Analisis pada Report & Analysis diambil dari **reading yang dipilih**
-  (latest, atau reading alarm/danger terakhir untuk fallback), bukan analisis
-  lama dari reading lain. Kasus 7831-SC05A: reading Desember 2026 alarm tetapi
-  Analysis kosong; sebelumnya laporan mengambil "Vibration Min : 13 mm/s" dari
-  reading April 2026. Sekarang equipment tanpa hasil analisa **di-skip** dan
-  tidak ditampilkan.
+- Kondisi pada Report & Analysis memakai **reading terakhir yang bukan STOP**
+  per equipment. Baris STOP diabaikan saat menentukan kondisi/ tanggal.
+  Contoh: April danger, Mei-November STOP → equipment tetap tampil dengan
+  status danger April. April danger, Mei-Oktober STOP, November GOOD →
+  equipment hilang karena sudah dikoreksi.
+- Equipment tanpa hasil analisa (Analysis kosong) di-skip; tidak ditampilkan
+  sebagai "Belum dianalisis".
 - Catatan yang bukan kategori (mengandung "Vibration Min" atau "mm/s") tidak
   ditampilkan sebagai kategori. Typo `Cavitaton` digabung menjadi
   `Cavitation`.

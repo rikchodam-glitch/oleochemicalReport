@@ -109,7 +109,8 @@
     <div class="ap-card p-6 mb-6">
         <h3 class="font-semibold text-[#1d1d1f] mb-1">Equipment Vibrasi Tinggi per PT</h3>
         <p class="text-xs text-[#6e6e73] mb-5">
-            Status ALARM/DANGER dengan vibrasi &gt; 4.5 mm/s - hanya equipment yang sudah memiliki hasil analisa.
+            Status ALARM/DANGER dari reading terakhir yang <strong>bukan STOP</strong> — bila sudah GOOD, equipment hilang.
+            Hanya equipment yang sudah memiliki hasil analisa.
         </p>
 
         <div class="grid grid-cols-1 {{ $filterPt ? '' : 'lg:grid-cols-3' }} gap-6">
