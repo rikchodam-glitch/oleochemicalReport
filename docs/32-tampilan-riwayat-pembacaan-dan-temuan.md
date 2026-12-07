@@ -211,16 +211,17 @@ baris salinan kolaborasi tetap tidak bisa diedit langsung).
   (latest, atau reading alarm/danger terakhir untuk fallback), bukan analisis
   lama dari reading lain. Kasus 7831-SC05A: reading Desember 2026 alarm tetapi
   Analysis kosong; sebelumnya laporan mengambil "Vibration Min : 13 mm/s" dari
-  reading April 2026. Sekarang reading tanpa analisis masuk grup
-  **Belum dianalisis**, bukan memakai kategori lama.
+  reading April 2026. Sekarang equipment tanpa hasil analisa **di-skip** dan
+  tidak ditampilkan.
 - Catatan yang bukan kategori (mengandung "Vibration Min" atau "mm/s") tidak
   ditampilkan sebagai kategori. Typo `Cavitaton` digabung menjadi
   `Cavitation`.
-- Grup **Belum dianalisis** hanya muncul di daftar equipment per PT; ranking
-  dan insight bulanan hanya menghitung kategori analisis yang terisi.
-- Semua badge equipment per kategori ditampilkan (tidak lagi dipotong 10)
-  supaya equipment pada grup Belum dianalisis tidak hilang dari halaman.
-- Export Analisa Vibrasi memakai normalisasi kategori yang sama.
+- Ranking dan insight bulanan hanya menghitung kategori analisis yang terisi.
+- Semua badge equipment per kategori ditampilkan (tidak dipotong 10).
+- Export Analisa Vibrasi memakai normalisasi dan aturan skip yang sama.
+- Reading yang sudah dihapus dari sheet baru hilang dari database setelah
+  sync memakai aturan hapus reading aktif (PR selaraskan data CM); halaman
+  report sendiri tidak lagi memakai analisis lama dari reading tersebut.
 
 ## Catatan
 

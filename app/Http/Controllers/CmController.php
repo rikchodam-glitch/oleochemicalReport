@@ -1246,10 +1246,11 @@ class CmController extends Controller
 
         $latestRows = collect(DB::select($unionSql, $unionBindings))
             ->map(function ($row) {
-                $row->analysis = $this->normalizeAnalysisCategory($row->analysis) ?? 'Belum dianalisis';
+                $row->analysis = $this->normalizeAnalysisCategory($row->analysis);
 
                 return $row;
             })
+            ->filter(fn($row) => !empty($row->analysis))
             ->unique('cm_equipment_id')
             ->values();
 
@@ -1283,10 +1284,11 @@ class CmController extends Controller
                 )
                 ->get()
                 ->map(function ($row) {
-                    $row->analysis = $this->normalizeAnalysisCategory($row->analysis) ?? 'Belum dianalisis';
+                    $row->analysis = $this->normalizeAnalysisCategory($row->analysis);
 
                     return $row;
                 })
+                ->filter(fn($row) => !empty($row->analysis))
                 ->unique('cm_equipment_id')
                 ->values();
         }
@@ -1318,8 +1320,7 @@ class CmController extends Controller
                 $count = $group->count();
                 $pct = $totalPt > 0 ? round(($count / $totalPt) * 100, 1) : 0;
 
-                // Sample equipment (semua tag unik; jangan dipotong supaya
-                // equipment pada kategori "Belum dianalisis" tidak hilang).
+                // Sample equipment (semua tag unik; tidak dipotong).
                 $sampleTags = $group->pluck('equipment_tag')->unique();
                 $equipments = $sampleTags->map(function ($tag) use ($group) {
                     $row = $group->firstWhere('equipment_tag', $tag);
@@ -2164,10 +2165,11 @@ class CmController extends Controller
             ->orderBy('cm_equipment.equipment_tag')
             ->get()
             ->map(function ($item) {
-                $item->analysis = $this->normalizeAnalysisCategory($item->analysis) ?? 'Belum dianalisis';
+                $item->analysis = $this->normalizeAnalysisCategory($item->analysis);
 
                 return $item;
             })
+            ->filter(fn($item) => !empty($item->analysis))
             ->map(function ($item) {
                 return [
                     'PT'             => $item->pt_location,

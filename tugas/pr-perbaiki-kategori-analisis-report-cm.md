@@ -12,20 +12,19 @@ Perubahan:
 - Analisis memakai reading yang dipilih (latest, atau reading alarm/danger
   terakhir untuk fallback). Tidak ada lagi fallback ke analisis lama dari
   reading lain.
-- Reading tanpa analisis masuk grup **Belum dianalisis** di daftar per PT.
-  Ranking dan insight bulanan hanya menghitung kategori yang terisi.
+- Equipment yang reading terpilihnya **tidak punya hasil analisa di-skip**,
+  tidak ditampilkan sebagai "Belum dianalisis".
 - Catatan non-kategori (mengandung "Vibration Min" atau "mm/s") tidak menjadi
   kategori. Typo `Cavitaton` digabung menjadi `Cavitation`.
-- Semua badge equipment per kategori ditampilkan (tidak dipotong 10 lagi)
-  supaya equipment pada grup Belum dianalisis tidak hilang.
-- Export Analisa Vibrasi memakai normalisasi yang sama.
+- Semua badge equipment per kategori ditampilkan (tidak dipotong 10).
+- Export Analisa Vibrasi memakai normalisasi dan aturan skip yang sama.
 
 ## Uji
 
 - `php artisan test`: **913 passed (4754 assertions)**.
 - `php artisan view:cache`: sukses.
-- Cek halaman DEV: "Vibration Min" dan "Cavitaton" tidak ada; "Cavitation" dan
-  "Belum dianalisis" tampil; 7831-SC05A tetap ada.
+- Cek halaman DEV: "Vibration Min" dan "Cavitaton" tidak ada; "Cavitation"
+  tampil; equipment tanpa analisa terbaru tidak ditampilkan.
 
 ## Berkas
 
@@ -37,7 +36,7 @@ Perubahan:
 ## Setelah merge
 
 1. Deploy `main` ke PROD.
-2. Muat ulang halaman Report & Analysis PROD. Tidak perlu perubahan data untuk
-   perbaikan kategori ini.
-3. Jika data PROD belum sinkron dengan sheet, klik Sync Google Sheets /
-   jalankan sync di PROD lebih dulu.
+2. Muat ulang halaman Report & Analysis PROD; kode .test dan PROD akan sama.
+3. Reading April yang sudah dihapus dari sheet baru hilang dari database
+   setelah sync memakai aturan hapus reading aktif (PR selaraskan data CM).
+   Halaman report tidak lagi memakai analisis lama dari reading tersebut.

@@ -58,14 +58,14 @@ beforeEach(function () {
     ]);
 });
 
-test('analisis lama tidak dipakai untuk reading terbaru yang analisisnya kosong', function () {
+test('equipment tanpa hasil analisa terbaru tidak ditampilkan dan analisis lama tidak dipakai', function () {
     $response = $this->actingAs($this->admin)
         ->get('/cm/report-analysis?tahun=2026');
 
     $response->assertOk()
         ->assertDontSee('Vibration Min', false)
-        ->assertSee('Belum dianalisis')
-        ->assertSee('TEST-REPORT-01');
+        ->assertDontSee('Belum dianalisis')
+        ->assertDontSee('TEST-REPORT-01');
 });
 
 test('typo Cavitaton digabung menjadi Cavitation', function () {
