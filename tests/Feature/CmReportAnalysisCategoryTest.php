@@ -74,5 +74,7 @@ test('typo Cavitaton digabung menjadi Cavitation', function () {
 
     $response->assertOk()
         ->assertSee('Cavitation')
-        ->assertDontSee('Cavitaton', false);
+        ->assertDontSee('Cavitaton', false)
+        ->assertSee('6.10 mm/s')
+        ->assertSee('Plant PLANT-1');
 });

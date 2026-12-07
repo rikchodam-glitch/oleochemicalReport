@@ -1214,22 +1214,28 @@ class CmController extends Controller
             ->select(
                 DB::raw("'aktif' as source"),
                 'cm_equipment.pt_location',
+                'cm_equipment.plant',
                 'cm_readings.analysis',
                 'cm_readings.cm_equipment_id',
                 'cm_equipment.equipment_tag',
                 'cm_readings.kondisi',
-                'cm_readings.tanggal'
+                'cm_readings.tanggal',
+                'cm_readings.max_vibration',
+                'cm_readings.max_temp'
             );
 
         $fallbackRows = (clone $fallbackSet)
             ->select(
                 DB::raw("'fallback' as source"),
                 'cm_equipment.pt_location',
+                'cm_equipment.plant',
                 'cm_readings.analysis',
                 'cm_readings.cm_equipment_id',
                 'cm_equipment.equipment_tag',
                 'cm_readings.kondisi',
-                'cm_readings.tanggal'
+                'cm_readings.tanggal',
+                'cm_readings.max_vibration',
+                'cm_readings.max_temp'
             );
 
         // Union kedua set — pakai raw SQL karena Eloquent tidak mendukung union
@@ -1276,11 +1282,14 @@ class CmController extends Controller
                 ->select(
                     DB::raw("'bulanan' as source"),
                     'cm_equipment.pt_location',
+                    'cm_equipment.plant',
                     'cm_readings.analysis',
                     'cm_readings.cm_equipment_id',
                     'cm_equipment.equipment_tag',
                     'cm_readings.kondisi',
-                    'cm_readings.tanggal'
+                    'cm_readings.tanggal',
+                    'cm_readings.max_vibration',
+                    'cm_readings.max_temp'
                 )
                 ->get()
                 ->map(function ($row) {
@@ -1328,9 +1337,13 @@ class CmController extends Controller
                         ? $this->bulanLabel((int) \Carbon\Carbon::parse($row->tanggal)->format('n')) . '-' . \Carbon\Carbon::parse($row->tanggal)->format('y')
                         : '';
                     return [
-                        'tag'    => $tag,
-                        'status' => $row->kondisi,
-                        'bulan'  => $bulanLabel,
+                        'tag'           => $tag,
+                        'status'        => $row->kondisi,
+                        'bulan'         => $bulanLabel,
+                        'plant'         => $row->plant ?? '',
+                        'max_vibration' => $row->max_vibration,
+                        'max_temp'      => $row->max_temp,
+                        'analysis'      => $row->analysis,
                     ];
                     });
 

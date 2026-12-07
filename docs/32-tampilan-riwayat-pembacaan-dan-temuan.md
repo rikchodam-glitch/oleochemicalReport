@@ -218,6 +218,8 @@ baris salinan kolaborasi tetap tidak bisa diedit langsung).
   `Cavitation`.
 - Ranking dan insight bulanan hanya menghitung kategori analisis yang terisi.
 - Semua badge equipment per kategori ditampilkan (tidak dipotong 10).
+- Badge equipment menampilkan plant (tooltip), status ALR/DGR, bulan, Max
+  Vibration (mm/s), dan Max Temp (°C).
 - Export Analisa Vibrasi memakai normalisasi dan aturan skip yang sama.
 - Reading yang sudah dihapus dari sheet baru hilang dari database setelah
   sync memakai aturan hapus reading aktif (PR selaraskan data CM); halaman

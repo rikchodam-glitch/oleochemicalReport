@@ -152,6 +152,7 @@
                                 <div class="flex flex-wrap gap-1.5">
                                     @foreach($cat['equipments'] as $eq)
                                         <a href="{{ route('cm.equipment-show', $eq['tag']) }}"
+                                           title="{{ $eq['plant'] ? 'Plant ' . $eq['plant'] . ' - ' : '' }}{{ $eq['analysis'] }}{{ $eq['max_vibration'] !== null && $eq['max_vibration'] !== '' ? ' - ' . number_format((float) $eq['max_vibration'], 2) . ' mm/s' : '' }}{{ $eq['max_temp'] !== null && $eq['max_temp'] !== '' ? ' - ' . number_format((float) $eq['max_temp'], 1) . ' C' : '' }}"
                                            class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-xs font-medium hover:opacity-80 transition-opacity
                                             {{ $eq['status'] === 'danger' ? 'bg-red-50 text-red-700 border border-red-200' : 'bg-amber-50 text-amber-700 border border-amber-200' }}">
                                             <span class="font-mono">{{ $eq['tag'] }}</span>
@@ -161,6 +162,12 @@
                                             @if($eq['bulan'])
                                                 <span class="text-[#6e6e73]">-</span>
                                                 <span class="text-[#6e6e73]">{{ $eq['bulan'] }}</span>
+                                            @endif
+                                            @if($eq['max_vibration'] !== null && $eq['max_vibration'] !== '')
+                                                <span class="text-[10px] text-[#6e6e73]">{{ number_format((float) $eq['max_vibration'], 2) }} mm/s</span>
+                                            @endif
+                                            @if($eq['max_temp'] !== null && $eq['max_temp'] !== '')
+                                                <span class="text-[10px] text-[#6e6e73]">{{ number_format((float) $eq['max_temp'], 1) }}&deg;C</span>
                                             @endif
                                         </a>
                                     @endforeach

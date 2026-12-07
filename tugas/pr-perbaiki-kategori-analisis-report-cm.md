@@ -17,6 +17,8 @@ Perubahan:
 - Catatan non-kategori (mengandung "Vibration Min" atau "mm/s") tidak menjadi
   kategori. Typo `Cavitaton` digabung menjadi `Cavitation`.
 - Semua badge equipment per kategori ditampilkan (tidak dipotong 10).
+- Badge equipment menampilkan plant (tooltip), status ALR/DGR, bulan, Max
+  Vibration (mm/s), dan Max Temp (°C).
 - Export Analisa Vibrasi memakai normalisasi dan aturan skip yang sama.
 
 ## Uji
