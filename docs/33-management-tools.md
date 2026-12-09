@@ -378,3 +378,11 @@ penyerahan dan penerimaan, serta catatan.
   beberapa unit sekaligus tanpa mengulang data.
 - Prefix Kode Unit otomatis EPE-MTC-; pengguna cukup mengisi bagian belakang
   kode (mis. EPE-MTC-001 cukup diketik  01).
+## LEMARI & RAK BERTINGKAT - 09/12/2026
+
+- Panel Lemari & Rak memakai hierarki collapse: **Lemari -> Rak -> Kelompok ->
+  alat**. Klik Lemari untuk membuka rak; klik Rak untuk membuka kelompok;
+  klik Kelompok untuk melihat foto, nama, kode, dan status alat.
+- Tambah/ubah/hapus Lemari dan Rak tetap tersedia di dalam panel masing-masing.
+- Pencarian Lemari mencakup nama lemari, rak, kelompok, nama alat, dan kode
+  alat; hasil yang cocok otomatis membuka lemari terkait.

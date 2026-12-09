@@ -73,6 +73,9 @@
     halaman detail kelompok; penambahan lewat popup “Tambah Kelompok”.
   - Tools Box berupa daftar; penambahan lewat popup dengan pencarian, foto,
     dan panel kelompok yang dapat di-collapse.
+  - Lemari & Rak dapat di-expand bertingkat: Lemari → Rak → Kelompok → alat.
+    Pengelolaan lemari/rak (tambah, ubah, hapus) tetap tersedia di dalam
+    masing-masing tingkat.
   - Tool Keeper berupa daftar keeper; penambahan lewat popup dengan pencarian.
 - **Pencarian**: form tambah/ubah Tools Box dan daftar box memiliki pencarian.
 - **Notifikasi Telegram**: daftar alat yang dipinjam/dikembalikan dikirim
@@ -105,7 +108,7 @@
 
 ## Bukti uji
 
-- Seluruh suite: **920 test hijau, 4.795 assertions**.
+- Seluruh suite: **920 test hijau, 4.799 assertions**.
 - `php artisan view:cache` dan `npm run build` sukses.
 
 ## Catatan deploy
