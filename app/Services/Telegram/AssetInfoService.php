@@ -54,10 +54,12 @@ class AssetInfoService
     /**
      * @param  TechIdentSearchService  $search         Mesin pencarian alat yang dipakai wizard
      * @param  FuncLocParser           $funcLocParser  Pemecah kode TechIdentNo (section + tipe)
+     * @param  ToolInfoSearchService   $toolSearch     Pencarian alat untuk /info
      */
     public function __construct(
         protected TechIdentSearchService $search,
-        protected FuncLocParser $funcLocParser
+        protected FuncLocParser $funcLocParser,
+        protected ToolInfoSearchService $toolSearch
     ) {
     }
 
@@ -140,38 +142,191 @@ class AssetInfoService
             return $this->candidatesMessageFromAssets($kandidat, 'pencarian "' . $kata . '"');
         }
 
-        $alat = Tool::query()
-            ->with(['rack.location', 'pinjamanAktif.technician', 'pinjamanAktif.borrowerDepartment'])
-            ->where(function ($sub) use ($kata): void {
-                $sub->where('name', 'like', '%' . $kata . '%')
-                    ->orWhere('code', 'like', '%' . $kata . '%');
-            })
-            ->orderBy('name')
-            ->limit(8)
-            ->get();
+        $hasilAlat = $this->toolSearch->cari($kata);
 
-        if ($alat->isNotEmpty()) {
-            $baris = [];
+        if ($hasilAlat['status'] === 'single') {
+            return $this->detailTool($hasilAlat['tools']->first(), $hasilAlat);
+        }
 
-            foreach ($alat as $unit) {
-                $aktif = $unit->pinjamanAktif;
-                $status = $aktif !== null
-                    ? 'Dipakai oleh ' . $aktif->peminjamLabel()
-                    : ($unit->status === Tool::STATUS_TERSEDIA ? 'Tersedia' : $unit->statusLabel());
-                $lokasi = trim(($unit->rack?->location?->name ?? '-') . ' / ' . ($unit->rack?->name ?? '-'));
-
-                $baris[] = '• *' . $this->escape($unit->name) . '* (' . $this->escape($unit->code) . ')' . "\n"
-                    . '  Status: ' . $this->escape($status) . "\n"
-                    . '  Lokasi: ' . $this->escape($lokasi);
-            }
-
-            return [
-                'message'  => "*Informasi Alat*\n\n" . implode("\n", $baris),
-                'keyboard' => [$this->closeButton()],
-            ];
+        if ($hasilAlat['status'] === 'multiple') {
+            return $this->candidatesMessageFromTools($hasilAlat['tools'], $hasilAlat, $kata);
         }
 
         return $this->notFound($kata);
+    }
+
+    /**
+     * Detail satu unit alat Management Tools: lokasi, ketersediaan, dan
+     * peminjam aktif (bila sedang dipinjam).
+     *
+     * @param  array<string, mixed>  $hasil
+     * @return array{message: string, keyboard: array<int, array{text: string, callback_data: string}>}
+     */
+    protected function detailTool(Tool $unit, array $hasil = []): array
+    {
+        $unit->loadMissing([
+            'rack.location',
+            'group.type',
+            'pinjamanAktif.technician',
+            'pinjamanAktif.borrowerDepartment',
+            'boxes',
+        ]);
+
+        $aktif   = $unit->pinjamanAktif;
+        $baris   = [];
+        $baris[] = '*Informasi Alat*';
+        $baris[] = '';
+        $baris[] = '*' . $this->escape((string) $unit->name) . '* (' . $this->escape((string) $unit->code) . ')';
+
+        if ($unit->group?->name) {
+            $baris[] = 'Kelompok: ' . $this->escape((string) $unit->group->name);
+        }
+
+        if ($unit->group?->type?->name) {
+            $baris[] = 'Jenis: ' . $this->escape((string) $unit->group->type->name);
+        }
+
+        $baris[] = 'Ketersediaan: ' . $this->escape($this->statusKetersediaan($unit));
+
+        if ($aktif !== null) {
+            $baris[] = 'Dipinjam oleh: ' . $this->escape($aktif->peminjamLabel());
+            $baris[] = 'Sejak: ' . ($aktif->borrowed_at?->format('d/m/Y H:i') ?? '-');
+
+            if ($aktif->menungguPenerimaan()) {
+                $baris[] = 'Sudah diajukan kembali: '
+                    . ($aktif->return_requested_at?->format('d/m/Y H:i') ?? '-')
+                    . ' (menunggu keeper)';
+            }
+        }
+
+        $lokasi = trim(($unit->rack?->location?->name ?? '-') . ' / ' . ($unit->rack?->name ?? '-'));
+        $baris[] = 'Lokasi: ' . $this->escape($lokasi);
+
+        if ($unit->boxes->isNotEmpty()) {
+            $baris[] = 'Tools Box: ' . $this->escape($unit->boxes->pluck('name')->implode(', '));
+        }
+
+        if (trim((string) $unit->note) !== '') {
+            $baris[] = 'Catatan: ' . $this->escape((string) $unit->note);
+        }
+
+        $koreksi = $hasil['koreksi'] ?? null;
+
+        if (is_array($koreksi) && ($koreksi['ke'] ?? '') !== '') {
+            $baris[] = '';
+            $baris[] = 'Pencarian dikoreksi dari "' . $this->escape((string) ($koreksi['dari'] ?? ''))
+                . '" ke "' . $this->escape((string) $koreksi['ke']) . '"'
+                . (($hasil['sumber'] ?? '') === 'ai' ? ' (bantuan AI)' : ' (koreksi ejaan)') . '.';
+        }
+
+        return [
+            'message'  => implode("\n", $baris),
+            'keyboard' => [['text' => 'Hirarki Alat', 'callback_data' => 'info:root'], $this->closeButton()],
+        ];
+    }
+
+    /**
+     * Detail alat dari callback tombol pilihan.
+     *
+     * @return array{message: string, keyboard: array<int, array{text: string, callback_data: string}>}
+     */
+    protected function detailToolById(int $toolId): array
+    {
+        $unit = Tool::find($toolId);
+
+        if ($unit === null) {
+            return [
+                'message'  => 'Alat tidak ditemukan. Silakan cari ulang dengan /info.',
+                'keyboard' => [['text' => 'Hirarki Alat', 'callback_data' => 'info:root'], $this->closeButton()],
+            ];
+        }
+
+        return $this->detailTool($unit);
+    }
+
+    /**
+     * Daftar pilihan alat ketika satu kata kunci menemukan beberapa unit.
+     *
+     * @param  Collection<int, Tool>  $alat
+     * @param  array<string, mixed>   $hasil
+     * @return array{message: string, keyboard: array<int, array{text: string, callback_data: string}>}
+     */
+    protected function candidatesMessageFromTools(Collection $alat, array $hasil, string $kata): array
+    {
+        $keyboard = [];
+        $baris    = [];
+        $total    = (int) ($hasil['total'] ?? $alat->count());
+        $label    = trim((string) ($hasil['tebakan'] ?? ''));
+        $sumber   = (string) ($hasil['sumber'] ?? '');
+
+        foreach ($alat->take(self::MAX_KEYBOARD) as $unit) {
+            $keyboard[] = [
+                'text'          => mb_substr(
+                    trim((string) $unit->name) . ' (' . trim((string) $unit->code) . ')',
+                    0,
+                    60
+                ),
+                'callback_data' => 'info:tool:' . $unit->id,
+            ];
+
+            $lokasi = trim(($unit->rack?->location?->name ?? '-') . ' / ' . ($unit->rack?->name ?? '-'));
+            $baris[] = '- ' . $this->escape((string) $unit->name) . ' (' . $this->escape((string) $unit->code) . ')'
+                . "\n  " . $this->escape($this->statusKetersediaan($unit))
+                . "\n  Lokasi: " . $this->escape($lokasi);
+        }
+
+        $pesan = "*Informasi Alat*\n\n"
+            . 'Ditemukan *' . $total . '* alat untuk *"' . $this->escape($kata) . '"*.';
+
+        if ($label !== '') {
+            $keterangan = match ($sumber) {
+                'ai'    => ' (bantuan AI)',
+                'mirip' => ' (koreksi ejaan)',
+                default => '',
+            };
+
+            if (($hasil['jenis'] ?? null) === 'nama') {
+                if (strcasecmp($label, $kata) !== 0) {
+                    $pesan .= ' Tebakan: *' . $this->escape($label) . '*' . $keterangan . '.';
+                }
+            } else {
+                $pesan .= ' Kategori: *' . $this->escape($label) . '*' . $keterangan . '.';
+            }
+        }
+
+        $pesan .= "\n\nPilih unit untuk melihat detail lokasi dan ketersediaan:\n\n"
+            . implode("\n\n", $baris);
+
+        if ($total > self::MAX_KEYBOARD) {
+            $pesan .= "\n\nMenampilkan " . self::MAX_KEYBOARD . ' dari ' . $total
+                . ' alat. Persempit dengan nama kategori atau kode.';
+        }
+
+        $keyboard[] = ['text' => 'Hirarki Alat', 'callback_data' => 'info:root'];
+        $keyboard[] = $this->closeButton();
+
+        return [
+            'message'  => $pesan,
+            'keyboard' => $keyboard,
+        ];
+    }
+
+    /**
+     * Label ketersediaan satu unit alat.
+     */
+    protected function statusKetersediaan(Tool $unit): string
+    {
+        $aktif = $unit->pinjamanAktif;
+
+        if ($aktif !== null) {
+            return $aktif->menungguPenerimaan()
+                ? 'Menunggu diterima keeper - dipinjam oleh ' . $aktif->peminjamLabel()
+                : 'Dipakai oleh ' . $aktif->peminjamLabel();
+        }
+
+        return $unit->status === Tool::STATUS_TERSEDIA
+            ? 'Tersedia'
+            : $unit->statusLabel();
     }
 
     /**
@@ -190,6 +345,8 @@ class AssetInfoService
                 . "- /info 192.168.41.210\n"
                 . "- /info CCTV NVR 3 Channel D13\n"
                 . "- /info CCTV Unloading EPE\n"
+                . "- /info Cutting Wheel (nama alat/kategori)\n"
+                . "- /info kategori Abrasive\n"
                 . "- /info (tanpa kata kunci) untuk menelusuri hirarki alat",
             'keyboard' => [['text' => 'Hirarki Alat', 'callback_data' => 'info:root'], $this->closeButton()],
         ];
@@ -1161,7 +1318,8 @@ class AssetInfoService
      *   info:sa:<subAreaId>, info:na:<departmentId>,
      *   info:all:<scope>, info:sc:<scope>, info:tx:<scope>:<section>,
      *   info:eq:<scope>:<section>:<type>, info:up:<scope>,
-     *   info:dev:<assetId>, info:report:<assetId> (ditangani PollTelegramUpdates).
+     *   info:dev:<assetId>, info:report:<assetId> (ditangani PollTelegramUpdates),
+     *   info:tool:<toolId> (detail alat Management Tools).
      *
      * @param  string  $data  Data callback lengkap
      * @return array{message: string, keyboard: array<int, array{text: string, callback_data: string}>}
@@ -1189,6 +1347,7 @@ class AssetInfoService
             'up'    => $this->parentLevel((string) ($bagian[2] ?? '')),
             'dev'   => $this->detail((int) ($bagian[2] ?? 0)),
             'it'    => $this->detailItTanpaMirror((int) ($bagian[2] ?? 0)),
+            'tool'  => $this->detailToolById((int) ($bagian[2] ?? 0)),
             'close' => $this->closedMessage(),
             default => $this->plantLevel(),
         };
