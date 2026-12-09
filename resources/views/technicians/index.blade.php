@@ -58,11 +58,20 @@
                     @endforeach
                 </select>
             </div>
+            <div>
+                <label for="bulan-target" class="mb-1 block text-[11px] font-medium text-slate-500">Bulan target</label>
+                <input type="month" name="bulan_target" id="bulan-target" value="{{ $bulanTargetNilai }}"
+                       title="Bulan akhir periode target 26-25"
+                       class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+            </div>
             <div class="col-span-2 flex gap-2 md:col-span-1">
                 <button type="submit" class="flex-1 rounded-lg bg-blue-600 px-3 py-2 text-xs font-medium text-white transition-colors hover:bg-blue-700 sm:text-sm">Filter</button>
                 <a href="{{ route('technicians.index') }}" class="flex-1 rounded-lg border border-slate-300 px-3 py-2 text-center text-xs font-medium text-slate-700 transition-colors hover:bg-slate-50 sm:text-sm">Reset</a>
             </div>
         </form>
+        <p class="mt-2 text-[11px] text-slate-500">
+            Persentase target dihitung untuk periode <span class="font-semibold text-slate-700">{{ $labelPeriode }}</span> (26–25).
+        </p>
     </div>
 
     <!-- Jadwal Shift (otomatis dari pola rotasi) -->
