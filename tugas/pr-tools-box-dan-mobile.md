@@ -56,6 +56,10 @@
   memiliki filter bulan/tahun untuk Rincian Man Hour Harian, serta input
   kalender untuk Pekerjaan Harian. Tanpa filter, pekerjaan harian otomatis
   memakai tanggal laporan paling akhir pada bulan aktif.
+- **Tambah alat cepat**: form alat memiliki tombol **Batal**, **Tambah**, dan
+  **Simpan**. Tombol Tambah menyimpan alat lalu membuka lagi form dengan rak,
+  kelompok, nama, dan status yang sama; kode unit direset. Prefix kode unit
+  otomatis `EPE-MTC-`, teknisi cukup mengisi bagian belakangnya.
 - **Checkout & UX**:
   - Tombol + di dashboard hanya menambah alat ke checkout dan menampilkan
     notifikasi; tidak langsung pindah halaman.
@@ -101,7 +105,7 @@
 
 ## Bukti uji
 
-- Seluruh suite: **918 test hijau, 4.783 assertions**.
+- Seluruh suite: **920 test hijau, 4.795 assertions**.
 - `php artisan view:cache` dan `npm run build` sukses.
 
 ## Catatan deploy

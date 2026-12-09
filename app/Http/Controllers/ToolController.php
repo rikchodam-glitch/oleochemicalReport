@@ -468,6 +468,22 @@ class ToolController extends Controller
             'note'          => $data['note'] ?? null,
         ]);
 
+        // Tombol "Tambah" menyimpan alat lalu membuka kembali form dengan rak,
+        // kelompok, nama, dan status yang sama agar input beberapa unit
+        // berikutnya tidak perlu mengulang data.
+        if ($request->input('aksi') === 'tambah') {
+            return redirect()
+                ->to($this->tujuanKembali($request))
+                ->withInput($request->only([
+                    'tool_rack_id',
+                    'tool_group_id',
+                    'name',
+                    'status',
+                ]))
+                ->with('buka_modal_alat', true)
+                ->with('success', 'Alat berhasil ditambahkan. Form tetap terbuka untuk menambah alat berikutnya.');
+        }
+
         return back()->with('success', 'Alat berhasil ditambahkan.');
     }
 

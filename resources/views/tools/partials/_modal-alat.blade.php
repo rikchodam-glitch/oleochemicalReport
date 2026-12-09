@@ -22,7 +22,7 @@
                     @forelse(($daftarRak ?? collect())->groupBy(fn ($rak) => $rak->location?->name ?? 'Tanpa Lokasi') as $namaLokasi => $rakLokasi)
                         <optgroup label="{{ $namaLokasi }}">
                             @foreach($rakLokasi as $rak)
-                                <option value="{{ $rak->id }}" data-rak-id="{{ $rak->id }}">{{ $rak->name }}</option>
+                                <option value="{{ $rak->id }}" data-rak-id="{{ $rak->id }}" @selected((string) old('tool_rack_id') === (string) $rak->id)>{{ $rak->name }}</option>
                             @endforeach
                         </optgroup>
                     @empty
@@ -39,7 +39,7 @@
                 <select name="tool_group_id" id="alat-kelompok" required
                         class="w-full rounded-lg border-slate-300 text-sm focus:border-teal-500 focus:ring-teal-500">
                     @forelse(($daftarKelompok ?? collect()) as $kelompok)
-                        <option value="{{ $kelompok->id }}">{{ $kelompok->name }}</option>
+                        <option value="{{ $kelompok->id }}" @selected((string) old('tool_group_id') === (string) $kelompok->id)>{{ $kelompok->name }}</option>
                     @empty
                         <option value="">Belum ada kelompok</option>
                     @endforelse
@@ -51,7 +51,7 @@
 
             <div>
                 <label class="block text-xs font-medium text-slate-600 mb-1">Nama alat</label>
-                <input type="text" name="name" id="alat-nama" maxlength="150" required
+                <input type="text" name="name" id="alat-nama" maxlength="150" required value="{{ old('name') }}"
                        class="w-full rounded-lg border-slate-300 text-sm focus:border-teal-500 focus:ring-teal-500"
                        placeholder="Contoh: Bor Batrai 18V">
             </div>
@@ -60,7 +60,11 @@
                 <label class="block text-xs font-medium text-slate-600 mb-1">Kode unit</label>
                 <input type="text" name="code" id="alat-kode" maxlength="50" required
                        class="w-full rounded-lg border-slate-300 text-sm uppercase focus:border-teal-500 focus:ring-teal-500"
-                       placeholder="BRBT001">
+                       value="{{ old('code', 'EPE-MTC-') }}"
+                       placeholder="EPE-MTC-001">
+                <p class="mt-1 text-[11px] text-slate-400">
+                    Prefix <span class="font-mono font-semibold text-slate-600">EPE-MTC-</span> otomatis; isi bagian belakangnya saja.
+                </p>
             </div>
 
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -68,8 +72,8 @@
                     <label class="block text-xs font-medium text-slate-600 mb-1">Status</label>
                     <select name="status" id="alat-status"
                             class="w-full rounded-lg border-slate-300 text-sm focus:border-teal-500 focus:ring-teal-500">
-                        <option value="tersedia">Tersedia</option>
-                        <option value="rusak">Rusak</option>
+                        <option value="tersedia" @selected(old('status', 'tersedia') === 'tersedia')>Tersedia</option>
+                        <option value="rusak" @selected(old('status') === 'rusak')>Rusak</option>
                     </select>
                     <p id="alat-status-catatan" class="hidden text-[11px] text-amber-700 mt-1">
                         Alat sedang dipinjam; status mengikuti transaksi.
@@ -85,7 +89,7 @@
             <div>
                 <label class="block text-xs font-medium text-slate-600 mb-1">Catatan (opsional)</label>
                 <textarea name="note" id="alat-catatan" rows="2" maxlength="2000"
-                          class="w-full rounded-lg border-slate-300 text-sm focus:border-teal-500 focus:ring-teal-500"></textarea>
+                          class="w-full rounded-lg border-slate-300 text-sm focus:border-teal-500 focus:ring-teal-500">{{ old('note') }}</textarea>
             </div>
 
             <label id="bungkus-hapus-foto" class="hidden items-center gap-2 text-xs text-rose-700">
@@ -93,11 +97,16 @@
                 Hapus foto lama
             </label>
 
-            <div class="sticky bottom-0 z-10 -mx-4 -mb-4 mt-1 flex items-center justify-end gap-2 border-t border-slate-100 bg-white px-4 py-3">
+            <div class="sticky bottom-0 z-10 -mx-4 -mb-4 mt-1 flex flex-wrap items-center justify-end gap-2 border-t border-slate-100 bg-white px-4 py-3">
                 <button type="button" class="px-3 py-2 rounded-lg border border-slate-300 text-sm text-slate-600 hover:bg-slate-50" data-tutup-modal-alat>
                     Batal
                 </button>
-                <button type="submit" class="px-4 py-2 rounded-lg bg-teal-600 text-white text-sm font-semibold hover:bg-teal-700">
+                <button type="submit" name="aksi" value="tambah" id="tombol-simpan-tambah"
+                        class="px-3 py-2 rounded-lg border border-teal-300 bg-teal-50 text-sm font-semibold text-teal-700 hover:bg-teal-100">
+                    Tambah
+                </button>
+                <button type="submit" name="aksi" value="simpan"
+                        class="px-4 py-2 rounded-lg bg-teal-600 text-sm font-semibold text-white hover:bg-teal-700">
                     Simpan
                 </button>
             </div>
@@ -122,8 +131,27 @@
     const catatan = document.getElementById('alat-catatan');
     const hapusFoto = document.getElementById('bungkus-hapus-foto');
     const catatanStatus = document.getElementById('alat-status-catatan');
+    const tombolTambah = document.getElementById('tombol-simpan-tambah');
+    const PREFIX_KODE = 'EPE-MTC-';
+    let mode = 'create';
 
     if (!modal || !form) return;
+
+    function kodeDenganPrefix() {
+        let nilai = (kode.value || '').toUpperCase().replace(/\s+/g, '');
+
+        if (! nilai.startsWith(PREFIX_KODE)) {
+            nilai = PREFIX_KODE + nilai;
+        }
+
+        kode.value = nilai;
+
+        if (nilai === PREFIX_KODE) {
+            kode.setCustomValidity('Isi bagian belakang kode unit.');
+        } else {
+            kode.setCustomValidity('');
+        }
+    }
 
     function buka() {
         modal.classList.remove('hidden');
@@ -137,6 +165,37 @@
         document.body.classList.remove('overflow-hidden');
     }
 
+    function siapkanTambah(pertahankan) {
+        form.action = '{{ route('tools.items.store') }}';
+        method.value = '';
+        judul.textContent = 'Tambah Alat';
+        mode = 'create';
+        if (tombolTambah) tombolTambah.classList.remove('hidden');
+        kode.value = PREFIX_KODE;
+        kode.setCustomValidity('');
+
+        if (! pertahankan) {
+            nama.value = '';
+            status.value = 'tersedia';
+            catatan.value = '';
+        }
+
+        status.disabled = false;
+        hapusFoto.classList.add('hidden');
+        hapusFoto.classList.remove('flex');
+
+        const cekHapus = hapusFoto.querySelector('input[name="hapus_foto"]');
+        if (cekHapus) cekHapus.checked = false;
+
+        catatanStatus.classList.add('hidden');
+        buka();
+
+        setTimeout(function () {
+            kode.focus();
+            kode.setSelectionRange(kode.value.length, kode.value.length);
+        }, 50);
+    }
+
     document.addEventListener('keydown', function (event) {
         if (event.key === 'Escape' && ! modal.classList.contains('hidden')) {
             tutup();
@@ -147,29 +206,37 @@
         el.addEventListener('click', tutup);
     });
 
+    kode.addEventListener('blur', function () {
+        if (mode === 'create') kodeDenganPrefix();
+    });
+
+    kode.addEventListener('input', function () {
+        if (mode === 'create') kode.setCustomValidity('');
+    });
+
+    form.addEventListener('submit', function () {
+        if (mode === 'create') kodeDenganPrefix();
+    });
+
     const tambah = document.getElementById('tombol-tambah-alat');
 
     if (tambah) {
         tambah.addEventListener('click', function () {
-            form.action = '{{ route('tools.items.store') }}';
-            method.value = '';
-            judul.textContent = 'Tambah Alat';
-            nama.value = '';
-            kode.value = '';
-            status.disabled = false;
-            status.value = 'tersedia';
-            catatan.value = '';
-            hapusFoto.classList.add('hidden');
-            hapusFoto.classList.remove('flex');
-            const cekHapus = hapusFoto.querySelector('input[name="hapus_foto"]');
-            if (cekHapus) cekHapus.checked = false;
-            catatanStatus.classList.add('hidden');
-            buka();
+            siapkanTambah(false);
         });
+    }
+
+    // Setelah tombol "Tambah" menyimpan alat, form dibuka kembali oleh server
+    // dengan rak, kelompok, dan nama yang sama; kode unit kembali ke prefix.
+    if ({{ session('buka_modal_alat') ? 'true' : 'false' }}) {
+        siapkanTambah(true);
     }
 
     document.querySelectorAll('.tombol-edit-alat').forEach(function (tombol) {
         tombol.addEventListener('click', function () {
+            mode = 'edit';
+            if (tombolTambah) tombolTambah.classList.add('hidden');
+            kode.setCustomValidity('');
             form.action = '{{ url('tools/alat') }}/' + tombol.dataset.id;
             method.value = 'PUT';
             judul.textContent = 'Edit Alat';

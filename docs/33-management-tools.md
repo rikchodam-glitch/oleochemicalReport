@@ -369,3 +369,12 @@ penyerahan dan penerimaan, serta catatan.
 - Implementasi: ToolInfoSearchService, ToolInfoAiInterpreter, dan
   AssetInfoService (method detailTool, candidatesMessageFromTools),
   diuji di `tests/Feature/TelegramToolInfoTest.php`.
+## TAMBAH ALAT CEPAT - 09/12/2026
+
+- Modal Tambah Alat memiliki tombol **Batal**, **Tambah**, dan **Simpan**.
+- **Simpan** menyimpan lalu menutup modal seperti biasa.
+- **Tambah** menyimpan lalu membuka kembali modal dengan Rak, Kelompok, Nama
+  Alat, dan Status dipertahankan; Kode Unit direset. Berlaku untuk input
+  beberapa unit sekaligus tanpa mengulang data.
+- Prefix Kode Unit otomatis EPE-MTC-; pengguna cukup mengisi bagian belakang
+  kode (mis. EPE-MTC-001 cukup diketik  01).
