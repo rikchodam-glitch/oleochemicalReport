@@ -413,3 +413,44 @@ test('pengguna tanpa akses ditolak dan supervisor tidak boleh menunjuk keeper', 
     $this->actingAs($supervisor)->get(route('tools.keepers.index'))->assertOk();
     $this->actingAs($supervisor)->post(route('tools.keepers.toggle', $teknisi->id))->assertForbidden();
 });
+
+test('form tambah alat memiliki prefix kode dan tombol tambah', function () {
+    $lokasi = ToolLocation::create(['name' => 'Workshop Prefix']);
+    ToolRack::create(['tool_location_id' => $lokasi->id, 'name' => 'Rak Prefix']);
+    ToolGroup::create(['name' => 'Grup Prefix']);
+
+    $html = $this->actingAs($this->admin)
+        ->get(route('tools.index'))
+        ->assertOk()
+        ->getContent();
+
+    expect($html)
+        ->toContain('value="EPE-MTC-"')
+        ->toContain('Prefix')
+        ->toContain('name="aksi" value="tambah"')
+        ->toContain('name="aksi" value="simpan"')
+        ->toContain('data-tutup-modal-alat');
+});
+
+test('tombol tambah menyimpan alat dan membuka form lagi dengan rak kelompok dan nama yang sama', function () {
+    $lokasi = ToolLocation::create(['name' => 'Workshop Tambah']);
+    $rak    = ToolRack::create(['tool_location_id' => $lokasi->id, 'name' => 'Rak Tambah']);
+    $grup   = ToolGroup::create(['name' => 'Grup Tambah']);
+
+    $respons = $this->actingAs($this->admin)->post(route('tools.items.store'), [
+        'tool_rack_id'  => $rak->id,
+        'tool_group_id' => $grup->id,
+        'name'          => 'Alat Tambah',
+        'code'          => 'EPE-MTC-001',
+        'status'        => Tool::STATUS_TERSEDIA,
+        'aksi'          => 'tambah',
+    ]);
+
+    $respons->assertRedirect()
+        ->assertSessionHas('buka_modal_alat', true)
+        ->assertSessionHasInput('tool_rack_id', (string) $rak->id)
+        ->assertSessionHasInput('tool_group_id', (string) $grup->id)
+        ->assertSessionHasInput('name', 'Alat Tambah');
+
+    expect(Tool::where('code', 'EPE-MTC-001')->exists())->toBeTrue();
+});
