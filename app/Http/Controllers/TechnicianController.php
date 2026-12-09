@@ -57,13 +57,17 @@ class TechnicianController extends Controller
         // 15/10/2026).
         $technicians = $query->latest()
             ->paginate(20)
-            ->appends($request->only(['status', 'department_id', 'group', 'section', 'search']));
+            ->appends($request->only(['status', 'department_id', 'group', 'section', 'search', 'bulan_target']));
         $departments = app(\App\Services\LocationHierarchyService::class)->semuaDepartemen();
 
         // Ringkasan man hour periode berjalan untuk kolom di tabel teknisi.
         $manHour = app(ManHourService::class);
 
-        [$mulaiManHour, $selesaiManHour, $labelPeriode] = $this->rentangManHour();
+        $bulanTarget = $this->bulanTargetDariRequest($request);
+
+        [$mulaiManHour, $selesaiManHour, $labelPeriode] = $this->rentangManHour($bulanTarget);
+
+        $bulanTargetNilai = $bulanTarget->format('Y-m');
 
         // Jumlah hari rentang dipakai untuk menghitung laju per minggu sehingga
         // perbandingan antar tipe jadwal setara (39 jam/minggu vs 42 jam/minggu).
@@ -112,6 +116,7 @@ class TechnicianController extends Controller
             'menitKerja',
             'targetKerja',
             'labelPeriode',
+            'bulanTargetNilai',
             'jumlahHariPeriode',
             'shiftTerakhir',
             'ringkasanJadwal',
@@ -151,21 +156,128 @@ class TechnicianController extends Controller
      * @return array{0: \Illuminate\Support\Carbon, 1: \Illuminate\Support\Carbon, 2: string}
      *         [tanggal mulai, tanggal selesai, label periode]
      */
-    private function rentangManHour(): array
+    private function rentangManHour(?Carbon $bulanTarget = null): array
     {
-        $hariIni = now()->startOfDay();
+        if ($bulanTarget !== null) {
+            // Bulan target = bulan tempat periode berakhir (tanggal 25).
+            // Contoh: target Desember 2026 = 26/11/2026 - 25/12/2026.
+            $selesai = $bulanTarget->copy()->startOfMonth()->addDays(24);
+            $mulai   = $selesai->copy()->subMonthNoOverflow()->startOfMonth()->addDays(25);
+        } else {
+            $hariIni = now()->startOfDay();
 
-        $mulai = $hariIni->day >= 26
-            ? $hariIni->copy()->startOfMonth()->addDays(25)
-            : $hariIni->copy()->subMonthNoOverflow()->startOfMonth()->addDays(25);
+            $mulai = $hariIni->day >= 26
+                ? $hariIni->copy()->startOfMonth()->addDays(25)
+                : $hariIni->copy()->subMonthNoOverflow()->startOfMonth()->addDays(25);
 
-        $selesai = $mulai->copy()->addMonthNoOverflow()->subDay();
+            $selesai = $mulai->copy()->addMonthNoOverflow()->subDay();
+        }
 
         return [
             $mulai,
             $selesai,
             $mulai->format('d/m/Y') . ' - ' . $selesai->format('d/m/Y'),
         ];
+    }
+
+    /**
+     * Bulan target man hour dari filter ?bulan_target=YYYY-MM.
+     *
+     * Nilai yang dipilih adalah bulan berakhirnya periode 26-25. Bila kosong
+     * atau tidak valid, dipakai bulan berakhir periode berjalan.
+     */
+    private function bulanTargetDariRequest(Request $request): Carbon
+    {
+        $nilai = (string) $request->input('bulan_target', '');
+
+        if (preg_match('/^\d{4}-\d{2}$/', $nilai) === 1) {
+            return Carbon::createFromFormat('Y-m-d', $nilai . '-01')->startOfMonth();
+        }
+
+        [$mulai] = $this->rentangManHour();
+
+        return $mulai->copy()->addMonthNoOverflow()->startOfMonth();
+    }
+
+    /**
+     * Bulan/tahun kalender untuk Rincian Man Hour Harian dan Pekerjaan Harian.
+     *
+     * @return array{0: int, 1: int, 2: Carbon, 3: Carbon}
+     *         [bulan, tahun, awal bulan, akhir bulan]
+     */
+    private function filterBulanManHour(Request $request): array
+    {
+        $bulan = (int) $request->query('bulan_man_hour', now()->month);
+        $tahun = (int) $request->query('tahun_man_hour', now()->year);
+
+        // Memilih satu tanggal lewat kalender juga memindahkan bulan/tahun
+        // rincian man hour agar kedua bagian tetap sinkron.
+        $tanggal = (string) $request->query('tanggal_laporan', '');
+
+        if (preg_match('/^\d{4}-\d{2}-\d{2}$/', $tanggal) === 1) {
+            try {
+                $dipilih = Carbon::createFromFormat('Y-m-d', $tanggal)->startOfDay();
+
+                if ($dipilih->format('Y-m-d') === $tanggal) {
+                    $bulan = (int) $dipilih->month;
+                    $tahun = (int) $dipilih->year;
+                }
+            } catch (\Throwable $galat) {
+                // Tanggal tidak valid: tetap memakai pilihan bulan/tahun.
+            }
+        }
+
+        if ($bulan < 1 || $bulan > 12) {
+            $bulan = (int) now()->month;
+        }
+
+        if ($tahun < 2000 || $tahun > 2100) {
+            $tahun = (int) now()->year;
+        }
+
+        $mulai   = Carbon::create($tahun, $bulan, 1)->startOfDay();
+        $selesai = $mulai->copy()->endOfMonth();
+
+        return [$bulan, $tahun, $mulai, $selesai];
+    }
+
+    /**
+     * Tanggal laporan yang dipakai Pekerjaan Harian.
+     *
+     * Bila pengguna memilih tanggal lewat kalender, tanggal itu dipakai.
+     * Bila tidak, dipilih tanggal laporan paling akhir pada bulan aktif.
+     */
+    private function tanggalLaporanAktif(
+        Request $request,
+        Technician $technician,
+        Carbon $mulaiBulan,
+        Carbon $selesaiBulan
+    ): ?string {
+        $tanggal = (string) $request->query('tanggal_laporan', '');
+
+        if (preg_match('/^\d{4}-\d{2}-\d{2}$/', $tanggal) === 1) {
+            try {
+                $dipilih = Carbon::createFromFormat('Y-m-d', $tanggal)->startOfDay();
+
+                if ($dipilih->format('Y-m-d') === $tanggal
+                    && $dipilih->betweenIncluded($mulaiBulan, $selesaiBulan)) {
+                    return $dipilih->toDateString();
+                }
+            } catch (\Throwable $galat) {
+                // Tanggal tidak valid: jatuh ke tanggal laporan terakhir.
+            }
+        }
+
+        $terakhir = $technician->reports()
+            ->whereBetween('report_date', [
+                $mulaiBulan->toDateString() . ' 00:00:00',
+                $selesaiBulan->toDateString() . ' 23:59:59',
+            ])
+            ->max('report_date');
+
+        return $terakhir !== null
+            ? Carbon::parse($terakhir)->toDateString()
+            : null;
     }
 
     /**
@@ -306,20 +418,48 @@ class TechnicianController extends Controller
             ->with('success', 'Data teknisi berhasil diperbarui.');
     }
 
-    public function show(Technician $technician)
+    public function show(Request $request, Technician $technician)
     {
         $technician->load(['department', 'approver']);
 
-        // Pekerjaan harian teknisi untuk tabel di halaman detail: seluruh riwayat
-        // terbaru (bukan hanya 20) dengan relasi lokasi/alat agar bisa diklik.
+        // Filter bulan/tahun dipakai bersama oleh Rincian Man Hour Harian dan
+        // Pekerjaan Harian agar isi keduanya selalu sinkron.
+        [$bulanFilterManHour, $tahunFilterManHour, $mulaiBulanManHour, $selesaiBulanManHour] =
+            $this->filterBulanManHour($request);
+
+        // Tanpa filter eksplisit, pertahankan tampilan awal tiga bulan di
+        // sekitar hari ini. Setelah pengguna memilih bulan/tahun/tanggal,
+        // tabel difokuskan ke periode pilihan tersebut.
+        $filterBulanAktif = $request->filled('bulan_man_hour')
+            || $request->filled('tahun_man_hour')
+            || $request->filled('tanggal_laporan');
+
+        $tanggalLaporanAktif = $this->tanggalLaporanAktif(
+            $request,
+            $technician,
+            $mulaiBulanManHour,
+            $selesaiBulanManHour
+        );
+
         $laporanTerbaru = $technician->reports()
             // Relasi pembuat ikut dimuat karena lencana "Kolaborasi : <nama
             // pembuat>" pada baris salinan kolaborasi membacanya per baris.
             ->with(['asset', 'functionalLocation', 'area', 'creator', 'parentReport.creator', 'parentReport.technician'])
+            ->whereBetween('report_date', [
+                $mulaiBulanManHour->toDateString() . ' 00:00:00',
+                $selesaiBulanManHour->toDateString() . ' 23:59:59',
+            ])
+            ->when($tanggalLaporanAktif !== null, function ($query) use ($tanggalLaporanAktif) {
+                $query->whereDate('report_date', $tanggalLaporanAktif);
+            })
             ->orderByDesc('report_date')
             ->orderByDesc('id')
-            ->take(60)
-            ->get();
+            ->paginate(20, ['*'], 'page_pekerjaan')
+            ->appends(array_filter([
+                'bulan_man_hour'   => $bulanFilterManHour,
+                'tahun_man_hour'   => $tahunFilterManHour,
+                'tanggal_laporan'  => $tanggalLaporanAktif,
+            ], fn ($nilai) => $nilai !== null && $nilai !== ''));
 
         $stats = [
             'total_reports' => $technician->reports()->count(),
@@ -352,11 +492,12 @@ class TechnicianController extends Controller
         $harianPeriode    = $manHour->harian($technician, $mulaiManHour, $selesaiManHour);
         $manHourRingkasan = $manHour->ringkasan($harianPeriode);
 
-        // Grafik dan tabel memakai satu tahun kalender berjalan (01/01-31/12).
-        $tahunManHour = (int) now()->year;
+        // Grafik memakai tahun yang dipilih; rincian tabel memakai bulan yang dipilih.
+        $tahunManHour = (int) $tahunFilterManHour;
         $awalTahun    = Carbon::create($tahunManHour, 1, 1)->startOfDay();
         $akhirTahun   = Carbon::create($tahunManHour, 12, 31)->endOfDay();
         $grafikHarian = $manHour->harian($technician, $awalTahun, $akhirTahun);
+        $harianBulan  = $manHour->harian($technician, $mulaiBulanManHour, $selesaiBulanManHour);
 
         // Sesi pembagi grafik tetap periode 26-25, termasuk sesi yang mulai
         // sebelum 01/01 dan sesi yang berakhir setelah 31/12.
@@ -412,39 +553,53 @@ class TechnicianController extends Controller
             ];
         }
 
-        // Tampilan awal grafik: tanggal HARI INI di sisi kanan. Tabel fokus ke
-        // baris HARI INI (paling atas), lalu memuat bulan lain saat digulir.
-        $tanggalHariIni    = now()->toDateString();
-        $indeksFokusGrafik = 0;
+        // Tampilan awal grafik: tanggal hari ini bila tahun berjalan; jika
+        // tahun lain, fokus ke awal bulan yang dipilih.
+        $tanggalFokusGrafik = ($tahunManHour === (int) now()->year)
+            ? now()->toDateString()
+            : $mulaiBulanManHour->toDateString();
+        $indeksFokusGrafik  = 0;
 
         foreach ($grafikHarian as $indeksHari => $hariGrafik) {
-            if ($hariGrafik['tanggal'] === $tanggalHariIni) {
+            if ($hariGrafik['tanggal'] === $tanggalFokusGrafik) {
                 $indeksFokusGrafik = $indeksHari;
                 break;
             }
         }
 
-        $tanggalFokusTabel = $tanggalHariIni;
-        $currentKey        = $mulaiManHour->toDateString();
+        // Tabel rincian: satu bulan terpilih saat filter aktif; tanpa filter
+        // tetap tiga bulan di sekitar hari ini seperti tampilan awal lama.
+        $currentKey = $mulaiManHour->toDateString();
 
-        // Baris awal tabel = bulan sebelumnya + bulan berjalan + bulan
-        // berikutnya; bulan lain dimuat oleh JavaScript saat tabel digulir.
-        $bulanSekarang   = (int) now()->month;
-        $bulanAwalTabel  = max(1, $bulanSekarang - 1);
-        $bulanAkhirTabel = min(12, $bulanSekarang + 1);
-        $bulanTabelAwal  = range($bulanAwalTabel, $bulanAkhirTabel);
+        if ($filterBulanAktif) {
+            $tanggalFokusTabel = $tanggalLaporanAktif ?? $mulaiBulanManHour->toDateString();
+            $harianTabelAwal   = array_reverse($harianBulan);
+            $bulanAwalTabel    = $bulanFilterManHour;
+            $bulanAkhirTabel   = $bulanFilterManHour;
+        } else {
+            $tanggalFokusTabel = now()->toDateString();
+            $bulanSekarang     = (int) now()->month;
+            $bulanAwalTabel    = max(1, $bulanSekarang - 1);
+            $bulanAkhirTabel   = min(12, $bulanSekarang + 1);
+            $bulanTabelAwal    = range($bulanAwalTabel, $bulanAkhirTabel);
 
-        $harianTabelAwal = array_values(array_filter(
-            $grafikHarian,
-            static fn (array $hari): bool => in_array(
-                (int) Carbon::parse($hari['tanggal'])->month,
-                $bulanTabelAwal,
-                true
-            )
-        ));
-        $harianTabelAwal = array_reverse($harianTabelAwal);
+            $harianTabelAwal = array_values(array_filter(
+                $grafikHarian,
+                static fn (array $hari): bool => in_array(
+                    (int) Carbon::parse($hari['tanggal'])->month,
+                    $bulanTabelAwal,
+                    true
+                )
+            ));
+            $harianTabelAwal = array_reverse($harianTabelAwal);
+        }
 
         $parameterLaporan = $this->parameterLaporan($technician);
+
+        $tahunPilihan = range(
+            min((int) now()->year - 5, (int) $tahunFilterManHour),
+            max((int) now()->year + 1, (int) $tahunFilterManHour)
+        );
 
         $shiftHariIni = $technician->shifts()->untukTanggal(now()->toDateString())->first();
 
@@ -474,6 +629,11 @@ class TechnicianController extends Controller
             'tahunManHour',
             'bulanAwalTabel',
             'bulanAkhirTabel',
+            'bulanFilterManHour',
+            'tahunFilterManHour',
+            'tahunPilihan',
+            'filterBulanAktif',
+            'tanggalLaporanAktif',
             'parameterLaporan',
             'manHourRingkasan',
             'lemburPerSesi',

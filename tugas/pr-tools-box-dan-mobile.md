@@ -51,6 +51,11 @@
   horizontal. Halaman CM dan Reliability Dashboard memakai spacing penuh layar
   yang benar, statistik 2 kolom, serta kontrol filter dua kolom. Halaman Cuti
   tidak lagi menampilkan judul ganda dan tabel/filter dibuat lebih ringkas.
+- **Teknisi**: daftar teknisi memiliki filter bulan target (periode 26-25)
+  sehingga persen target mengikuti periode yang dipilih. Detail teknisi
+  memiliki filter bulan/tahun untuk Rincian Man Hour Harian, serta input
+  kalender untuk Pekerjaan Harian. Tanpa filter, pekerjaan harian otomatis
+  memakai tanggal laporan paling akhir pada bulan aktif.
 - **Checkout & UX**:
   - Tombol + di dashboard hanya menambah alat ke checkout dan menampilkan
     notifikasi; tidak langsung pindah halaman.
@@ -96,7 +101,7 @@
 
 ## Bukti uji
 
-- Seluruh suite: **914 test hijau, 4.765 assertions**.
+- Seluruh suite: **918 test hijau, 4.783 assertions**.
 - `php artisan view:cache` dan `npm run build` sukses.
 
 ## Catatan deploy

@@ -359,13 +359,46 @@
 
         <!-- Rincian man hour harian -->
         <div class="bg-white rounded-xl border border-slate-200 overflow-hidden">
-            <div class="px-5 py-4 border-b border-slate-100">
-                <h3 class="font-medium text-slate-900">Rincian Man Hour Harian</h3>
-                <p class="text-xs text-slate-400 mt-0.5">
-                    Tahun {{ $tahunManHour }}. Klik baris untuk melihat laporan pada hari itu.
-                    Baris hari ini ada di paling atas; gulir ke atas untuk tanggal setelahnya dan ke bawah untuk tanggal sebelumnya.
-                    Bulan lain dimuat saat tabel digulir.
-                </p>
+            <div class="border-b border-slate-100 px-4 py-4 sm:px-5">
+                <div class="flex flex-wrap items-start justify-between gap-3">
+                    <div>
+                        <h3 class="font-medium text-slate-900">Rincian Man Hour Harian</h3>
+                        <p class="mt-0.5 text-xs text-slate-400">
+                            Tahun {{ $tahunManHour }} &middot; Bulan
+                            {{ ['', 'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'][$bulanFilterManHour] }}.
+                            Klik baris untuk melihat laporan pada hari itu.
+                            @if(! $filterBulanAktif)
+                                Baris hari ini ada di paling atas; gulir ke atas untuk tanggal setelahnya
+                                dan ke bawah untuk tanggal sebelumnya. Bulan lain dimuat saat tabel digulir.
+                            @endif
+                        </p>
+                    </div>
+                    <form method="GET" action="{{ route('technicians.show', $technician) }}"
+                          class="flex flex-wrap items-end gap-2">
+                        <div>
+                            <label for="bulan-man-hour" class="mb-1 block text-[11px] font-medium text-slate-500">Bulan</label>
+                            <select id="bulan-man-hour" name="bulan_man_hour"
+                                    class="rounded-lg border-slate-300 text-xs focus:border-teal-500 focus:ring-teal-500">
+                                @foreach(['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'] as $indeks => $nama)
+                                    <option value="{{ $indeks + 1 }}" @selected($bulanFilterManHour === $indeks + 1)>{{ $nama }}</option>
+                                @endforeach
+                            </select>
+                        </div>
+                        <div>
+                            <label for="tahun-man-hour" class="mb-1 block text-[11px] font-medium text-slate-500">Tahun</label>
+                            <select id="tahun-man-hour" name="tahun_man_hour"
+                                    class="rounded-lg border-slate-300 text-xs focus:border-teal-500 focus:ring-teal-500">
+                                @foreach($tahunPilihan as $tahun)
+                                    <option value="{{ $tahun }}" @selected((int) $tahunFilterManHour === (int) $tahun)>{{ $tahun }}</option>
+                                @endforeach
+                            </select>
+                        </div>
+                        <button type="submit"
+                                class="rounded-lg bg-teal-600 px-3 py-2 text-xs font-semibold text-white transition-colors hover:bg-teal-700">
+                            Tampilkan
+                        </button>
+                    </form>
+                </div>
             </div>
             <div id="tabelManHourScroll"
                  class="max-h-[32rem] overflow-auto"
@@ -374,7 +407,7 @@
                  data-tahun="{{ $tahunManHour }}"
                  data-bulan-awal="{{ $bulanAwalTabel }}"
                  data-bulan-akhir="{{ $bulanAkhirTabel }}"
-                 data-url-bulan="{{ route('technicians.man-hour-bulan', ['technician' => $technician->id, 'bulan' => '__BULAN__']) }}">
+                 data-url-bulan="{{ $filterBulanAktif ? '' : route('technicians.man-hour-bulan', ['technician' => $technician->id, 'bulan' => '__BULAN__']) }}">
                 <table class="w-full text-sm">
                     <thead>
                         <tr class="sticky top-0 z-10 bg-slate-50 border-b border-slate-100">
@@ -409,23 +442,44 @@
 
         <!-- Pekerjaan Harian -->
         <div class="bg-white rounded-xl border border-slate-200 overflow-hidden">
-            <div class="px-5 py-4 border-b border-slate-100 flex flex-wrap items-start justify-between gap-2">
+            <div class="flex flex-wrap items-start justify-between gap-3 border-b border-slate-100 px-4 py-4 sm:px-5">
                 <div>
                     <h3 class="font-medium text-slate-900">Pekerjaan Harian</h3>
-                    <p class="text-xs text-slate-400 mt-0.5">
-                        {{ $laporanTerbaru->count() }} pekerjaan terbaru. Klik baris untuk membuka detail laporan.
+                    <p class="mt-0.5 text-xs text-slate-400">
+                        @if($tanggalLaporanAktif)
+                            {{ \Illuminate\Support\Carbon::parse($tanggalLaporanAktif)->locale('id')->translatedFormat('l, d F Y') }}
+                            &middot; {{ $laporanTerbaru->total() }} pekerjaan.
+                        @else
+                            Belum ada laporan pada bulan ini.
+                        @endif
+                        Klik baris untuk membuka detail laporan.
                     </p>
                 </div>
-                <a href="{{ route('reports.index', $parameterLaporan) }}"
-                   class="inline-flex items-center gap-1 text-xs font-medium text-teal-700 hover:text-teal-800">
-                    Lihat semua di halaman Laporan
-                    <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" />
-                    </svg>
-                </a>
+                <div class="flex flex-wrap items-end gap-2">
+                    <form method="GET" action="{{ route('technicians.show', $technician) }}"
+                          class="flex flex-wrap items-end gap-2">
+                        <div>
+                            <label for="tanggal-laporan" class="mb-1 block text-[11px] font-medium text-slate-500">Kalender</label>
+                            <input type="date" name="tanggal_laporan" id="tanggal-laporan"
+                                   value="{{ $tanggalLaporanAktif }}"
+                                   class="rounded-lg border-slate-300 text-xs focus:border-teal-500 focus:ring-teal-500">
+                        </div>
+                        <button type="submit"
+                                class="rounded-lg bg-teal-600 px-3 py-2 text-xs font-semibold text-white transition-colors hover:bg-teal-700">
+                            Tampilkan
+                        </button>
+                    </form>
+                    <a href="{{ route('reports.index', array_merge($parameterLaporan, $tanggalLaporanAktif ? ['tanggal' => $tanggalLaporanAktif] : [])) }}"
+                       class="inline-flex items-center gap-1 text-xs font-medium text-teal-700 hover:text-teal-800">
+                        Lihat semua
+                        <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" />
+                        </svg>
+                    </a>
+                </div>
             </div>
             <div class="overflow-x-auto">
-                <table class="w-full text-sm">
+                <table class="w-full min-w-[1000px] text-sm">
                     <thead>
                         <tr class="bg-slate-50 border-b border-slate-100">
                             <th class="text-left text-xs font-medium text-slate-500 uppercase tracking-wide px-5 py-3 whitespace-nowrap">Tanggal</th>
@@ -568,6 +622,11 @@
                     </tbody>
                 </table>
             </div>
+            @if($laporanTerbaru->hasPages())
+                <div class="border-t border-slate-100 px-4 py-3 sm:px-5">
+                    {{ $laporanTerbaru->links() }}
+                </div>
+            @endif
         </div>
 
         <!-- Modal Kirim Pesan -->
