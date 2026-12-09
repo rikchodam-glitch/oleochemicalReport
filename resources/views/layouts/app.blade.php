@@ -146,7 +146,14 @@
         [x-cloak] { display: none !important; }
 
         /* Kerangka sidebar: logo dan blok user tetap, daftar menu yang di-scroll. */
-        #appSidebar { display: flex; flex-direction: column; width: 16rem; height: 100vh; transition: width .2s ease; }
+        #appSidebar {
+            display: flex;
+            flex-direction: column;
+            width: 16rem;
+            height: 100vh;
+            height: 100dvh;
+            transition: width .2s ease, transform .2s ease;
+        }
         .sidebar-brand { flex: 0 0 auto; display: flex; flex-direction: column; }
         .sidebar-nav { flex: 1 1 auto; overflow-y: auto; padding-bottom: 1rem; scrollbar-width: thin; scrollbar-color: #475569 transparent; }
         .sidebar-user {
@@ -156,32 +163,70 @@
             padding: 1rem;
         }
 
-        /* Panel sidebar bisa diciutkan jadi rel tipis; konten utama ikut melebar. */
-        #appMain { transition: margin-left .2s ease; }
-        body.sidebar-hidden #appSidebar { width: 4.5rem; }
-        body.sidebar-hidden #appSidebar .sidebar-brand { align-items: center; padding-left: 0; padding-right: 0; }
-        body.sidebar-hidden #appSidebar .sidebar-brand-text,
-        body.sidebar-hidden #appSidebar .sidebar-link-text,
-        body.sidebar-hidden #appSidebar .sidebar-user { display: none; }
-        body.sidebar-hidden #appSidebar .sidebar-logo-mark { display: inline-flex; }
-        body.sidebar-hidden #appMain { margin-left: 4.5rem; }
-        /* Mode ciut: hanya ikon menu yang tampil sehingga setiap halaman tetap
-           bisa diklik dari rel. Judul grup berubah jadi garis pemisah tipis
-           supaya pengelompokan menu masih terlihat. */
-        body.sidebar-hidden #appSidebar .sidebar-nav a { justify-content: center; }
-        body.sidebar-hidden #appSidebar .sidebar-nav p {
-            height: 0;
-            margin: .625rem .75rem .375rem;
-            padding: 0;
-            overflow: hidden;
-            border-top: 1px solid #334155;
-            text-indent: -9999px;
+        #appMain { margin-left: 16rem; transition: margin-left .2s ease; }
+
+        /* Desktop: panel penuh atau rel ikon yang lebih ramping. */
+        @media (min-width: 1024px) {
+            body.sidebar-hidden #appSidebar { width: 3.5rem; }
+            body.sidebar-hidden #appSidebar .sidebar-brand { align-items: center; padding-left: 0; padding-right: 0; }
+            body.sidebar-hidden #appSidebar .sidebar-brand-text,
+            body.sidebar-hidden #appSidebar .sidebar-link-text,
+            body.sidebar-hidden #appSidebar .sidebar-user { display: none; }
+            body.sidebar-hidden #appSidebar .sidebar-logo-mark { display: inline-flex; }
+            body.sidebar-hidden #appMain { margin-left: 3.5rem; }
+            body.sidebar-hidden #appSidebar .sidebar-nav { padding-left: .5rem; padding-right: .5rem; }
+            body.sidebar-hidden #appSidebar .sidebar-nav a { justify-content: center; padding-left: .5rem; padding-right: .5rem; }
+            body.sidebar-hidden #appSidebar .sidebar-nav p {
+                height: 0;
+                margin: .625rem .5rem .375rem;
+                padding: 0;
+                overflow: hidden;
+                border-top: 1px solid #334155;
+                text-indent: -9999px;
+            }
+            body.sidebar-hidden #appSidebar .sidebar-nav p:first-child { margin-top: 0; border-top: 0; }
         }
-        body.sidebar-hidden #appSidebar .sidebar-nav p:first-child { margin-top: 0; border-top: 0; }
 
+        /* Smartphone/tablet: menu menjadi drawer yang memenuhi layar. */
+        @media (max-width: 1023.98px) {
+            #appSidebar {
+                width: 100%;
+                max-width: 100%;
+                z-index: 50;
+                transform: translateX(-100%);
+            }
+            body.sidebar-open #appSidebar { transform: translateX(0); }
+            body.sidebar-open { overflow: hidden; }
+            #appMain { margin-left: 0; }
+            #appSidebar .sidebar-brand {
+                flex-direction: row;
+                align-items: center;
+                gap: .75rem;
+                padding-left: 1rem;
+                padding-right: 1rem;
+            }
+            #appSidebar .sidebar-logo-mark { display: inline-flex; }
 
+            /* Jaga-jaga bila status desktop tersimpan sebelum viewport berubah. */
+            body.sidebar-hidden #appSidebar { width: 100%; }
+            body.sidebar-hidden #appSidebar .sidebar-brand { align-items: center; padding-left: 1rem; padding-right: 1rem; }
+            body.sidebar-hidden #appSidebar .sidebar-brand-text,
+            body.sidebar-hidden #appSidebar .sidebar-link-text,
+            body.sidebar-hidden #appSidebar .sidebar-user { display: block; }
+            body.sidebar-hidden #appSidebar .sidebar-nav { padding-left: .75rem; padding-right: .75rem; }
+            body.sidebar-hidden #appSidebar .sidebar-nav a { justify-content: flex-start; padding-left: .75rem; padding-right: .75rem; }
+            body.sidebar-hidden #appSidebar .sidebar-nav p {
+                height: auto;
+                margin: 0;
+                padding: .5rem .5rem .25rem;
+                overflow: visible;
+                border-top: 0;
+                text-indent: 0;
+            }
+            body.sidebar-hidden #appMain { margin-left: 0; }
+        }
 
-        /* Tombol buka/tutup panel yang ada di header. */
+        /* Tombol app menu di header. */
         .sidebar-toggle-btn {
             display: inline-flex;
             align-items: center;
@@ -198,7 +243,21 @@
         }
         .sidebar-toggle-btn:hover { background: #f1f5f9; color: #0f172a; }
 
-        /* Logo ringkas yang tampil saat panel diciutkan. */
+        .sidebar-toggle-mark {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 1.75rem;
+            height: 1.75rem;
+            border-radius: .5rem;
+            background: #2563eb;
+            color: #ffffff;
+            font-size: .6875rem;
+            font-weight: 700;
+            letter-spacing: .02em;
+        }
+
+        /* Logo ringkas yang tampil saat panel diciutkan atau saat drawer mobile terbuka. */
         .sidebar-logo-mark {
             display: none;
             align-items: center;
@@ -483,25 +542,26 @@
 
 
     <!-- Main Content -->
-    <div id="appMain" class="ml-64 min-h-screen">
+    <div id="appMain" class="min-h-screen">
         <!-- Header -->
-        <header class="bg-white border-b border-slate-200 px-6 py-4">
-            <div class="flex items-center justify-between">
-                <div class="flex items-center">
+        <header class="border-b border-slate-200 bg-white px-4 py-3 sm:px-6 sm:py-4">
+            <div class="flex items-center justify-between gap-3">
+                <div class="flex min-w-0 items-center">
                     <button type="button" id="sidebarToggle" class="sidebar-toggle-btn"
-                            title="Sembunyikan / tampilkan menu" aria-label="Sembunyikan atau tampilkan menu" aria-expanded="true">
-                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/>
-                        </svg>
+                            title="Buka menu" aria-label="Buka menu" aria-expanded="false" aria-controls="appSidebar">
+                        <span class="sidebar-toggle-mark" aria-hidden="true">OM</span>
                     </button>
-                    <div>
-                        <nav class="flex items-center gap-1 text-sm text-slate-500">
-                            @yield('breadcrumb')
-                        </nav>
-                        <h1 class="text-xl font-semibold text-slate-900 mt-1">@yield('title')</h1>
+                    <div class="min-w-0">
+                        @php($adaBreadcrumb = trim($__env->yieldContent('breadcrumb')) !== '')
+                        @if($adaBreadcrumb)
+                            <nav class="flex items-center gap-1 overflow-hidden text-sm text-slate-500">
+                                @yield('breadcrumb')
+                            </nav>
+                        @endif
+                        <h1 class="truncate {{ $adaBreadcrumb ? 'mt-1' : '' }} text-lg font-semibold text-slate-900 sm:text-xl">@yield('title')</h1>
                     </div>
                 </div>
-                <div class="flex items-center gap-3">
+                <div class="flex shrink-0 items-center gap-3">
                     @yield('header-actions')
                 </div>
             </div>
@@ -509,7 +569,7 @@
 
         <!-- Flash Messages -->
         @if (session('success'))
-            <div class="mx-6 mt-4 p-4 bg-green-50 border border-green-200 rounded-lg text-sm text-green-800 flex items-start gap-3">
+            <div class="mx-4 mt-4 p-4 sm:mx-6 bg-green-50 border border-green-200 rounded-lg text-sm text-green-800 flex items-start gap-3">
                 <svg class="w-5 h-5 text-green-500 mt-0.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
                 </svg>
@@ -518,7 +578,7 @@
         @endif
 
         @if (session('error'))
-            <div class="mx-6 mt-4 p-4 bg-red-50 border border-red-200 rounded-lg text-sm text-red-800 flex items-start gap-3">
+            <div class="mx-4 mt-4 p-4 sm:mx-6 bg-red-50 border border-red-200 rounded-lg text-sm text-red-800 flex items-start gap-3">
                 <svg class="w-5 h-5 text-red-500 mt-0.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
                 </svg>
@@ -527,7 +587,7 @@
         @endif
 
         @if (session('warning'))
-            <div class="mx-6 mt-4 p-4 bg-amber-50 border border-amber-200 rounded-lg text-sm text-amber-800 flex items-start gap-3">
+            <div class="mx-4 mt-4 p-4 sm:mx-6 bg-amber-50 border border-amber-200 rounded-lg text-sm text-amber-800 flex items-start gap-3">
                 <svg class="w-5 h-5 text-amber-500 mt-0.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-2.5L13.732 4c-.77-.833-1.964-.833-2.732 0L4.082 16.5c-.77.833.192 2.5 1.732 2.5z"/>
                 </svg>
@@ -538,24 +598,30 @@
         <!-- Content -->
         @include('layouts.partials.mode-hanya-baca')
 
-        <main class="p-6">
+        <main class="p-4 sm:p-6">
             @yield('content')
         </main>
     </div>
 
 
-    <!-- Pengaturan panel sidebar: ciutkan jadi rel berlogo / tampilkan penuh -->
+    <!-- Pengaturan panel sidebar: rel ramping di desktop, drawer penuh di smartphone. -->
     <script>
         (function () {
             'use strict';
 
             var HIDDEN_KEY = 'app-sidebar-hidden';
+            var MOBILE_BREAKPOINT = 1024;
+            var toggleBtn = document.getElementById('sidebarToggle');
+            var logoBtn = document.getElementById('sidebarLogoBtn');
+
+            function isMobile() {
+                return window.innerWidth < MOBILE_BREAKPOINT;
+            }
 
             /**
-             * Membaca status panel (ciut atau penuh) dari localStorage.
+             * Membaca status rel desktop (ciut atau penuh).
              *
-             * @return {string|null} '1' berarti ciut, '0' berarti penuh,
-             *                       null berarti belum pernah disimpan
+             * @return {string|null} '1' berarti ciut, '0' berarti penuh
              */
             function readHidden() {
                 try {
@@ -566,7 +632,7 @@
             }
 
             /**
-             * Menyimpan status panel ke localStorage.
+             * Menyimpan status rel desktop.
              *
              * @param  {boolean} hidden
              * @return {void}
@@ -580,54 +646,133 @@
             }
 
             /**
-             * Menerapkan status panel. Kelas pada body dipakai CSS untuk
-             * menciutkan panel dan melebarkan konten utama.
+             * Samakan label tombol menu dengan kondisi panel saat ini.
+             */
+            function syncButtons() {
+                var mobile = isMobile();
+                var terbuka = mobile
+                    ? document.body.classList.contains('sidebar-open')
+                    : !document.body.classList.contains('sidebar-hidden');
+
+                if (toggleBtn) {
+                    toggleBtn.setAttribute('aria-expanded', terbuka ? 'true' : 'false');
+                    toggleBtn.setAttribute('aria-label', terbuka
+                        ? (mobile ? 'Tutup menu' : 'Sembunyikan menu')
+                        : (mobile ? 'Buka menu' : 'Tampilkan menu'));
+                    toggleBtn.setAttribute('title', terbuka ? 'Tutup menu' : 'Buka menu');
+                }
+
+                if (logoBtn) {
+                    logoBtn.setAttribute('aria-label', mobile ? 'Tutup menu' : 'Perluas menu');
+                    logoBtn.setAttribute('title', mobile ? 'Tutup menu' : 'Perluas menu');
+                }
+            }
+
+            /**
+             * Terapkan mode rel desktop.
              *
              * @param  {boolean} hidden
              * @return {void}
              */
             function applyHidden(hidden) {
+                document.body.classList.remove('sidebar-open');
                 document.body.classList.toggle('sidebar-hidden', hidden);
-                var btn = document.getElementById('sidebarToggle');
-                if (btn) {
-                    btn.setAttribute('aria-expanded', hidden ? 'false' : 'true');
+                syncButtons();
+            }
+
+            /**
+             * Terapkan drawer mobile.
+             *
+             * @param  {boolean} open
+             * @return {void}
+             */
+            function applyMobileOpen(open) {
+                document.body.classList.remove('sidebar-hidden');
+                document.body.classList.toggle('sidebar-open', open);
+                syncButtons();
+            }
+
+            /**
+             * Pilih mode yang sesuai dengan lebar layar saat ini.
+             */
+            function applyResponsive() {
+                if (isMobile()) {
+                    applyMobileOpen(false);
+                } else {
+                    document.body.classList.remove('sidebar-open');
+                    applyHidden(readHidden() === '1');
                 }
             }
 
-            // Default: panel penuh di layar lebar, ciut di layar kecil.
-            var stored = readHidden();
-            applyHidden(stored === null ? window.innerWidth < 1024 : stored === '1');
+            applyResponsive();
 
-            var toggleBtn = document.getElementById('sidebarToggle');
             if (toggleBtn) {
                 toggleBtn.addEventListener('click', function () {
+                    if (isMobile()) {
+                        applyMobileOpen(!document.body.classList.contains('sidebar-open'));
+                        return;
+                    }
+
                     var hidden = !document.body.classList.contains('sidebar-hidden');
                     applyHidden(hidden);
                     saveHidden(hidden);
                 });
             }
 
-            // Klik logo saat panel ciut akan membuka panel kembali.
-            var logoBtn = document.getElementById('sidebarLogoBtn');
+            // Logo di dalam panel: memperluas rel desktop atau menutup drawer mobile.
             if (logoBtn) {
                 logoBtn.addEventListener('click', function () {
+                    if (isMobile()) {
+                        applyMobileOpen(false);
+                        return;
+                    }
+
                     applyHidden(false);
                     saveHidden(false);
                 });
             }
-            // Setiap menu diberi tooltip nama, sehingga saat panel ciut (hanya
-            // ikon yang tampil) pengguna tetap tahu ikon itu halaman apa.
+
+            // Di mobile, pilih menu langsung menutup drawer.
             Array.prototype.forEach.call(document.querySelectorAll('.sidebar-nav a'), function (link) {
                 var label = link.textContent.trim();
+
                 if (label !== '') {
                     link.setAttribute('title', label);
                 }
+
+                link.addEventListener('click', function () {
+                    if (isMobile()) {
+                        applyMobileOpen(false);
+                    }
+                });
             });
 
+            document.addEventListener('keydown', function (event) {
+                if (event.key === 'Escape' && isMobile() && document.body.classList.contains('sidebar-open')) {
+                    applyMobileOpen(false);
+                }
+            });
 
+            var sebelumnyaMobile = isMobile();
+
+            window.addEventListener('resize', function () {
+                var sekarangMobile = isMobile();
+
+                if (sekarangMobile === sebelumnyaMobile) {
+                    return;
+                }
+
+                sebelumnyaMobile = sekarangMobile;
+
+                if (sekarangMobile) {
+                    applyMobileOpen(false);
+                } else {
+                    document.body.classList.remove('sidebar-open');
+                    applyHidden(readHidden() === '1');
+                }
+            });
         })();
     </script>
-
     @auth
     <script>
         // Jaga sesi tetap hidup selama tab panel terbuka. Tanpa ini, halaman

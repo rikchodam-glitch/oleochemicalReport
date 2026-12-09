@@ -42,6 +42,10 @@
   responsif untuk smartphone. Navigasi 4 tab, tombol aksi utama, dan 5
   indikator ringkasan dipadatkan agar muat satu baris; pencarian tetap
   sebaris dengan tombol Cari.
+- **Menu aplikasi**: rel desktop diciutkan lebih ramping (3,5 rem), sedangkan
+  di smartphone menu dibuka sebagai drawer penuh layar. Tombol tiga garis
+  diganti ikon aplikasi OM; pada halaman dashboard judul langsung
+  "Management Tools" tanpa breadcrumb ganda.
 - **Checkout & UX**:
   - Tombol + di dashboard hanya menambah alat ke checkout dan menampilkan
     notifikasi; tidak langsung pindah halaman.
