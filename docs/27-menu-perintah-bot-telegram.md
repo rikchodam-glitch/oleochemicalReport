@@ -54,5 +54,8 @@ setelah handler tersedia.
 
 - Perintah /pakai, /pinjam, dan /selesai sudah DIHAPUS dari menu Telegram.
   Operasional peminjaman/pengembalian melalui halaman web Management Tools.
-- /info tetap tersedia dan dapat mencari nama/kode alat, lalu menampilkan
-  status (tersedia/dipakai oleh siapa) serta lemari/rak.
+- /info tetap tersedia dan sekarang mencari nama/kode, kelompok, maupun jenis
+  alat. Pencarian toleran terhadap salah ketik (mis. "kuting wel" menjadi
+  "Cutting Wheel"), menampilkan pilihan bila ada beberapa unit, lalu detail
+  lokasi dan ketersediaan saat salah satu dipilih. Bila pencarian lokal belum
+  yakin, AI dipakai sebagai lapisan terakhir dan hasilnya ditandai "bantuan AI".

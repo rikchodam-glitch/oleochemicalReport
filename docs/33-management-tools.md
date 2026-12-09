@@ -352,3 +352,20 @@ penyerahan dan penerimaan, serta catatan.
   pencarian, foto alat, dan kelompok yang dapat di-collapse.
 - Setting Tool Keeper: daftar keeper + tombol Tambahkan Tools Keeper berupa
   popup pencarian akun.
+## PENCARIAN /INFO PINTAR - 09/12/2026
+
+- /info alat mencari kode, nama unit, kelompok, dan jenis alat. Kata kunci
+  kategori dapat ditulis langsung ("Cutting Wheel") atau dengan awalan
+  "kategori"/"kelompok"/"jenis" (mis. "kategori Abrasive").
+- Salah ketik ringan dikoreksi dengan kemiripan Levenshtein dan similar_text;
+  contoh "kuting wel" dikenali sebagai "Cutting Wheel". Bila hasil lokal masih
+  belum meyakinkan dan provider AI aktif, AI menafsirkan maksud pencarian
+  sebagai lapisan terakhir. Hasil AI ditandai "bantuan AI".
+- Bila satu kata kunci menghasilkan beberapa unit, bot menampilkan daftar
+  pilihan beserta status dan lokasi. Tombol pilihan memakai callback
+  info:tool:<id> dan membuka detail ketersediaan alat.
+- Detail alat menampilkan kelompok, jenis, status tersedia/dipakai, peminjam
+  aktif dan waktu pinjam, lemari/rak, Tools Box (bila ada), serta catatan.
+- Implementasi: ToolInfoSearchService, ToolInfoAiInterpreter, dan
+  AssetInfoService (method detailTool, candidatesMessageFromTools),
+  diuji di `tests/Feature/TelegramToolInfoTest.php`.

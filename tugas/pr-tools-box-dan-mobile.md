@@ -34,8 +34,10 @@
   - Akun keeper otomatis mendapat akses halaman Management Tools.
 - **Telegram**:
   - Command `/pakai`, `/pinjam`, dan `/selesai` dihapus dari menu dan handler.
-  - `/info` tetap tersedia dan sekarang juga mencari alat, menampilkan status
-    dan lemari/rak.
+  - `/info` sekarang mencari kode, nama, kelompok, dan jenis alat; tahan typo
+    (mis. "kuting wel" menjadi "Cutting Wheel"), menampilkan pilihan bila ada
+    beberapa unit, serta detail lokasi dan ketersediaan. AI dipakai sebagai
+    lapisan terakhir bila hasil lokal belum yakin.
 - **Mobile**: dashboard, Setting, Tools Box, Riwayat, dan keeper dibuat
   responsif untuk smartphone.
 - **Checkout & UX**:
@@ -76,11 +78,14 @@
 - `app/Services/TelegramService.php`
 - `app/Console/Commands/Traits/TelegramMessageHandlerTrait.php`
 - `app/Services/Telegram/AssetInfoService.php`
+- `app/Services/Telegram/ToolInfoSearchService.php` (baru)
+- `app/Services/Telegram/ToolInfoAiInterpreter.php` (baru)
+- `tests/Feature/TelegramToolInfoTest.php`
 - tests terkait Tools Box, keeper, Telegram, dan tools.
 
 ## Bukti uji
 
-- Seluruh suite: **911 test hijau, 4.747 assertions**.
+- Seluruh suite: **914 test hijau, 4.765 assertions**.
 - `php artisan view:cache` dan `npm run build` sukses.
 
 ## Catatan deploy
