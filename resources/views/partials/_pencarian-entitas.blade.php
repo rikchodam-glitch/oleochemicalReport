@@ -34,7 +34,7 @@
 @endphp
 
 <div class="bg-white rounded-xl border border-slate-200 mb-5">
-    <form method="GET" action="{{ $aksi }}" id="{{ $idForm }}" class="p-4 sm:p-5">
+    <form method="GET" action="{{ $aksi }}" id="{{ $idForm }}" class="p-3 sm:p-5">
         @foreach(($filterTersembunyi ?? []) as $namaFilter => $nilaiFilter)
             @if($nilaiFilter !== null && $nilaiFilter !== '')
                 <input type="hidden" name="{{ $namaFilter }}" value="{{ $nilaiFilter }}">
@@ -44,10 +44,10 @@
         <div class="relative"
              x-data="pencarianEntitas(@js($saranUrl), @js($kataKunci), @js($idForm))"
              @click.outside="tutup()">
-            <div class="flex flex-col sm:flex-row gap-2">
-                <div class="relative flex-1">
-                    <span class="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none">
-                        <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <div class="flex flex-row items-stretch gap-1.5 sm:gap-2">
+                <div class="relative min-w-0 flex-1">
+                    <span class="absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none sm:left-3">
+                        <svg class="h-4 w-4 sm:h-5 sm:w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                             <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M17 11a6 6 0 11-12 0 6 6 0 0112 0z"/>
                         </svg>
                     </span>
@@ -56,7 +56,7 @@
                     <input type="search" name="{{ $namaInput }}" id="{{ $idInput }}" x-model="kataKunci"
                            autocomplete="off"
                            placeholder="{{ $placeholder }}"
-                           class="w-full border border-slate-300 rounded-lg pl-10 pr-10 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                           class="w-full rounded-lg border border-slate-300 py-2 pl-8 pr-8 text-xs focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500 sm:py-3 sm:pl-10 sm:pr-10 sm:text-sm"
                            role="combobox" aria-autocomplete="list" aria-controls="saran-{{ $idInput }}"
                            :aria-expanded="terbuka ? 'true' : 'false'"
                            @input.debounce.300ms="cari()"
@@ -94,12 +94,12 @@
                 </div>
 
                 <button type="submit"
-                        class="shrink-0 px-5 py-3 bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium rounded-lg transition-colors">
+                        class="shrink-0 whitespace-nowrap rounded-lg bg-blue-600 px-3 py-2 text-xs font-medium text-white transition-colors hover:bg-blue-700 sm:px-5 sm:py-3 sm:text-sm">
                     Cari
                 </button>
             </div>
 
-            <p class="text-xs text-slate-400 mt-2">
+            <p class="mt-1.5 text-[10px] leading-snug text-slate-400 sm:mt-2 sm:text-xs">
                 {{ $petunjuk }} Ketik minimal 2 huruf; gunakan panah atas/bawah lalu Enter untuk memilih.
             </p>
 

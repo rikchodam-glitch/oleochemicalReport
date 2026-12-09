@@ -39,7 +39,9 @@
     beberapa unit, serta detail lokasi dan ketersediaan. AI dipakai sebagai
     lapisan terakhir bila hasil lokal belum yakin.
 - **Mobile**: dashboard, Setting, Tools Box, Riwayat, dan keeper dibuat
-  responsif untuk smartphone.
+  responsif untuk smartphone. Navigasi 4 tab, tombol aksi utama, dan 5
+  indikator ringkasan dipadatkan agar muat satu baris; pencarian tetap
+  sebaris dengan tombol Cari.
 - **Checkout & UX**:
   - Tombol + di dashboard hanya menambah alat ke checkout dan menampilkan
     notifikasi; tidak langsung pindah halaman.
