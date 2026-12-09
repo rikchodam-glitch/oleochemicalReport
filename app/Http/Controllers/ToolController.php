@@ -111,7 +111,9 @@ class ToolController extends Controller
             'daftarKelompok' => ToolGroup::query()->with(['tools.rack.location'])->withCount('tools')->orderBy('name')->get(),
             'daftarLokasi'   => ToolLocation::query()
                 ->withCount('racks')
-                ->with(['racks' => fn ($query) => $query->withCount('tools')])
+                ->with(['racks' => fn ($query) => $query
+                    ->withCount('tools')
+                    ->with(['tools.group', 'tools.rack.location'])])
                 ->orderBy('name')
                 ->get(),
             'bolehTulis'     => (bool) auth()->user()?->bolehMenulisTools(),
