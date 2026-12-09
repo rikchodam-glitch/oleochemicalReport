@@ -545,7 +545,7 @@
     <div id="appMain" class="min-h-screen">
         <!-- Header -->
         <header class="border-b border-slate-200 bg-white px-4 py-3 sm:px-6 sm:py-4">
-            <div class="flex items-center justify-between gap-3">
+            <div class="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between sm:gap-3">
                 <div class="flex min-w-0 items-center">
                     <button type="button" id="sidebarToggle" class="sidebar-toggle-btn"
                             title="Buka menu" aria-label="Buka menu" aria-expanded="false" aria-controls="appSidebar">
@@ -561,9 +561,11 @@
                         <h1 class="truncate {{ $adaBreadcrumb ? 'mt-1' : '' }} text-lg font-semibold text-slate-900 sm:text-xl">@yield('title')</h1>
                     </div>
                 </div>
-                <div class="flex shrink-0 items-center gap-3">
-                    @yield('header-actions')
-                </div>
+                @hasSection('header-actions')
+                    <div class="flex w-full flex-wrap items-center gap-2 sm:w-auto sm:shrink-0 sm:justify-end sm:gap-3">
+                        @yield('header-actions')
+                    </div>
+                @endif
             </div>
         </header>
 

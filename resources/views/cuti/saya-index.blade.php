@@ -9,9 +9,9 @@
 
 @section('content')
     <div class="space-y-5">
-        <div class="flex flex-wrap items-start justify-between gap-3">
+        <div class="flex flex-wrap items-start justify-between gap-2">
             <div>
-                <h2 class="text-2xl font-bold text-slate-900">Cuti Saya</h2>
+                
                 <p class="text-sm text-slate-500 mt-1">
                     {{ $teknisi->name }} · NIK {{ $teknisi->nik ?? '-' }} ·
                     {{ \App\Models\Technician::GROUPS[$teknisi->group] ?? ($teknisi->group ?? '-') }}
@@ -29,7 +29,7 @@
 
         <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
             <div class="overflow-x-auto">
-                <table class="w-full text-sm">
+                <table class="w-full min-w-[720px] text-sm">
                     <thead class="bg-slate-50 text-[10px] uppercase tracking-wider text-slate-500">
                         <tr>
                             <th class="px-4 py-3 text-left font-semibold">Periode</th>
@@ -57,7 +57,7 @@
                     </tbody>
                 </table>
             </div>
-            <div class="px-4 py-3 border-t border-slate-200 flex flex-wrap items-center justify-between gap-2">
+            <div class="flex flex-wrap items-center justify-between gap-2 border-t border-slate-200 px-4 py-3">
                 <p class="text-xs text-slate-400">Total {{ number_format($daftar->total(), 0, ',', '.') }} cuti.</p>
                 {{ $daftar->links() }}
             </div>

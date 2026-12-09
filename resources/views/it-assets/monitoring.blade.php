@@ -14,7 +14,7 @@
         <form method="POST" action="{{ route('it-assets.notifications.read-all') }}">
             @csrf
             <button type="submit"
-                    class="inline-flex items-center gap-2 px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium rounded-lg transition-colors">
+                    class="inline-flex items-center justify-center gap-1.5 rounded-lg bg-blue-600 px-3 py-2 text-xs font-medium text-white transition-colors hover:bg-blue-700 sm:px-4 sm:text-sm">
                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
                 </svg>
@@ -26,7 +26,7 @@
 
 @section('content')
     <!-- Ringkasan Status -->
-    <div class="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-4 mb-6">
+    <div class="mb-5 grid grid-cols-3 gap-2 sm:gap-3 md:grid-cols-3 xl:grid-cols-6">
         <x-stat-card label="Total Perangkat" :value="$summary['total']" icon="box" />
         <x-stat-card label="Online" :value="$summary['online']" value-color="text-green-600" icon="users" />
         <x-stat-card label="Offline" :value="$summary['offline']" value-color="text-red-600" icon="alert" />
@@ -37,7 +37,7 @@
 
     <!-- Perlu Perhatian -->
     <div class="bg-white rounded-xl border border-slate-200 overflow-hidden">
-        <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between">
+        <div class="flex items-center justify-between border-b border-slate-100 px-4 py-3 sm:px-6 sm:py-4">
             <h3 class="text-sm font-semibold text-slate-900">Perlu Perhatian</h3>
             <span class="text-xs text-slate-400">{{ $issues->count() }} perangkat</span>
         </div>
@@ -48,7 +48,7 @@
             </div>
         @else
             <div class="overflow-x-auto">
-                <table class="w-full text-sm">
+                <table class="w-full min-w-[820px] text-sm">
                     <thead>
                         <tr class="bg-slate-50 border-b border-slate-100">
                             <th class="text-left text-xs font-medium text-slate-500 uppercase tracking-wide px-5 py-3">Perangkat</th>

@@ -10,7 +10,7 @@
 
 @section('header-actions')
     <button type="button" onclick="bukaExport('excel')" title="Export laporan dengan pengaturan rentang tanggal & jenis pekerjaan"
-            class="inline-flex items-center gap-2 px-4 py-2 bg-teal-600 hover:bg-teal-700 text-white text-sm font-medium rounded-lg transition-colors">
+            class="inline-flex items-center justify-center gap-1.5 rounded-lg bg-teal-600 px-3 py-2 text-xs font-medium text-white transition-colors hover:bg-teal-700 sm:gap-2 sm:px-4 sm:text-sm">
         <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                   d="M12 10v6m0 0l-3-3m3 3l3-3M4 6a2 2 0 012-2h6l2 2h4a2 2 0 012 2v10a2 2 0 01-2 2H6a2 2 0 01-2-2V6z"/>
@@ -19,7 +19,7 @@
     </button>
 
     <a href="{{ route('reports.export-csv', request()->query()) }}"
-       class="inline-flex items-center gap-2 px-4 py-2 border border-slate-300 hover:bg-slate-50 text-slate-700 text-sm font-medium rounded-lg transition-colors">
+       class="inline-flex items-center justify-center gap-1.5 rounded-lg border border-slate-300 px-3 py-2 text-xs font-medium text-slate-700 transition-colors hover:bg-slate-50 sm:gap-2 sm:px-4 sm:text-sm">
         <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                   d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/>
@@ -167,7 +167,7 @@
      Panel utama: pilih tampilan (Reguler / Shift), status, dan tanggal kerja
 ============================================================ --}}
 <div class="bg-white rounded-xl border border-slate-200 mb-5">
-    <div class="p-5 space-y-4">
+    <div class="space-y-3 p-4 sm:space-y-4 sm:p-5">
 
         {{-- Tab tampilan, pemilih grub, dan kartu status (Continue / Done) --}}
         <div class="flex flex-wrap items-center justify-between gap-3">
@@ -352,16 +352,16 @@
 </div>
 
 {{-- ── Kolom ringkasan jenis pekerjaan (klik = filter cepat) ─────────── --}}
-<div class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 gap-3 mb-4">
+<div class="mb-4 grid grid-cols-4 gap-1.5 sm:gap-3 lg:grid-cols-8">
     @foreach($kartuJenis as $kartu)
         <a href="{{ $tautanJenis($kartu['jenis']) }}"
            title="{{ $jenisAktif === $kartu['jenis'] ? 'Tampilkan semua jenis pekerjaan' : 'Tampilkan laporan ' . $kartu['jenis'] . ' saja' }}"
-           class="bg-white rounded-xl border-2 px-4 py-3 transition-colors
+           class="rounded-xl border-2 bg-white px-2 py-2 transition-colors sm:px-4 sm:py-3
                   {{ $jenisAktif === $kartu['jenis']
                         ? 'border-teal-400 ring-2 ring-teal-200 bg-teal-50'
                         : 'hover:border-teal-300' }}" style="{{ $jenisAktif === $kartu['jenis'] ? '' : \App\Support\WarnaJenisPekerjaan::gayaGaris($kartu['jenis']) }}">
-            <p class="text-xl font-bold" style="{{ \App\Support\WarnaJenisPekerjaan::gayaTeks($kartu['jenis']) }}" data-kartu="jenis-{{ $kartu['jenis'] }}">{{ number_format($kartu['nilai']) }}</p>
-            <p class="text-xs text-slate-500 mt-0.5">{{ $kartu['jenis'] }}</p>
+            <p class="text-base font-bold sm:text-xl" style="{{ \App\Support\WarnaJenisPekerjaan::gayaTeks($kartu['jenis']) }}" data-kartu="jenis-{{ $kartu['jenis'] }}">{{ number_format($kartu['nilai']) }}</p>
+            <p class="mt-0.5 truncate text-[10px] text-slate-500 sm:text-xs">{{ $kartu['jenis'] }}</p>
         </a>
     @endforeach
 </div>
@@ -519,7 +519,7 @@
 ============================================================ --}}
 <div class="bg-white rounded-xl border border-slate-200 overflow-hidden">
     <div class="overflow-x-auto">
-        <table class="w-full text-sm">
+        <table class="w-full min-w-[960px] text-sm">
             <thead>
                 <tr class="bg-slate-50 border-b border-slate-100">
                     <th class="text-left text-xs font-medium text-slate-500 uppercase tracking-wide px-5 py-3">Pekerjaan</th>

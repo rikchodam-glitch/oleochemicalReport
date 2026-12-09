@@ -11,9 +11,9 @@
 
 @section('content')
     <div class="space-y-5">
-        <div class="flex flex-wrap items-start justify-between gap-3">
+        <div class="flex flex-wrap items-start justify-between gap-2">
             <div>
-                <h2 class="text-2xl font-bold text-slate-900">Kelola Cuti Teknisi</h2>
+                
                 <p class="text-sm text-slate-500 mt-1">
                     Pilih teknisi pada form, lalu catat cutinya. Cuti langsung berlaku dan mengubah target man hour.
                 </p>
@@ -34,7 +34,7 @@
         @endif
 
         <form method="POST" action="{{ route('cuti.kelola.store') }}"
-              class="bg-white rounded-xl border border-slate-200 shadow-sm p-5 space-y-4">
+              class="space-y-3 rounded-xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
             @csrf
             <div class="flex items-center justify-between gap-2">
                 <h3 class="font-semibold text-slate-900">Catat cuti baru</h3>
@@ -57,7 +57,7 @@
                 </select>
             </div>
 
-            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+            <div class="grid grid-cols-2 gap-2 sm:gap-3 lg:grid-cols-4">
                 <div>
                     <label for="tanggal_mulai" class="block text-xs font-medium text-slate-600 mb-1">Tanggal mulai</label>
                     <input type="date" name="tanggal_mulai" id="tanggal_mulai" value="{{ old('tanggal_mulai', now()->toDateString()) }}" required
@@ -90,7 +90,7 @@
 
         <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
             <div class="overflow-x-auto">
-                <table class="w-full text-sm">
+                <table class="w-full min-w-[720px] text-sm">
                     <thead class="bg-slate-50 text-[10px] uppercase tracking-wider text-slate-500">
                         <tr>
                             <th class="px-4 py-3 text-left font-semibold">Teknisi</th>
@@ -137,7 +137,7 @@
                     </tbody>
                 </table>
             </div>
-            <div class="px-4 py-3 border-t border-slate-200 flex flex-wrap items-center justify-between gap-2">
+            <div class="flex flex-wrap items-center justify-between gap-2 border-t border-slate-200 px-4 py-3">
                 <p class="text-xs text-slate-400">Total {{ number_format($daftar->total(), 0, ',', '.') }} cuti.</p>
                 {{ $daftar->links() }}
             </div>

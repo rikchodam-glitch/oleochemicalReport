@@ -9,8 +9,8 @@
 
 @section('header-actions')
     <a href="{{ route('technicians.create') }}"
-       class="inline-flex items-center gap-2 px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium rounded-lg transition-colors">
-        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+       class="inline-flex items-center justify-center gap-1.5 rounded-lg bg-blue-600 px-3 py-2 text-xs font-medium text-white transition-colors hover:bg-blue-700 sm:gap-2 sm:px-4 sm:text-sm">
+        <svg class="h-4 w-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/>
         </svg>
         Tambah Teknisi
@@ -19,11 +19,11 @@
 
 @section('content')
     <!-- Filters -->
-    <div class="bg-white rounded-xl border border-slate-200 p-4 mb-6">
-        <form method="GET" action="{{ route('technicians.index') }}" class="grid grid-cols-1 md:grid-cols-6 gap-4">
-            <div>
+    <div class="mb-6 rounded-xl border border-slate-200 bg-white p-3 sm:p-4">
+        <form method="GET" action="{{ route('technicians.index') }}" class="grid grid-cols-2 gap-2 md:grid-cols-6 md:gap-4">
+            <div class="col-span-2 md:col-span-1">
                 <input type="text" name="search" value="{{ request('search') }}"
-                       class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+                       class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
                        placeholder="Cari nama, NIK, atau username...">
             </div>
             <div>
@@ -58,15 +58,15 @@
                     @endforeach
                 </select>
             </div>
-            <div class="flex gap-2">
-                <button type="submit" class="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium rounded-lg transition-colors">Filter</button>
-                <a href="{{ route('technicians.index') }}" class="px-4 py-2 border border-slate-300 hover:bg-slate-50 text-slate-700 text-sm font-medium rounded-lg transition-colors">Reset</a>
+            <div class="col-span-2 flex gap-2 md:col-span-1">
+                <button type="submit" class="flex-1 rounded-lg bg-blue-600 px-3 py-2 text-xs font-medium text-white transition-colors hover:bg-blue-700 sm:text-sm">Filter</button>
+                <a href="{{ route('technicians.index') }}" class="flex-1 rounded-lg border border-slate-300 px-3 py-2 text-center text-xs font-medium text-slate-700 transition-colors hover:bg-slate-50 sm:text-sm">Reset</a>
             </div>
         </form>
     </div>
 
     <!-- Jadwal Shift (otomatis dari pola rotasi) -->
-    <div class="bg-white rounded-xl border border-slate-200 p-5 mb-6">
+    <div class="mb-6 rounded-xl border border-slate-200 bg-white p-4 sm:p-5">
             <h3 class="text-sm font-semibold text-slate-900">Jadwal Shift</h3>
             <p class="text-xs text-slate-400 mt-1 leading-snug">
                 Pola rotasi 20 hari (5 hari Shift 1, 2 OFF, 5 hari Shift 3, 2 OFF, 5 hari Shift 2, 1 OFF)
@@ -108,7 +108,7 @@
     <!-- Table -->
     <div class="bg-white rounded-xl border border-slate-200 overflow-hidden">
         <div class="overflow-x-auto">
-            <table class="w-full text-sm">
+            <table class="w-full min-w-[860px] text-sm">
                 <thead>
                     <tr class="bg-slate-50 border-b border-slate-100">
                         <th class="text-left text-xs font-medium text-slate-500 uppercase tracking-wide px-5 py-3">Nama</th>

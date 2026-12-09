@@ -46,6 +46,11 @@
   di smartphone menu dibuka sebagai drawer penuh layar. Tombol tiga garis
   diganti ikon aplikasi OM; pada halaman dashboard judul langsung
   "Management Tools" tanpa breadcrumb ganda.
+- **Mobile modul lain**: header aksi Teknisi, Laporan, dan IT Assets dibuat
+  membungkus rapi; filter/ringkasan dipadatkan; tabel lebar memakai scroll
+  horizontal. Halaman CM dan Reliability Dashboard memakai spacing penuh layar
+  yang benar, statistik 2 kolom, serta kontrol filter dua kolom. Halaman Cuti
+  tidak lagi menampilkan judul ganda dan tabel/filter dibuat lebih ringkas.
 - **Checkout & UX**:
   - Tombol + di dashboard hanya menambah alat ke checkout dan menampilkan
     notifikasi; tidak langsung pindah halaman.

@@ -16,17 +16,17 @@
     $iconHtml = $icons[$icon] ?? null;
 @endphp
 
-<div class="bg-white rounded-xl border border-slate-200 p-5">
-    <div class="flex items-start justify-between">
-        <div>
-            <p class="text-xs font-medium text-slate-500 uppercase tracking-wide">{{ $label }}</p>
-            <p class="text-2xl font-bold mt-1 {{ $valueColor }}">{{ $value }}</p>
+<div class="rounded-xl border border-slate-200 bg-white p-3 sm:p-5">
+    <div class="flex items-start justify-between gap-2">
+        <div class="min-w-0">
+            <p class="truncate text-[10px] font-medium uppercase tracking-wide text-slate-500 sm:text-xs">{{ $label }}</p>
+            <p class="mt-0.5 text-lg font-bold sm:mt-1 sm:text-2xl {{ $valueColor }}">{{ $value }}</p>
             @if($subtext)
-                <p class="text-xs text-slate-500 mt-1">{{ $subtext }}</p>
+                <p class="mt-0.5 truncate text-[11px] text-slate-500 sm:mt-1 sm:text-xs">{{ $subtext }}</p>
             @endif
         </div>
         @if($iconHtml)
-            <div class="w-10 h-10 rounded-lg bg-slate-50 flex items-center justify-center text-slate-400 shrink-0">
+            <div class="hidden h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-slate-50 text-slate-400 sm:flex">
                 {!! $iconHtml !!}
             </div>
         @endif

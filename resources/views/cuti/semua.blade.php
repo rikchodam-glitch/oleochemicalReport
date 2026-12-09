@@ -9,9 +9,9 @@
 
 @section('content')
     <div class="space-y-5">
-        <div class="flex flex-wrap items-start justify-between gap-3">
+        <div class="flex flex-wrap items-start justify-between gap-2">
             <div>
-                <h2 class="text-2xl font-bold text-slate-900">Semua Cuti Karyawan</h2>
+                
                 <p class="text-sm text-slate-500 mt-1">
                     Daftar cuti seluruh teknisi. Halaman ini hanya untuk melihat; pencatatan dilakukan Admin Reguler.
                 </p>
@@ -19,20 +19,20 @@
             <a href="{{ route('dashboard') }}" class="text-xs font-semibold text-teal-700 hover:text-teal-800">Kembali ke dashboard</a>
         </div>
 
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <div class="bg-white rounded-xl border border-slate-200 p-4">
+        <div class="grid grid-cols-2 gap-2 sm:gap-3">
+            <div class="rounded-xl border border-slate-200 bg-white p-3 sm:p-4">
                 <p class="text-xs text-slate-500">Total catatan cuti</p>
-                <p class="text-2xl font-bold text-slate-900 mt-1">{{ number_format($total, 0, ',', '.') }}</p>
+                <p class="mt-1 text-xl font-bold text-slate-900 sm:text-2xl">{{ number_format($total, 0, ',', '.') }}</p>
             </div>
-            <div class="bg-white rounded-xl border border-slate-200 p-4">
+            <div class="rounded-xl border border-slate-200 bg-white p-3 sm:p-4">
                 <p class="text-xs text-slate-500">Teknisi dengan cuti</p>
-                <p class="text-2xl font-bold text-slate-900 mt-1">{{ number_format($teknisiUnik, 0, ',', '.') }}</p>
+                <p class="mt-1 text-xl font-bold text-slate-900 sm:text-2xl">{{ number_format($teknisiUnik, 0, ',', '.') }}</p>
             </div>
         </div>
 
         <form method="GET" action="{{ route('cuti.semua') }}"
-              class="bg-white rounded-xl border border-slate-200 p-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3 items-end">
-            <div class="lg:col-span-2">
+              class="grid grid-cols-2 items-end gap-2 rounded-xl border border-slate-200 bg-white p-3 sm:gap-3 sm:p-4 lg:grid-cols-6">
+            <div class="col-span-2 lg:col-span-2">
                 <label for="q" class="block text-xs font-medium text-slate-600 mb-1">Cari teknisi / NIK</label>
                 <input type="text" name="q" id="q" value="{{ $cari }}"
                        class="w-full rounded-lg border-slate-200 text-sm focus:border-teal-500 focus:ring-teal-500">
@@ -65,16 +65,16 @@
                 <input type="date" name="sampai" id="sampai" value="{{ $sampai }}"
                        class="w-full rounded-lg border-slate-200 text-sm focus:border-teal-500 focus:ring-teal-500">
             </div>
-            <div class="lg:col-span-6 flex items-center gap-3">
+            <div class="col-span-2 flex flex-wrap items-center gap-2 lg:col-span-6 sm:gap-3">
                 <button type="submit" class="px-4 py-2 rounded-lg text-sm font-semibold text-white" style="background-color:#0E9E8E;">Terapkan</button>
                 <a href="{{ route('cuti.semua') }}" class="text-sm text-slate-500 hover:text-slate-700">Bersihkan</a>
-                <span class="ml-auto text-xs text-slate-400">Menampilkan {{ number_format($daftar->count(), 0, ',', '.') }} dari {{ number_format($daftar->total(), 0, ',', '.') }} catatan</span>
+                <span class="text-[11px] text-slate-400 sm:ml-auto sm:text-xs">Menampilkan {{ number_format($daftar->count(), 0, ',', '.') }} dari {{ number_format($daftar->total(), 0, ',', '.') }} catatan</span>
             </div>
         </form>
 
         <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
             <div class="overflow-x-auto">
-                <table class="w-full text-sm">
+                <table class="w-full min-w-[720px] text-sm">
                     <thead class="bg-slate-50 text-[10px] uppercase tracking-wider text-slate-500">
                         <tr>
                             <th class="px-4 py-3 text-left font-semibold">Teknisi</th>
@@ -114,7 +114,7 @@
                     </tbody>
                 </table>
             </div>
-            <div class="px-4 py-3 border-t border-slate-200 flex flex-wrap items-center justify-between gap-2">
+            <div class="flex flex-wrap items-center justify-between gap-2 border-t border-slate-200 px-4 py-3">
                 <p class="text-xs text-slate-400">Total {{ number_format($daftar->total(), 0, ',', '.') }} catatan cuti.</p>
                 {{ $daftar->links() }}
             </div>
