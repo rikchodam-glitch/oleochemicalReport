@@ -1,11 +1,6 @@
 @extends('layouts.app')
 
 @section('title', 'Management Tools')
-@section('breadcrumb')
-    <a href="{{ route('dashboard') }}" class="hover:text-slate-700">Dashboard</a>
-    <span class="text-slate-300">/</span>
-    <span class="text-slate-900 font-medium">Management Tools</span>
-@endsection
 
 @section('content')
 <div class="space-y-4">
