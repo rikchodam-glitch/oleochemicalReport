@@ -16,8 +16,7 @@
 @section('content')
     <div class="max-w-2xl space-y-4">
         <div>
-            <h2 class="text-2xl font-bold text-slate-900">Edit Cuti — {{ $cuti->technician?->name ?? 'Teknisi' }}</h2>
-            <p class="text-sm text-slate-500 mt-1">Perubahan langsung berlaku dan mengubah target man hour.</p>
+            <p class="text-sm text-slate-500">Perubahan cuti {{ $cuti->technician?->name ?? 'Teknisi' }} langsung berlaku dan mengubah target man hour.</p>
         </div>
 
         @if($errors->any())
@@ -25,7 +24,7 @@
         @endif
 
         <form method="POST" action="{{ route('cuti.kelola.update', $cuti) }}"
-              class="bg-white rounded-xl border border-slate-200 shadow-sm p-5 space-y-4">
+              class="space-y-3 rounded-xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
             @csrf
             @method('PUT')
 
@@ -57,8 +56,8 @@
                           class="w-full rounded-lg border-slate-300 text-sm focus:border-teal-500 focus:ring-teal-500">{{ old('alasan', $cuti->alasan) }}</textarea>
             </div>
 
-            <div class="flex items-center gap-3">
-                <button type="submit" class="px-4 py-2 rounded-lg text-sm font-semibold text-white" style="background-color:#0E9E8E;">Simpan perubahan</button>
+            <div class="flex flex-wrap items-center gap-2 sm:gap-3">
+                <button type="submit" class="rounded-lg px-4 py-2 text-sm font-semibold text-white" style="background-color:#0E9E8E;">Simpan perubahan</button>
                 <a href="{{ route('cuti.kelola.index', $cuti->technician_id) }}" class="text-sm text-slate-500 hover:text-slate-700">Batal</a>
             </div>
         </form>

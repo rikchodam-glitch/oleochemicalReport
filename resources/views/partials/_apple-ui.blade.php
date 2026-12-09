@@ -449,17 +449,43 @@
     }
     @media (max-width: 820px) {
         .ap { margin: -24px; padding: 20px 16px 48px; }
+        .ap-hero { border-radius: 14px; }
+        .ap-card { padding: 18px; }
+        .ap-tile { padding: 16px; }
+        .ap-h3 { font-size: 18px; }
+        .ap-chart { height: 240px; }
         .ap-stats { grid-template-columns: 1fr; }
-        .ap-stat { padding: 18px 0; }
+        .ap-stat { padding: 16px 0; }
         .ap-stat + .ap-stat {
             border-left: 0; border-top: 1px solid var(--ap-line);
             padding-left: 0;
         }
+        .ap-stats--4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        .ap-stats--4 .ap-stat { padding: 14px 12px; }
+        .ap-stats--4 .ap-stat + .ap-stat { border-top: 0; border-left: 1px solid var(--ap-line); }
+        .ap-stats--4 .ap-stat:nth-child(3) { border-left: 0; border-top: 1px solid var(--ap-line); }
+        .ap-stats--4 .ap-stat:nth-child(4) { border-top: 1px solid var(--ap-line); }
         .ap-grid-2, .ap-grid-3 { grid-template-columns: 1fr; }
         .ap-grid-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
         .ap-grid-5 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-        .ap-hero-tools { width: 100%; }
+        .ap-hero-tools {
+            display: grid; grid-template-columns: repeat(2, minmax(0, 1fr));
+            width: 100%; gap: 8px;
+        }
+        .ap-hero-tools .ap-field,
+        .ap-hero-tools form,
+        .ap-hero-tools .ap-select,
+        .ap-hero-tools .ap-btn { width: 100%; min-width: 0; }
+        .ap-toolbar .ap-field { flex: 1 1 calc(50% - 6px); min-width: 0; }
+        .ap-toolbar .ap-field .ap-select,
+        .ap-toolbar .ap-field .ap-input { width: 100%; }
+        .ap-toolbar .ap-field--grow { flex-basis: 100%; }
+        .ap-toolbar .ap-btn { flex: 1 1 auto; justify-content: center; }
+        .ap-tab { padding: 7px 12px; font-size: 13px; }
         .ap-search input { width: 100%; }
         .ap-field--grow { flex-basis: 100%; }
+    }
+    @media (max-width: 639.98px) {
+        .ap { margin: -16px; }
     }
 </style>
