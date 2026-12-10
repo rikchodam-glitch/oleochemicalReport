@@ -1,6 +1,7 @@
 @extends('layouts.app')
 
 @section('title', 'Management Tools')
+@section('title-url', route('dashboard'))
 
 @section('content')
 <div class="space-y-4">

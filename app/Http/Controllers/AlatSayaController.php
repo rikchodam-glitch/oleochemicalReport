@@ -108,7 +108,16 @@ class AlatSayaController extends Controller
         $sampai = $filter['sampai'] ?? null;
 
         $log = ToolLoan::query()
-            ->with(['technician', 'borrowerDepartment', 'handlerTechnician', 'handlerUser', 'returnerTechnician', 'returnerUser'])
+            ->with([
+                'technician',
+                'borrowerDepartment',
+                'handlerTechnician',
+                'handlerUser',
+                'returnRequesterTechnician',
+                'returnRequesterUser',
+                'returnerTechnician',
+                'returnerUser',
+            ])
             ->where('tool_id', $tool->id)
             ->when($dari !== null, fn ($query) => $query->whereDate('borrowed_at', '>=', $dari))
             ->when($sampai !== null, fn ($query) => $query->whereDate('borrowed_at', '<=', $sampai))

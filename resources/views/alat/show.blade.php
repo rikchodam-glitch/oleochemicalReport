@@ -2,11 +2,9 @@
 
 @section('title', 'Detail Alat - ' . $alat->name)
 @section('breadcrumb')
-    <a href="{{ route('dashboard') }}" class="hover:text-slate-700">Dashboard</a>
+    <a href="{{ route('tools.index') }}" class="hover:text-slate-700">Management</a>
     <span class="text-slate-300">/</span>
-    <a href="{{ route('alat.index') }}" class="hover:text-slate-700">Peminjaman Alat</a>
-    <span class="text-slate-300">/</span>
-    <span class="text-slate-900 font-medium">{{ $alat->name }}</span>
+    <span class="text-slate-900 font-medium">Detail</span>
 @endsection
 
 @section('content')
@@ -16,6 +14,9 @@
         'dipakai'  => 'bg-amber-100 text-amber-700',
         'rusak'    => 'bg-red-100 text-red-700',
     ][$alat->status] ?? 'bg-slate-100 text-slate-600';
+
+    $statusTeks  = $menungguKembali ? 'Menunggu diterima' : $alat->statusLabel();
+    $statusWarna = $menungguKembali ? 'bg-amber-100 text-amber-700' : $warna;
 @endphp
 
 <div class="space-y-4">
@@ -33,45 +34,42 @@
         </x-alert>
     @endif
 
-    <div class="flex flex-wrap items-center justify-between gap-3">
-        <div>
-            <h2 class="text-lg font-semibold text-slate-900">{{ $alat->name }} ({{ $alat->code }})</h2>
-            <p class="text-xs text-slate-500">
-                {{ $alat->rack?->location?->name ?? '-' }} / Rak {{ $alat->rack?->name ?? '-' }}
-                @if($alat->group?->name) &middot; {{ $alat->group->name }} @endif
-            </p>
-        </div>
-        <div class="flex items-center gap-3">
-            @if($bolehMeminjamkan)
-                <a href="{{ route('alat.returns.index') }}" class="text-sm font-semibold text-amber-700 hover:text-amber-800">
-                    Barang Kembali
-                </a>
-            @endif
-            <a href="{{ route('alat.index') }}" class="text-sm font-semibold text-teal-700 hover:text-teal-800">
-                Kembali
-            </a>
-        </div>
-    </div>
-
-    <div class="bg-white rounded-xl border border-slate-200 p-4">
-        <div class="flex flex-col sm:flex-row gap-4">
-            <div class="w-full sm:w-48 aspect-square rounded-xl bg-slate-100 overflow-hidden shrink-0">
+    <div class="rounded-xl border border-slate-200 bg-white p-4 sm:p-5">
+        <div class="flex flex-col gap-4 sm:flex-row sm:items-start">
+            {{-- Foto di atas pada mode HP; status menimpa pojok kiri atas foto. --}}
+            <div class="relative mx-auto aspect-square w-full max-w-[15rem] shrink-0 overflow-hidden rounded-xl bg-slate-100 sm:mx-0 sm:w-48">
                 @include('tools.partials._foto-alat', [
                     'fotoUrl' => $alat->foto_url,
                     'alt'     => $alat->name,
                 ])
+
+                <span class="absolute left-2 top-2 inline-flex rounded-full px-2.5 py-1 text-[11px] font-semibold shadow-sm {{ $statusWarna }}">
+                    {{ $statusTeks }}
+                </span>
             </div>
 
-            <div class="flex-1 space-y-3">
-                <div class="flex flex-wrap items-center gap-2">
-                    <span class="inline-flex px-2.5 py-0.5 rounded-full text-xs font-semibold {{ $menungguKembali ? 'bg-amber-100 text-amber-700' : $warna }}">
-                        {{ $menungguKembali ? 'Menunggu diterima' : $alat->statusLabel() }}
-                    </span>
-                    <span class="text-xs text-slate-500">Kode: {{ $alat->code }}</span>
-                    @if($alat->group?->name)
-                        <span class="px-2 py-0.5 rounded bg-slate-100 text-[11px] font-medium text-slate-600">{{ $alat->group->name }}</span>
-                    @endif
+            <div class="min-w-0 flex-1 space-y-3">
+                <div>
+                    <h2 class="text-lg font-semibold text-slate-900 sm:text-xl">{{ $alat->name }}</h2>
+                    <p class="text-xs text-slate-500">
+                        Kode: <span class="font-mono text-slate-700">{{ $alat->code }}</span>
+                    </p>
                 </div>
+
+                <dl class="grid grid-cols-1 gap-2 text-sm sm:grid-cols-3">
+                    <div class="rounded-lg bg-slate-50 px-3 py-2">
+                        <dt class="text-[10px] font-semibold uppercase tracking-wide text-slate-400">Lemari</dt>
+                        <dd class="mt-0.5 text-slate-800">{{ $alat->rack?->location?->name ?? '-' }}</dd>
+                    </div>
+                    <div class="rounded-lg bg-slate-50 px-3 py-2">
+                        <dt class="text-[10px] font-semibold uppercase tracking-wide text-slate-400">Nomor Rak</dt>
+                        <dd class="mt-0.5 text-slate-800">{{ $alat->rack?->name ?? '-' }}</dd>
+                    </div>
+                    <div class="rounded-lg bg-slate-50 px-3 py-2">
+                        <dt class="text-[10px] font-semibold uppercase tracking-wide text-slate-400">Kelompok</dt>
+                        <dd class="mt-0.5 text-slate-800">{{ $alat->group?->name ?? '-' }}</dd>
+                    </div>
+                </dl>
 
                 @if($alat->note)
                     <p class="text-sm text-slate-600">{{ $alat->note }}</p>
@@ -168,7 +166,7 @@
         <div class="px-4 py-3 border-b border-slate-200 flex flex-wrap items-center justify-between gap-3">
             <div>
                 <h3 class="text-sm font-semibold text-slate-900">Log Peminjaman</h3>
-                <p class="text-xs text-slate-500">Riwayat lengkap alat ini beserta lama peminjaman.</p>
+                <p class="text-xs text-slate-500">Klik baris untuk melihat detail lengkap pinjaman.</p>
             </div>
             <span class="text-xs text-slate-500">{{ $log->total() }} transaksi</span>
         </div>
@@ -197,34 +195,25 @@
             <table class="min-w-full text-sm">
                 <thead class="bg-slate-50 text-slate-600">
                     <tr>
-                        <th class="text-left px-4 py-2 font-medium">Kode</th>
-                        <th class="text-left px-4 py-2 font-medium">Peminjam</th>
-                        <th class="text-left px-4 py-2 font-medium">Penanganan</th>
-                        <th class="text-left px-4 py-2 font-medium">Dipinjam</th>
-                        <th class="text-left px-4 py-2 font-medium">Dikembalikan</th>
-                        <th class="text-left px-4 py-2 font-medium">Durasi</th>
+                        <th class="text-left px-4 py-2 font-medium">Nama Peminjam</th>
                         <th class="text-left px-4 py-2 font-medium">Status</th>
-                        <th class="text-left px-4 py-2 font-medium">Petugas</th>
+                        <th class="text-left px-4 py-2 font-medium">Dipinjam / Dikembalikan</th>
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-slate-100">
                     @forelse($log as $pinjaman)
-                        <tr class="hover:bg-slate-50">
-                            <td class="px-4 py-2.5 font-mono text-xs text-slate-600">{{ $pinjaman->kode }}</td>
+                        <tr class="cursor-pointer hover:bg-slate-50 focus:outline-none focus-visible:bg-teal-50"
+                            tabindex="0"
+                            role="button"
+                            title="Klik untuk melihat detail pinjaman"
+                            onclick="bukaDetailPinjaman({{ $pinjaman->id }})"
+                            onkeydown="if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); bukaDetailPinjaman({{ $pinjaman->id }}); }">
                             <td class="px-4 py-2.5">
                                 <p class="text-slate-800">{{ $pinjaman->peminjamLabel() }}</p>
                                 <p class="text-[11px] text-slate-400">
                                     {{ \App\Models\ToolLoan::BORROWER[$pinjaman->borrower_type] ?? $pinjaman->borrower_type }}
                                 </p>
                             </td>
-                            <td class="px-4 py-2.5 text-xs text-slate-600">
-                                {{ \App\Models\ToolLoan::HANDLED[$pinjaman->handled_by_type] ?? $pinjaman->handled_by_type }}
-                            </td>
-                            <td class="px-4 py-2.5 text-xs text-slate-600">{{ $pinjaman->borrowed_at?->format('d/m/Y H:i') }}</td>
-                            <td class="px-4 py-2.5 text-xs text-slate-600">
-                                {{ $pinjaman->returned_at?->format('d/m/Y H:i') ?? '-' }}
-                            </td>
-                            <td class="px-4 py-2.5 text-xs text-slate-600">{{ $pinjaman->durasiTeks() }}</td>
                             <td class="px-4 py-2.5">
                                 <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold
                                     {{ $pinjaman->returned_at !== null ? 'bg-green-100 text-green-700' : ($pinjaman->menungguPenerimaan() ? 'bg-amber-100 text-amber-700' : 'bg-blue-100 text-blue-700') }}">
@@ -232,12 +221,13 @@
                                 </span>
                             </td>
                             <td class="px-4 py-2.5 text-xs text-slate-600">
-                                {{ $pinjaman->handlerTechnician?->name ?? $pinjaman->handlerUser?->name ?? '-' }}
+                                <p>Dipinjam: {{ $pinjaman->borrowed_at?->format('d/m/Y H:i') ?? '-' }}</p>
+                                <p>Dikembalikan: {{ $pinjaman->returned_at?->format('d/m/Y H:i') ?? '-' }}</p>
                             </td>
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="8" class="px-4 py-8 text-center text-sm text-slate-500">
+                            <td colspan="3" class="px-4 py-8 text-center text-sm text-slate-500">
                                 Belum ada log peminjaman pada filter ini.
                             </td>
                         </tr>
@@ -245,6 +235,10 @@
                 </tbody>
             </table>
         </div>
+
+        @foreach($log as $pinjaman)
+            @include('alat.partials._modal-pinjaman', ['pinjaman' => $pinjaman])
+        @endforeach
 
         @if($log->hasPages())
             <div class="px-4 py-3 border-t border-slate-200">
@@ -266,3 +260,33 @@
     @include('tools.partials._modal-alat', ['daftarRak' => $daftarRak, 'daftarKelompok' => $daftarKelompok])
 @endif
 @endsection
+
+@push('scripts')
+<script>
+function bukaDetailPinjaman(id) {
+    var modal = document.getElementById('detail-pinjaman-' + id);
+
+    if (modal) {
+        modal.style.display = 'flex';
+    }
+}
+
+function tutupDetailPinjaman(id) {
+    var modal = document.getElementById('detail-pinjaman-' + id);
+
+    if (modal) {
+        modal.style.display = 'none';
+    }
+}
+
+document.addEventListener('keydown', function (event) {
+    if (event.key !== 'Escape') {
+        return;
+    }
+
+    document.querySelectorAll('[data-modal-pinjaman]').forEach(function (modal) {
+        modal.style.display = 'none';
+    });
+});
+</script>
+@endpush
