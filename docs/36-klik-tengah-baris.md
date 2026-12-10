@@ -27,6 +27,11 @@
   memiliki `data-buka-tab` ke `reports.show`.
 - **Assets Management** (`resources/views/assets/index.blade.php`): setiap baris
   aset memiliki `data-buka-tab` ke `assets.show`.
+- **Dashboard Tools** (`resources/views/tools/index.blade.php`) dan
+  **Peminjaman Alat** (`resources/views/alat/index.blade.php`): setiap card alat
+  memiliki `data-buka-tab` ke `alat.show`. Klik tengah pada card membuka detail
+  di tab baru; klik tengah pada tombol Pinjamkan dan tombol + tetap tidak
+  mengalihkan halaman.
 
 Halaman lain dapat memakai partial yang sama dengan menambahkan atribut
 `data-buka-tab` pada barisnya dan meng-include
@@ -37,7 +42,12 @@ Halaman lain dapat memakai partial yang sama dengan menambahkan atribut
 - `resources/views/partials/_buka-tab-tengah.blade.php` (baru)
 - `resources/views/reports/index.blade.php`
 - `resources/views/assets/index.blade.php`
+- `resources/views/tools/index.blade.php`
+- `resources/views/alat/index.blade.php`
+- `resources/views/tools/partials/_kartu-ringkas.blade.php`
 - `tests/Feature/BukaTabTengahTest.php` (baru)
+- `tests/Feature/AlatSayaTest.php`
+- `tests/Feature/ManagementToolsTest.php`
 
 ## Uji
 

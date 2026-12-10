@@ -253,6 +253,7 @@
 @push('scripts')
 @include('tools.partials._collapse-script')
 @include('tools.partials._card-klik-script')
+@include('partials._buka-tab-tengah')
 <script>
 (function () {
     const filterLokasi = document.getElementById('filter-lokasi');
