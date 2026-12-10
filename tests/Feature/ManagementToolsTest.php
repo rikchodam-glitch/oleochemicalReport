@@ -144,6 +144,8 @@ test('dashboard admin menandai card dapat diklik dan rak dapat di-collapse', fun
         ->assertOk()
         ->assertSee('Bor Unit Klik')
         ->assertSee('data-href-card="' . route('alat.show', $alat->id) . '"', false)
+        ->assertSee('data-buka-tab="' . route('alat.show', $alat->id) . '"', false)
+        ->assertSee('window.__bukaTabTengahTerpasang', false)
         ->assertSee('aria-controls="rak-' . $rak->id . '"', false)
         ->assertDontSee('aria-controls="kelompok-', false)
         ->assertSee('data-collapse-all="tutup"', false);

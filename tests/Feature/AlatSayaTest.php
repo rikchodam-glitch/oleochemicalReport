@@ -230,6 +230,8 @@ test('card alat dapat diklik dan rak dapat di-collapse', function () {
         ->get(route('alat.index'))
         ->assertOk()
         ->assertSee('data-href-card="' . route('alat.show', $this->alat->id) . '"', false)
+        ->assertSee('data-buka-tab="' . route('alat.show', $this->alat->id) . '"', false)
+        ->assertSee('window.__bukaTabTengahTerpasang', false)
         ->assertSee('aria-controls="akun-rak-' . $this->rak->id . '"', false)
         ->assertSee('data-collapse-toggle', false)
         ->assertSee('Tutup semua');

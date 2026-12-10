@@ -13,6 +13,7 @@
 <div class="group flex h-full cursor-pointer flex-col overflow-hidden rounded-xl border border-slate-200 bg-white transition-colors hover:border-teal-300 hover:shadow-sm"
      data-kartu-tool
      data-href-card="{{ route('alat.show', $alat['id']) }}"
+     data-buka-tab="{{ route('alat.show', $alat['id']) }}"
      tabindex="0"
      role="link"
      aria-label="Buka detail {{ $alat['name'] }} ({{ $alat['code'] }})"
