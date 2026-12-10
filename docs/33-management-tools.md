@@ -386,3 +386,18 @@ penyerahan dan penerimaan, serta catatan.
 - Tambah/ubah/hapus Lemari dan Rak tetap tersedia di dalam panel masing-masing.
 - Pencarian Lemari mencakup nama lemari, rak, kelompok, nama alat, dan kode
   alat; hasil yang cocok otomatis membuka lemari terkait.
+## PENYEMPURNAAN HALAMAN DETAIL ALAT - 10/12/2026
+
+- Judul halaman **Management Tools** dapat diklik untuk kembali ke dashboard
+  utama.
+- Breadcrumb halaman detail alat diubah menjadi **Management / Detail**; tautan
+  Management menuju halaman Management Tools.
+- Mode HP: foto tampil lebih dulu dan badge status menimpa pojok kiri atas foto.
+  Nama, kode, lemari, nomor rak, kelompok, catatan, serta peminjam aktif/terakhir
+  tampil setelah foto agar mudah dibaca.
+- Log Peminjaman diringkas menjadi tiga kolom: **Nama Peminjam**, **Status**, dan
+  **Dipinjam / Dikembalikan**. Klik baris membuka popup detail lengkap berisi
+  kode, penanganan, petugas, pengajuan/penerimaan kembali, durasi, dan catatan.
+- Tombol **Barang Kembali** dan **Kembali** di bagian atas halaman detail
+  dihapus; aksi alat (Pinjam/Pinjamkan/Kembalikan/Edit/Hapus) tetap tersedia
+  sesuai hak akun.

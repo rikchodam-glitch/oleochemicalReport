@@ -558,7 +558,13 @@
                                 @yield('breadcrumb')
                             </nav>
                         @endif
-                        <h1 class="truncate {{ $adaBreadcrumb ? 'mt-1' : '' }} text-lg font-semibold text-slate-900 sm:text-xl">@yield('title')</h1>
+                        <h1 class="truncate {{ $adaBreadcrumb ? 'mt-1' : '' }} text-lg font-semibold text-slate-900 sm:text-xl">
+                            @hasSection('title-url')
+                                <a href="@yield('title-url')" class="transition-colors hover:text-blue-700 hover:underline" title="Kembali ke dashboard">@yield('title')</a>
+                            @else
+                                @yield('title')
+                            @endif
+                        </h1>
                     </div>
                 </div>
                 @hasSection('header-actions')

@@ -1,20 +1,20 @@
 # Papan Klaim: erik
 
-Diperbarui: 2026-12-07 14:40 WIB
+Diperbarui: 2026-12-10 09:43 WIB
 
-- Cabang aktif: `tugas/erik/perbaiki-kategori-analisis-report-cm`
-- Mulai: 2026-12-07 11:10
+- Cabang aktif: `tugas/erik/rapikan-detail-tools`
+- Mulai: 2026-12-10 09:43
 - Status: SEDANG DIKERJAKAN (menunggu PR)
 - Modul/berkas yang disentuh:
-  - `app/Http/Controllers/CmController.php` — report hanya dari Status CM (`status_cm`), reading non-Stop terakhir, normalisasi kategori, badge
-  - `app/Jobs/ProcessCmExcelImport.php` — tandai ulang `status_cm` dari sheet Status CM
-  - `app/Models/CmReading.php` — field/cast `status_cm`
-  - `database/migrations/2026_12_07_000002_add_status_cm_to_cm_readings_table.php`
-  - `resources/views/cm/report-analysis.blade.php`
-  - `tests/Feature/CmReportAnalysisCategoryTest.php`
-  - `docs/32-tampilan-riwayat-pembacaan-dan-temuan.md`
-- Catatan: `php artisan test` 915 passed (4764 assertions). Report & Analysis khusus memakai Status CM; Data AppSheet-only tidak dipakai. Hasil DEV: CES 20, EPE 20, NPA 9 equipment dianalisa (NPA 23 alarm/danger, 14 tanpa analisa di-skip). Perbedaan `.test` vs PROD karena PR #107 belum di-deploy; setelah deploy PROD harus klik Sync agar `status_cm` terisi. PR #92 (hapus reading stale) masih terbuka.
+  - `resources/views/alat/show.blade.php` — foto + badge status, info setelah foto, log 3 kolom
+  - `resources/views/alat/partials/_modal-pinjaman.blade.php` — popup detail pinjaman
+  - `resources/views/layouts/app.blade.php` — dukungan judul halaman bertaut
+  - `resources/views/tools/index.blade.php` — judul Management Tools menuju dashboard
+  - `app/Http/Controllers/AlatSayaController.php` — eager load pengaju/penerima kembali
+  - `docs/33-management-tools.md` — catatan penyempurnaan halaman detail alat
+- Catatan: `php artisan test` 924 passed (4.816 assertions). `php artisan view:cache` dan `npm run build` sukses. Berkas kotor sesi lain tidak ikut di-commit.
 
 ## Riwayat
 - tugas/erik/selaraskan-data-cm-dengan-spreadsheet (mulai 2026-12-01 16:41) -> PR #92 masih terbuka
-- tugas/erik/perbaiki-kategori-analisis-report-cm (mulai 2026-12-07 11:10)
+- tugas/erik/perbaiki-kategori-analisis-report-cm (mulai 2026-12-07 11:10) -> PR #107 sudah di-merge
+- tugas/erik/rapikan-detail-tools (mulai 2026-12-10 09:43)
