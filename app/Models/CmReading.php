@@ -23,6 +23,7 @@ class CmReading extends Model
         'ampere', 'discharge_pressure', 'oil_level',
         'mech_seal', 'noise', 'coupling', 'safety', 'remark',
         'max_vibration', 'max_temp', 'analysis', 'data_no',
+        'status_cm',
     ];
 
     protected function casts(): array
@@ -58,6 +59,7 @@ class CmReading extends Model
             'max_vibration'    => 'decimal:2',
             'max_temp'         => 'decimal:2',
             'data_no'          => 'integer',
+            'status_cm'        => 'boolean',
         ];
     }
 

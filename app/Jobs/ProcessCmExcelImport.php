@@ -346,6 +346,12 @@ class ProcessCmExcelImport implements ShouldQueue
     {
         $barisKe = 0;
 
+        // Tandai ulang: hanya reading yang ada di sheet Status CM yang boleh
+        // dipakai Report & Analysis. Reading Data AppSheet yang belum masuk
+        // Status CM tidak boleh menimpa status/analisa terakhir.
+        $activeIds = CmEquipment::active()->pluck('id');
+        CmReading::whereIn('cm_equipment_id', $activeIds)->update(['status_cm' => false]);
+
         foreach ($rows as $row) {
             $barisKe++;
             $result['total_dibaca']++;
@@ -449,6 +455,7 @@ class ProcessCmExcelImport implements ShouldQueue
             if (!empty($analisa)) {
                 $updateData['analysis'] = $analisa;
             }
+            $updateData['status_cm'] = true;
             if (!empty($visualStatus)) {
                 $updateData['mech_seal'] = $visualStatus;
             }

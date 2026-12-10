@@ -1140,167 +1140,60 @@ class CmController extends Controller
         $activeEquipmentIds = CmEquipment::active()->pluck('id');
 
         // ---------------------------------------------------------------
-        // SECTION 1: Equipment Vibrasi Tinggi per PT (LATEST PER EQUIPMENT)
+        // SECTION 1: Equipment Vibrasi Tinggi per PT
         // ---------------------------------------------------------------
-        // Pendekatan Opsi A:
-        // 1. Latest reading = ALARM/DANGER + vib > threshold → tampilkan
-        // 2. Latest reading = GOOD/VISUAL_BAD vib ≤ 0.5, tapi PERNAH
-        //    alarm/danger di 3 bulan sebelumnya → fallback ke reading
-        //    alarm/danger TERAKHIR (trouble belum selesai, cuma blm terdata)
-        // STEP 1: Cari reading TERBARU per equipment (self-join by MAX tanggal).
-        // PENTING: pakai MAX(tanggal) karena id TIDAK mencerminkan urutan
-        // tanggal (ada anomali — id lebih besar tapi tanggal lebih kecil).
-        $latestReadingIds = DB::table('cm_readings as r1')
-            ->select('r1.id')
-            ->whereIn('r1.cm_equipment_id', $activeEquipmentIds)
-            ->whereRaw('r1.tanggal = (
-                select MAX(r2.tanggal) from cm_readings r2
-                where r2.cm_equipment_id = r1.cm_equipment_id
-            )')
-            ->pluck('r1.id');
+        // Aturan tampil:
+        // 1. STOP diabaikan. Kondisi yang dipakai adalah reading terakhir yang
+        //    BUKAN Stop sampai akhir periode filter.
+        // 2. Reading terakhir non-Stop masih ALARM/DANGER + vibrasi > threshold
+        //    dan sudah punya analisa -> tampil. Contoh: April danger, Mei-Nov
+        //    Stop -> tetap tampil April danger.
+        // 3. Reading terakhir non-Stop sudah GOOD/VISUAL_BAD -> hilang.
+        //    Contoh: April danger, Mei-Okt Stop, Nov good -> tidak tampil.
+        // 4. Tanpa reading non-Stop atau analisis kosong -> tidak tampil.
+        $tahunAsOf = (int) ($filterTahun ?: now()->year);
+        $asOf = $filterBulan
+            ? \Carbon\Carbon::create($tahunAsOf, (int) $filterBulan, 1)->endOfMonth()
+            : \Carbon\Carbon::create($tahunAsOf, 12, 31)->endOfDay();
 
-        // STEP 2a: Cari ID reading TERAKHIR yang ALARM/DANGER vib>threshold
-        // per equipment (untuk fallback Opsi A)
-        $lastAlarmDangerIds = DB::table('cm_readings as r1')
-            ->select(DB::raw('MAX(r1.id) as id'))
-            ->whereIn('r1.cm_equipment_id', $activeEquipmentIds)
-            ->whereIn('r1.kondisi', $statusFilter)
-            ->where('r1.max_vibration', '>', $vibThreshold)
-            ->groupBy('r1.cm_equipment_id')
-            ->pluck('id');
-
-        // STEP 2b: Cari ID reading terakhir yang PUNYA analysis per equipment
-        // (untuk fallback analysis jika reading hasil fallback analysis-nya kosong)
-        $latestAnalysisIds = DB::table('cm_readings as r1')
-            ->select(DB::raw('MAX(r1.id) as id'))
-            ->whereIn('r1.cm_equipment_id', $activeEquipmentIds)
-            ->whereNotNull('r1.analysis')
-            ->where('r1.analysis', '!=', '')
-            ->groupBy('r1.cm_equipment_id')
-            ->pluck('id');
-
-        // STEP 2c: Ambil SEMUA data yang relevan — gabung via UNION logic
-        // Set A: Latest reading ALARM/DANGER (masih aktif)
-        // Set B: Latest GOOD/VISUAL_BAD vib≤0.5, fallback ke alarm/danger terakhir
-        $alarmDangerLatest = DB::table('cm_readings')
+        $latestRows = DB::table('cm_readings')
             ->join('cm_equipment', 'cm_equipment.id', '=', 'cm_readings.cm_equipment_id')
             ->where('cm_equipment.is_active', true)
-            ->whereIn('cm_readings.id', $latestReadingIds)
-            ->whereIn('cm_readings.kondisi', $statusFilter)
-            ->where('cm_readings.max_vibration', '>', $vibThreshold);
-
-        // Equipment yang latest GOOD/VISUAL_BAD vib≤0.5 — ambil reading
-        // alarm/danger TERAKHIR-nya sebagai fallback
-        $goodLowLatestIds = DB::table('cm_readings')
-            ->whereIn('id', $latestReadingIds)
-            ->whereIn('kondisi', ['good', 'visual_bad'])
-            ->where('max_vibration', '<=', 0.5)
-            ->pluck('cm_equipment_id');
-
-        $fallbackSet = DB::table('cm_readings')
-            ->join('cm_equipment', 'cm_equipment.id', '=', 'cm_readings.cm_equipment_id')
-            ->where('cm_equipment.is_active', true)
-            ->whereIn('cm_readings.id', $lastAlarmDangerIds)
-            ->whereIn('cm_readings.cm_equipment_id', $goodLowLatestIds);
-
-        // Gabung filter
-        if ($filterTahun) {
-            $alarmDangerLatest->whereYear('cm_readings.tanggal', $filterTahun);
-            $fallbackSet->whereYear('cm_readings.tanggal', $filterTahun);
-        }
-        if ($filterBulan) {
-            $alarmDangerLatest->whereMonth('cm_readings.tanggal', $filterBulan);
-            $fallbackSet->whereMonth('cm_readings.tanggal', $filterBulan);
-        }
-        if ($filterPt) {
-            $alarmDangerLatest->where('cm_equipment.pt_location', $filterPt);
-            $fallbackSet->where('cm_equipment.pt_location', $filterPt);
-        }
-
-        // LEFT JOIN ke analysis fallback untuk kedua set
-        $analysisFallbackTable = DB::table('cm_readings')
-            ->select('cm_equipment_id', 'analysis as fallback_analysis')
-            ->whereIn('id', $latestAnalysisIds);
-
-        $alarmDangerRows = (clone $alarmDangerLatest)
-            ->leftJoinSub($analysisFallbackTable, 'fb_ad', 'fb_ad.cm_equipment_id', '=', 'cm_readings.cm_equipment_id')
+            ->whereIn('cm_readings.cm_equipment_id', $activeEquipmentIds)
+            ->where('cm_readings.status_cm', true)
+            ->whereYear('cm_readings.tanggal', $tahunAsOf)
+            ->whereDate('cm_readings.tanggal', '<=', $asOf->toDateString())
+            ->where(function ($q) {
+                $q->whereNull('cm_readings.status')
+                    ->orWhereRaw("LOWER(TRIM(cm_readings.status)) <> 'stop'");
+            })
+            ->when($filterPt, fn($q) => $q->where('cm_equipment.pt_location', $filterPt))
             ->select(
-                DB::raw("'aktif' as source"),
                 'cm_equipment.pt_location',
-                DB::raw("COALESCE(NULLIF(cm_readings.analysis, ''), fb_ad.fallback_analysis) as analysis"),
+                'cm_equipment.plant',
+                'cm_readings.analysis',
                 'cm_readings.cm_equipment_id',
                 'cm_equipment.equipment_tag',
                 'cm_readings.kondisi',
-                'cm_readings.tanggal'
-            );
+                'cm_readings.tanggal',
+                'cm_readings.max_vibration',
+                'cm_readings.max_temp'
+            )
+            ->orderByDesc('cm_readings.tanggal')
+            ->orderByDesc('cm_readings.id')
+            ->get()
+            ->unique('cm_equipment_id')
+            ->map(function ($row) {
+                $row->analysis = $this->normalizeAnalysisCategory($row->analysis);
 
-        $fallbackRows = (clone $fallbackSet)
-            ->leftJoinSub($analysisFallbackTable, 'fb_fb', 'fb_fb.cm_equipment_id', '=', 'cm_readings.cm_equipment_id')
-            ->select(
-                DB::raw("'fallback' as source"),
-                'cm_equipment.pt_location',
-                DB::raw("COALESCE(NULLIF(cm_readings.analysis, ''), fb_fb.fallback_analysis) as analysis"),
-                'cm_readings.cm_equipment_id',
-                'cm_equipment.equipment_tag',
-                'cm_readings.kondisi',
-                'cm_readings.tanggal'
-            );
-
-        // Union kedua set — pakai raw SQL karena Eloquent tidak mendukung union
-        // antar query builder yang sudah di-joinSub.
-        // CATATAN KOMPATIBILITAS: MySQL menerima tanda kurung di sekitar
-        // subquery UNION "(SELECT...) UNION (SELECT...)", namun SQLite menolaknya
-        // (error "near \"(\": syntax error"). Bentuk tanpa tanda kurung
-        // "SELECT ... UNION SELECT ..." valid di kedua driver.
-        $unionSql = $alarmDangerRows->toSql() . ' UNION ' . $fallbackRows->toSql();
-        $unionBindings = array_merge(
-            $alarmDangerRows->getBindings(),
-            $fallbackRows->getBindings()
-        );
-
-        $latestRows = collect(DB::select($unionSql, $unionBindings))
-            ->filter(function ($row) {
-                return !empty($row->analysis);
+                return $row;
+            })
+            ->filter(function ($row) use ($statusFilter, $vibThreshold) {
+                return in_array(strtolower((string) $row->kondisi), $statusFilter, true)
+                    && (float) $row->max_vibration > $vibThreshold
+                    && !empty($row->analysis);
             })
             ->values();
-
-        // Pastikan unik per equipment (fallback tidak boleh duplikat dengan aktif)
-        $latestRows = $latestRows->unique('cm_equipment_id')->values();
-
-        // Jika user memilih BULAN tertentu, kotak "Equipment Vibrasi Tinggi per PT"
-        // ditampilkan berdasarkan equipment yang alarm/danger pada bulan tersebut,
-        // bukan latest sepanjang waktu. Ambil reading alarm/danger terakhir per
-        // equipment di dalam tahun+bulan terpilih.
-        if ($filterBulan) {
-            $monthlyIds = DB::table('cm_readings')
-                ->select(DB::raw('MAX(id) as id'))
-                ->whereIn('cm_equipment_id', $activeEquipmentIds)
-                ->whereIn('kondisi', $statusFilter)
-                ->where('max_vibration', '>', $vibThreshold)
-                ->whereYear('tanggal', (int) $filterTahun)
-                ->whereMonth('tanggal', (int) $filterBulan)
-                ->groupBy('cm_equipment_id')
-                ->pluck('id');
-
-            $latestRows = DB::table('cm_readings')
-                ->join('cm_equipment', 'cm_equipment.id', '=', 'cm_readings.cm_equipment_id')
-                ->where('cm_equipment.is_active', true)
-                ->whereIn('cm_readings.id', $monthlyIds)
-                ->whereNotNull('cm_readings.analysis')
-                ->where('cm_readings.analysis', '!=', '')
-                ->select(
-                    DB::raw("'bulanan' as source"),
-                    'cm_equipment.pt_location',
-                    'cm_readings.analysis',
-                    'cm_readings.cm_equipment_id',
-                    'cm_equipment.equipment_tag',
-                    'cm_readings.kondisi',
-                    'cm_readings.tanggal'
-                )
-                ->get()
-                ->unique('cm_equipment_id')
-                ->values();
-        }
 
         // Daftar PT
         $ptListForCards = $filterPt
@@ -1329,17 +1222,21 @@ class CmController extends Controller
                 $count = $group->count();
                 $pct = $totalPt > 0 ? round(($count / $totalPt) * 100, 1) : 0;
 
-                // Sample equipment (max 10, unik per tag)
-                $sampleTags = $group->pluck('equipment_tag')->unique()->take(10);
+                // Sample equipment (semua tag unik; tidak dipotong).
+                $sampleTags = $group->pluck('equipment_tag')->unique();
                 $equipments = $sampleTags->map(function ($tag) use ($group) {
                     $row = $group->firstWhere('equipment_tag', $tag);
                     $bulanLabel = $row->tanggal
                         ? $this->bulanLabel((int) \Carbon\Carbon::parse($row->tanggal)->format('n')) . '-' . \Carbon\Carbon::parse($row->tanggal)->format('y')
                         : '';
                     return [
-                        'tag'    => $tag,
-                        'status' => $row->kondisi,
-                        'bulan'  => $bulanLabel,
+                        'tag'           => $tag,
+                        'status'        => $row->kondisi,
+                        'bulan'         => $bulanLabel,
+                        'plant'         => $row->plant ?? '',
+                        'max_vibration' => $row->max_vibration,
+                        'max_temp'      => $row->max_temp,
+                        'analysis'      => $row->analysis,
                     ];
                     });
 
@@ -1367,6 +1264,7 @@ class CmController extends Controller
         $trendAllQuery = CmReading::query()
             ->join('cm_equipment', 'cm_equipment.id', '=', 'cm_readings.cm_equipment_id')
             ->where('cm_equipment.is_active', true)
+            ->where('cm_readings.status_cm', true)
             ->whereIn('cm_readings.kondisi', $statusFilter)
             ->where('cm_readings.max_vibration', '>', $vibThreshold)
             ->whereNotNull('cm_readings.analysis')
@@ -1381,7 +1279,21 @@ class CmController extends Controller
             ->groupBy('cm_readings.analysis', 'bulan')
             ->orderBy('cm_readings.analysis')
             ->orderBy('bulan')
-            ->get();
+            ->get()
+            ->map(function ($row) {
+                $row->analysis = $this->normalizeAnalysisCategory($row->analysis);
+
+                return $row;
+            })
+            ->filter(fn($row) => !empty($row->analysis))
+            ->groupBy(fn($row) => $row->analysis . '|' . (int) $row->bulan)
+            ->map(function ($group) {
+                $row = clone $group->first();
+                $row->total = (int) $group->sum('total');
+
+                return $row;
+            })
+            ->values();
 
         // Kumpulkan semua kategori dan bulan
         $allCategories = $trendRaw->pluck('analysis')->unique()->values()->toArray();
@@ -1896,6 +1808,43 @@ class CmController extends Controller
     /**
      * Konversi angka bulan ke label Indonesia.
      */
+    /**
+     * Normalisasi kategori analisa dari sheet Status CM.
+     *
+     * Menggabungkan typo yang diketahui dan membuang catatan yang bukan
+     * kategori (mis. "Vibration Min : 13 mm/s"). Mengembalikan null bila
+     * nilainya kosong/bukan kategori, supaya tidak muncul sebagai grup palsu
+     * di Report & Analysis.
+     */
+    private function normalizeAnalysisCategory(?string $analysis): ?string
+    {
+        $text = trim(preg_replace('/\s+/u', ' ', (string) $analysis));
+
+        if ($text === '') {
+            return null;
+        }
+
+        $lower = strtolower($text);
+        $map = [
+            'structure looseness' => 'Structure Looseness',
+            'bearing defect'      => 'Bearing Defect',
+            'misalignment'        => 'Misalignment',
+            'unbalance'           => 'Unbalance',
+            'cavitation'          => 'Cavitation',
+            'cavitaton'           => 'Cavitation',
+        ];
+
+        if (isset($map[$lower])) {
+            return $map[$lower];
+        }
+
+        if (str_contains($lower, 'vibration min') || preg_match('/mm\s*\/\s*s/i', $text)) {
+            return null;
+        }
+
+        return $text;
+    }
+
     private function bulanLabel(int $bulan): string
     {
         $labels = [
@@ -2088,10 +2037,9 @@ class CmController extends Controller
                      ->on('cm_readings.tanggal', '=', 'latest.max_tanggal');
             })
             ->whereIn('cm_readings.cm_equipment_id', $activeEquipmentIds)
+            ->where('cm_readings.status_cm', true)
             ->whereIn('cm_readings.kondisi', $statusFilter)
-            ->where('cm_readings.max_vibration', '>', $vibThreshold)
-            ->whereNotNull('cm_readings.analysis')
-            ->where('cm_readings.analysis', '!=', '');
+            ->where('cm_readings.max_vibration', '>', $vibThreshold);
 
         if ($filterTahun) { $vibEqIds->whereYear('cm_readings.tanggal', $filterTahun); }
         if ($filterBulan) { $vibEqIds->whereMonth('cm_readings.tanggal', $filterBulan); }
@@ -2106,10 +2054,9 @@ class CmController extends Controller
         $baseQuery = CmReading::join('cm_equipment', 'cm_equipment.id', '=', 'cm_readings.cm_equipment_id')
             ->where('cm_equipment.is_active', true)
             ->whereIn('cm_readings.cm_equipment_id', $vibEqIds)
+            ->where('cm_readings.status_cm', true)
             ->whereIn('cm_readings.kondisi', $statusFilter)
-            ->where('cm_readings.max_vibration', '>', $vibThreshold)
-            ->whereNotNull('cm_readings.analysis')
-            ->where('cm_readings.analysis', '!=', '');
+            ->where('cm_readings.max_vibration', '>', $vibThreshold);
 
         $sheet1Data = (clone $baseQuery)
             ->select(
@@ -2127,6 +2074,12 @@ class CmController extends Controller
             ->orderBy('cm_equipment.equipment_tag')
             ->get()
             ->map(function ($item) {
+                $item->analysis = $this->normalizeAnalysisCategory($item->analysis);
+
+                return $item;
+            })
+            ->filter(fn($item) => !empty($item->analysis))
+            ->map(function ($item) {
                 return [
                     'PT'             => $item->pt_location,
                     'Plant'          => $item->plant,
@@ -2142,6 +2095,7 @@ class CmController extends Controller
         // --- Sheet 2: Ranking Bulanan ---
         $trendBase = CmReading::join('cm_equipment', 'cm_equipment.id', '=', 'cm_readings.cm_equipment_id')
             ->where('cm_equipment.is_active', true)
+            ->where('cm_readings.status_cm', true)
             ->whereIn('cm_readings.kondisi', $statusFilter)
             ->where('cm_readings.max_vibration', '>', $vibThreshold)
             ->whereNotNull('cm_readings.analysis')
@@ -2155,7 +2109,21 @@ class CmController extends Controller
             ->groupBy('cm_readings.analysis', 'bulan')
             ->orderBy('cm_readings.analysis')
             ->orderBy('bulan')
-            ->get();
+            ->get()
+            ->map(function ($row) {
+                $row->analysis = $this->normalizeAnalysisCategory($row->analysis);
+
+                return $row;
+            })
+            ->filter(fn($row) => !empty($row->analysis))
+            ->groupBy(fn($row) => $row->analysis . '|' . (int) $row->bulan)
+            ->map(function ($group) {
+                $row = clone $group->first();
+                $row->total = (int) $group->sum('total');
+
+                return $row;
+            })
+            ->values();
 
         $allCategories = $trendRaw->pluck('analysis')->unique()->values()->toArray();
         $allMonths = range(1, 12);

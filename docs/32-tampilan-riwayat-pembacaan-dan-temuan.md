@@ -205,6 +205,34 @@ baris salinan kolaborasi tetap tidak bisa diedit langsung).
   sedangkan POST 15:46 gagal 419 karena sesi kedaluwarsa — bukan karena URL
   Google Sheets.
 
+## Kategori Analisis Report & Analysis (7 Des 2026)
+
+- Kondisi pada Report & Analysis memakai **reading terakhir yang bukan STOP**
+  per equipment. Baris STOP diabaikan saat menentukan kondisi/ tanggal.
+  Contoh: April danger, Mei-November STOP → equipment tetap tampil dengan
+  status danger April. April danger, Mei-Oktober STOP, November GOOD →
+  equipment hilang karena sudah dikoreksi.
+- **Sumber Report & Analysis adalah sheet Status CM.** Hanya reading dengan
+  `cm_readings.status_cm=true` yang dipakai. Reading Data AppSheet yang belum
+  masuk Status CM (mis. Desember baru) tidak boleh menimpa status/analisa
+  Status CM. Sync menandai ulang `status_cm` setiap kali; baris yang tidak ada
+  di Status CM menjadi false.
+- Snapshot 7 Des 2026 setelah aturan ini: equipment yang dianalisa **PT. CES 20,
+  PT. EPE 20, PT. NPA 9** (NPA punya 23 alarm/danger, 14 tanpa analisa di-skip).
+- Equipment tanpa hasil analisa (Analysis kosong) di-skip; tidak ditampilkan
+  sebagai "Belum dianalisis".
+- Catatan yang bukan kategori (mengandung "Vibration Min" atau "mm/s") tidak
+  ditampilkan sebagai kategori. Typo `Cavitaton` digabung menjadi
+  `Cavitation`.
+- Ranking dan insight bulanan hanya menghitung kategori analisis yang terisi.
+- Semua badge equipment per kategori ditampilkan (tidak dipotong 10).
+- Badge equipment menampilkan plant (tooltip), status ALR/DGR, bulan, Max
+  Vibration (mm/s), dan Max Temp (°C).
+- Export Analisa Vibrasi memakai normalisasi dan aturan skip yang sama.
+- Reading yang sudah dihapus dari sheet baru hilang dari database setelah
+  sync memakai aturan hapus reading aktif (PR selaraskan data CM); halaman
+  report sendiri tidak lagi memakai analisis lama dari reading tersebut.
+
 ## Catatan
 
 - Nilai kondisi tetap mengikuti sheet `Status CM`. Yang berubah adalah cara
