@@ -251,15 +251,23 @@ class ToolLoanController extends Controller
     }
 
     /**
-     * Bukti peminjaman/pengembalian satu Tools Box (print/save PDF).
+     * Bukti pengembalian satu peminjaman Tools Box khusus Non-Teknisi.
      */
-    public function dokumen(Request $request, ToolBoxLoan $toolBoxLoan, string $jenis = 'pinjam'): View
+    public function dokumen(Request $request, ToolBoxLoan $toolBoxLoan): View
     {
         $this->pastikanBolehDokumen($request);
 
-        $jenis = in_array($jenis, ['pinjam', 'kembali'], true)
-            ? $jenis
-            : 'pinjam';
+        abort_unless(
+            $toolBoxLoan->borrower_type === ToolLoan::BORROWER_NON_TEKNISI,
+            403,
+            'Bukti kembali hanya tersedia untuk peminjaman Non-Teknisi.'
+        );
+
+        abort_if(
+            $toolBoxLoan->returned_at === null,
+            403,
+            'Bukti kembali tersedia setelah seluruh isi Tools Box dikembalikan.'
+        );
 
         $toolBoxLoan->load([
             'loans.tool.rack.location',
@@ -271,7 +279,6 @@ class ToolLoanController extends Controller
 
         return view('tools.dokumen-peminjaman', [
             'dokumen' => $this->dataDokumen(
-                $jenis,
                 $toolBoxLoan->name,
                 $toolBoxLoan->peminjamLabel(),
                 $toolBoxLoan->borrower_type,
@@ -280,38 +287,6 @@ class ToolLoanController extends Controller
                 $toolBoxLoan->returned_at,
                 $toolBoxLoan->handlerTechnician?->name ?? $toolBoxLoan->handlerUser?->name,
                 $toolBoxLoan->loans
-            ),
-        ]);
-    }
-
-    /**
-     * Bukti peminjaman/pengembalian satu unit tanpa Tools Box.
-     */
-    public function dokumenTunggal(Request $request, ToolLoan $toolLoan, string $jenis): View
-    {
-        $this->pastikanBolehDokumen($request);
-
-        $jenis = in_array($jenis, ['pinjam', 'kembali'], true) ? $jenis : 'pinjam';
-
-        $toolLoan->load([
-            'tool.rack.location',
-            'technician',
-            'borrowerDepartment',
-            'handlerTechnician',
-            'handlerUser',
-        ]);
-
-        return view('tools.dokumen-peminjaman', [
-            'dokumen' => $this->dataDokumen(
-                $jenis,
-                'Tanpa Tools Box',
-                $toolLoan->peminjamLabel(),
-                $toolLoan->borrower_type,
-                $toolLoan->borrower_name,
-                $toolLoan->borrowed_at,
-                $toolLoan->returned_at,
-                $toolLoan->handlerTechnician?->name ?? $toolLoan->handlerUser?->name,
-                collect([$toolLoan])
             ),
         ]);
     }
@@ -330,7 +305,6 @@ class ToolLoanController extends Controller
      * @return array<string,mixed>
      */
     private function dataDokumen(
-        string $jenis,
         string $nama,
         string $peminjam,
         string $borrowerType,
@@ -341,8 +315,7 @@ class ToolLoanController extends Controller
         $items
     ): array {
         return [
-            'jenis'        => $jenis,
-            'judul'        => $jenis === 'pinjam' ? 'Bukti Peminjaman Alat' : 'Bukti Pengembalian Alat',
+            'judul'        => 'Bukti Pengembalian Alat',
             'nama'         => $nama,
             'peminjam'     => $peminjam,
             'borrower_type'=> $borrowerType,
