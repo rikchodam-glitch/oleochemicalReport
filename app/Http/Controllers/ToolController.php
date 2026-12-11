@@ -186,7 +186,6 @@ class ToolController extends Controller
             'filter'        => $filter,
             'bolehTulis'    => (bool) auth()->user()?->bolehMenulisTools(),
             'tampilTabs'    => true,
-            'namaRuteTerima'=> 'tools.returns.terima',
             'daftarLokasi'   => ToolLocation::query()->orderBy('name')->get(['id', 'name']),
         ]);
     }
@@ -536,6 +535,7 @@ class ToolController extends Controller
             'code'          => strtoupper(trim($data['code'])),
             'photo_path'    => $path,
             'status'        => $sedangDipinjam ? Tool::STATUS_DIPAKAI : $statusBaru,
+            'kondisi'       => Tool::KONDISI_LENGKAP,
             'note'          => $data['note'] ?? null,
         ]);
 
@@ -733,6 +733,7 @@ class ToolController extends Controller
             'status'            => $alat->status,
             'status_label'      => $menunggu ? 'Menunggu diterima' : $alat->statusLabel(),
             'menunggu_kembali'  => $menunggu,
+            'kondisi'           => $alat->kondisi,
             'foto_url'          => $alat->foto_url,
             'note'              => $alat->note,
             'peminjam'          => $aktif?->peminjamLabel(),

@@ -8,6 +8,13 @@
     if (! empty($alat['menunggu_kembali'])) {
         $statusWarna = 'bg-amber-100 text-amber-700';
     }
+
+    $tidakLengkap = $alat['status'] === 'tersedia'
+        && ($alat['kondisi'] ?? null) === 'tidak_lengkap';
+
+    if ($tidakLengkap) {
+        $statusWarna = 'bg-amber-100 text-amber-700';
+    }
 @endphp
 
 <div class="group flex h-full cursor-pointer flex-col overflow-hidden rounded-xl border border-slate-200 bg-white transition-colors hover:border-teal-300 hover:shadow-sm"
@@ -70,6 +77,16 @@
                             </svg>
                         </button>
                     </form>
+                @elseif($bolehTulis && ! empty($alat['pinjaman_aktif_id']))
+                    <button type="button"
+                            class="flex-1 rounded-md bg-amber-500 px-2 py-1 text-[10px] font-semibold text-white hover:bg-amber-600"
+                            data-kembalikan-card
+                            data-loan-id="{{ $alat['pinjaman_aktif_id'] }}"
+                            data-nama="{{ $alat['name'] }}"
+                            data-kode="{{ $alat['code'] }}"
+                            title="Kembalikan alat">
+                        Kembalikan
+                    </button>
                 @endif
             @else
                 @if($alat['boleh_pinjam'])

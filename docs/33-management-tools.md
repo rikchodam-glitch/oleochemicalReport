@@ -401,3 +401,25 @@ penyerahan dan penerimaan, serta catatan.
 - Tombol **Barang Kembali** dan **Kembali** di bagian atas halaman detail
   dihapus; aksi alat (Pinjam/Pinjamkan/Kembalikan/Edit/Hapus) tetap tersedia
   sesuai hak akun.
+## KONDISI PENGEMBALIAN ALAT - 10/12/2026
+
+- Dashboard Tools: card alat yang sedang dipinjam menampilkan tombol
+  **Kembalikan** (menggantikan posisi tombol Pinjamkan). Tombol **Pinjamkan**
+  dan **+** tetap berperilaku seperti sebelumnya untuk alat yang tersedia.
+- Tombol Kembalikan pada card, detail alat, dan halaman **Barang Kembali**
+  membuka popup kondisi **Lengkap / Tidak Lengkap / Rusak**. Popup yang sama
+  dipakai saat mencentang barang di **Riwayat** lalu menekan
+  **Kembalikan terpilih**.
+- Pada pengembalian terpilih, kondisi dipilih **per barang**; catatan/remarks
+  wajib diisi untuk kondisi Tidak Lengkap dan Rusak.
+- Status pengembalian di Riwayat dan log detail alat memakai warna:
+  **Dikembalikan** kuning untuk Tidak Lengkap, merah untuk Rusak, hijau untuk
+  Lengkap. Catatan pengembalian tampil di samping/bawah status tersebut.
+- Dampak ke unit alat: kembali Lengkap membuat alat `tersedia`; kembali Tidak
+  Lengkap membuat alat `tersedia` dengan penanda kondisi (badge kuning) dan
+  catatan kondisi; kembali Rusak membuat alat `rusak` dengan catatan.
+- Catatan kondisi tampil di halaman detail alat. Tool keeper/administrator
+  dapat menekan **Edit Alat** untuk memperbaiki catatan/status; menyimpan edit
+  mereset penanda Tidak Lengkap.
+- Kolom baru: `tool_loans.return_condition`, `tool_loans.return_note`, dan
+  `tools.kondisi`. Pinjaman lama tanpa kondisi dianggap Lengkap.
