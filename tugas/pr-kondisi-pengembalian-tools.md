@@ -21,6 +21,12 @@
   lewat Edit Alat yang sudah ada; menyimpan edit mereset penanda Tidak Lengkap.
 - Menambah kolom `tool_loans.return_condition`, `tool_loans.return_note`, dan
   `tools.kondisi`. Pinjaman lama tanpa kondisi dianggap Lengkap.
+- **Perbaikan popup pengembalian**: input `loan_ids` ikut terkirim sehingga aksi
+  Kembalikan tidak lagi gagal dengan pesan "The loan ids field is required".
+- **Ringkasan dashboard dipindah**: status bar Total/Tersedia/Dipakai/Rusak/
+  Kembali dihapus dari Dashboard Tools. **Total Alat** tampil di halaman
+  **Setting**; hitungan **Tidak Lengkap** dan **Rusak** tampil di halaman
+  **Riwayat**.
 
 ## Berkas
 
@@ -34,6 +40,7 @@
 - `resources/views/tools/partials/_modal-kembali.blade.php`
 - `resources/views/tools/partials/_kartu-ringkas.blade.php`
 - `resources/views/tools/index.blade.php`
+- `resources/views/tools/katalog.blade.php`
 - `resources/views/tools/riwayat.blade.php`
 - `resources/views/tools/returns.blade.php`
 - `resources/views/alat/show.blade.php`
@@ -43,7 +50,7 @@
 
 ## Bukti uji
 
-- Seluruh suite: **930 test hijau, 4.857 assertions**.
+- Seluruh suite: **930 test hijau, 4.858 assertions**.
 - `php artisan view:cache` sukses.
 - `npm run build` sukses.
 
