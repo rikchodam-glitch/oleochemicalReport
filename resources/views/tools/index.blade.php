@@ -247,6 +247,7 @@
         'daftarTeknisi' => $daftarTeknisi,
         'daftarDepartemen' => $daftarDepartemen,
     ])
+    @include('tools.partials._modal-kembali')
 @endif
 @endsection
 

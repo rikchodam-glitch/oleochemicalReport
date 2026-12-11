@@ -197,7 +197,6 @@ class AlatSayaController extends Controller
             'filter'         => $filter,
             'bolehTulis'     => $bolehMeminjamkan,
             'tampilTabs'     => false,
-            'namaRuteTerima' => 'alat.returns.terima',
             'daftarLokasi'   => ToolLocation::query()->orderBy('name')->get(['id', 'name']),
         ]);
     }
@@ -431,6 +430,7 @@ class AlatSayaController extends Controller
                 'status'            => $unit->status,
                 'status_label'      => $menunggu ? 'Menunggu diterima' : $unit->statusLabel(),
                 'menunggu_kembali'  => $menunggu,
+                'kondisi'           => $unit->kondisi,
                 'foto_url'          => $unit->foto_url,
                 'note'              => $unit->note,
                 'peminjam'          => $aktif?->peminjamLabel(),

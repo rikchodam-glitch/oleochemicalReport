@@ -206,13 +206,17 @@ class ToolLendingService
      * dilepas dari box agar riwayatnya terpisah. Bila seluruh isi box
      * dikembalikan, transaksi box ditutup dan tetap utuh sebagai riwayat.
      *
-     * @param  array<int,int> $loanIds
+     * @param  array<int,int>         $loanIds
+     * @param  array<int,string>      $kondisi  Kondisi per pinjaman (lengkap/tidak_lengkap/rusak)
+     * @param  array<int,string|null> $catatan  Catatan kondisi per pinjaman
      */
     public function terimaKembaliBanyak(
         array $loanIds,
         string $jenisPenerima,
         ?Technician $teknisi = null,
-        ?User $user = null
+        ?User $user = null,
+        array $kondisi = [],
+        array $catatan = []
     ): int {
         $loanIds = array_values(array_unique(array_map('intval', $loanIds)));
         $daftar  = ToolLoan::query()
@@ -230,7 +234,15 @@ class ToolLendingService
 
             $boxLoanId = $loan->tool_box_loan_id;
 
-            $this->terimaKembali($loan, $jenisPenerima, $teknisi, $user, false);
+            $this->terimaKembali(
+                $loan,
+                $jenisPenerima,
+                $teknisi,
+                $user,
+                false,
+                $kondisi[$loan->id] ?? ToolLoan::KONDISI_LENGKAP,
+                $catatan[$loan->id] ?? null
+            );
             $jumlah++;
             $dikembalikan[] = $loan->fresh(['technician', 'tool']);
 
@@ -319,6 +331,9 @@ class ToolLendingService
      * @param  string          $jenisPenerima  ToolLoan::HANDLED_*
      * @param  Technician|null $teknisi         Penerima teknisi
      * @param  User|null       $user            Penerima admin web
+     * @param  bool            $kirimNotifikasi Kirim notifikasi Telegram
+     * @param  string          $kondisi         Kondisi fisik alat (ToolLoan::KONDISI_*)
+     * @param  string|null     $catatan         Catatan kondisi saat dikembalikan
      * @return ToolLoan
      */
     public function terimaKembali(
@@ -326,8 +341,17 @@ class ToolLendingService
         string $jenisPenerima,
         ?Technician $teknisi = null,
         ?User $user = null,
-        bool $kirimNotifikasi = true
+        bool $kirimNotifikasi = true,
+        string $kondisi = ToolLoan::KONDISI_LENGKAP,
+        ?string $catatan = null
     ): ToolLoan {
+        $kondisi = array_key_exists($kondisi, ToolLoan::KONDISI)
+            ? $kondisi
+            : ToolLoan::KONDISI_LENGKAP;
+        $catatan = $kondisi === ToolLoan::KONDISI_LENGKAP
+            ? null
+            : trim((string) $catatan);
+
         $baruDikembalikan = false;
 
         $hasil = DB::transaction(function () use (
@@ -335,6 +359,8 @@ class ToolLendingService
             $jenisPenerima,
             $teknisi,
             $user,
+            $kondisi,
+            $catatan,
             &$baruDikembalikan
         ): ToolLoan {
             $terkunci = ToolLoan::query()->lockForUpdate()->findOrFail($pinjaman->id);
@@ -346,17 +372,14 @@ class ToolLendingService
             $terkunci->update([
                 'return_requested_at'         => $terkunci->return_requested_at ?? now(),
                 'returned_at'                 => now(),
+                'return_condition'            => $kondisi,
+                'return_note'                 => $catatan !== '' ? $catatan : null,
                 'returned_by_type'            => $jenisPenerima,
                 'returned_by_technician_id'   => $teknisi?->id,
                 'returned_by_user_id'         => $user?->id,
             ]);
 
-            if ($terkunci->tool_id !== null) {
-                Tool::query()
-                    ->whereKey($terkunci->tool_id)
-                    ->where('status', Tool::STATUS_DIPAKAI)
-                    ->update(['status' => Tool::STATUS_TERSEDIA]);
-            }
+            $this->terapkanKondisiAlat($terkunci, $kondisi, $catatan);
 
             $baruDikembalikan = true;
 
@@ -368,6 +391,50 @@ class ToolLendingService
         }
 
         return $hasil;
+    }
+
+    /**
+     * Terapkan kondisi pengembalian ke unit alat.
+     *
+     * Tersedia untuk kembali lengkap/tidak lengkap, rusak untuk barang rusak.
+     * Khusus tidak lengkap, catatan kondisi disimpan pada alat agar tampil di
+     * halaman detail dan dapat diperbaiki keeper lewat Edit Alat.
+     *
+     * @return void
+     */
+    private function terapkanKondisiAlat(ToolLoan $pinjaman, string $kondisi, ?string $catatan): void
+    {
+        if ($pinjaman->tool_id === null) {
+            return;
+        }
+
+        $alat = Tool::query()->lockForUpdate()->find($pinjaman->tool_id);
+
+        if ($alat === null || $alat->status !== Tool::STATUS_DIPAKAI) {
+            return;
+        }
+
+        $perubahan = [
+            'status' => $kondisi === ToolLoan::KONDISI_RUSAK
+                ? Tool::STATUS_RUSAK
+                : Tool::STATUS_TERSEDIA,
+        ];
+
+        if ($kondisi === ToolLoan::KONDISI_TIDAK_LENGKAP) {
+            $perubahan['kondisi'] = Tool::KONDISI_TIDAK_LENGKAP;
+            $perubahan['note']    = $catatan;
+        } elseif ($kondisi === ToolLoan::KONDISI_RUSAK) {
+            $perubahan['kondisi'] = Tool::KONDISI_LENGKAP;
+            $perubahan['note']    = $catatan;
+        } else {
+            $perubahan['kondisi'] = Tool::KONDISI_LENGKAP;
+
+            if ($alat->kondisi === Tool::KONDISI_TIDAK_LENGKAP) {
+                $perubahan['note'] = null;
+            }
+        }
+
+        $alat->update($perubahan);
     }
 
     /**

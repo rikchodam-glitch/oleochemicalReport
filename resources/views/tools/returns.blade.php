@@ -128,14 +128,14 @@
                                                 Oleh: {{ $pinjaman['pengaju'] }}
                                             </p>
                                             @if($bolehTulis)
-                                                <form method="POST" action="{{ route($namaRuteTerima, $pinjaman['id']) }}"
-                                                      class="mt-1.5"
-                                                      onsubmit="return confirm('Terima kembali {{ $pinjaman['tool'] }} ({{ $pinjaman['code'] }})?')">
-                                                    @csrf
-                                                    <button type="submit" class="px-2.5 py-1.5 rounded-md bg-teal-600 text-white text-[11px] font-semibold hover:bg-teal-700">
-                                                        Terima
-                                                    </button>
-                                                </form>
+                                                <button type="button"
+                                                        class="mt-1.5 px-2.5 py-1.5 rounded-md bg-teal-600 text-white text-[11px] font-semibold hover:bg-teal-700"
+                                                        data-kembalikan-card
+                                                        data-loan-id="{{ $pinjaman['id'] }}"
+                                                        data-nama="{{ $pinjaman['tool'] }}"
+                                                        data-kode="{{ $pinjaman['code'] }}">
+                                                    Terima
+                                                </button>
                                             @endif
                                         </div>
                                     </div>
@@ -154,6 +154,10 @@
 
     @if($daftar->hasPages())
         <div class="bg-white rounded-xl border border-slate-200 px-4 py-3">{{ $daftar->links() }}</div>
+    @endif
+
+    @if($bolehTulis)
+        @include('tools.partials._modal-kembali')
     @endif
 </div>
 @endsection

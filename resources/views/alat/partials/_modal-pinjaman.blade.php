@@ -1,6 +1,10 @@
 @php
     $statusWarna = $pinjaman->returned_at !== null
-        ? 'bg-green-100 text-green-700'
+        ? ($pinjaman->return_condition === \App\Models\ToolLoan::KONDISI_RUSAK
+            ? 'bg-red-100 text-red-700'
+            : ($pinjaman->return_condition === \App\Models\ToolLoan::KONDISI_TIDAK_LENGKAP
+                ? 'bg-amber-100 text-amber-700'
+                : 'bg-green-100 text-green-700'))
         : ($pinjaman->menungguPenerimaan() ? 'bg-amber-100 text-amber-700' : 'bg-blue-100 text-blue-700');
 
     $petugas  = $pinjaman->handlerTechnician?->name ?? $pinjaman->handlerUser?->name ?? '-';
@@ -77,6 +81,20 @@
                 <dd class="text-right text-slate-800">{{ $pinjaman->durasiTeks() }}</dd>
             </div>
 
+            @if($pinjaman->returned_at !== null)
+                <div class="flex items-start justify-between gap-4 border-b border-slate-100 pb-2">
+                    <dt class="shrink-0 text-slate-500">Kondisi kembali</dt>
+                    <dd class="text-right text-slate-800">{{ $pinjaman->returnConditionLabel() }}</dd>
+                </div>
+            @endif
+
+            @if($pinjaman->returned_at !== null && $pinjaman->return_note)
+                <div class="flex items-start justify-between gap-4 border-b border-slate-100 pb-2">
+                    <dt class="shrink-0 text-slate-500">Catatan kembali</dt>
+                    <dd class="text-right text-slate-800">{{ $pinjaman->return_note }}</dd>
+                </div>
+            @endif
+
             @if($pinjaman->return_requested_at)
                 <div class="flex items-start justify-between gap-4 border-b border-slate-100 pb-2">
                     <dt class="shrink-0 text-slate-500">Pengajuan kembali</dt>
@@ -96,7 +114,7 @@
 
             @if($pinjaman->catatan)
                 <div class="flex items-start justify-between gap-4">
-                    <dt class="shrink-0 text-slate-500">Catatan</dt>
+                    <dt class="shrink-0 text-slate-500">Catatan pinjam</dt>
                     <dd class="text-right text-slate-800">{{ $pinjaman->catatan }}</dd>
                 </div>
             @endif

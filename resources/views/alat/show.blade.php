@@ -16,7 +16,11 @@
     ][$alat->status] ?? 'bg-slate-100 text-slate-600';
 
     $statusTeks  = $menungguKembali ? 'Menunggu diterima' : $alat->statusLabel();
-    $statusWarna = $menungguKembali ? 'bg-amber-100 text-amber-700' : $warna;
+
+    $tidakLengkap = $alat->status === \App\Models\Tool::STATUS_TERSEDIA
+        && $alat->kondisi === \App\Models\Tool::KONDISI_TIDAK_LENGKAP;
+
+    $statusWarna = $menungguKembali || $tidakLengkap ? 'bg-amber-100 text-amber-700' : $warna;
 @endphp
 
 <div class="space-y-4">
@@ -72,7 +76,17 @@
                 </dl>
 
                 @if($alat->note)
-                    <p class="text-sm text-slate-600">{{ $alat->note }}</p>
+                    <div class="rounded-lg border px-3 py-2 text-sm
+                        {{ $tidakLengkap
+                            ? 'border-amber-200 bg-amber-50 text-amber-900'
+                            : ($alat->status === \App\Models\Tool::STATUS_RUSAK
+                                ? 'border-red-200 bg-red-50 text-red-800'
+                                : 'border-slate-200 bg-slate-50 text-slate-600') }}">
+                        @if($tidakLengkap || $alat->status === \App\Models\Tool::STATUS_RUSAK)
+                            <span class="font-semibold">Catatan kondisi:</span>
+                        @endif
+                        {{ $alat->note }}
+                    </div>
                 @endif
 
                 @if($aktif)
@@ -119,13 +133,24 @@
                     @endif
 
                     @if($bolehKembalikan && $aktif)
-                        <form method="POST" action="{{ route('alat.kembali', $aktif->id) }}"
-                              onsubmit="return confirm('{{ $bolehMeminjamkan ? 'Kembalikan' : 'Ajukan pengembalian' }} {{ $alat->name }} ({{ $alat->code }})?')">
-                            @csrf
-                            <button type="submit" class="px-3 py-2 rounded-lg bg-amber-500 text-white text-sm font-semibold hover:bg-amber-600">
-                                {{ $bolehMeminjamkan ? 'Kembalikan' : 'Ajukan Kembali' }}
+                        @if($bolehMeminjamkan)
+                            <button type="button"
+                                    class="px-3 py-2 rounded-lg bg-amber-500 text-white text-sm font-semibold hover:bg-amber-600"
+                                    data-kembalikan-card
+                                    data-loan-id="{{ $aktif->id }}"
+                                    data-nama="{{ $alat->name }}"
+                                    data-kode="{{ $alat->code }}">
+                                Kembalikan
                             </button>
-                        </form>
+                        @else
+                            <form method="POST" action="{{ route('alat.kembali', $aktif->id) }}"
+                                  onsubmit="return confirm('Ajukan pengembalian {{ $alat->name }} ({{ $alat->code }})?')">
+                                @csrf
+                                <button type="submit" class="px-3 py-2 rounded-lg bg-amber-500 text-white text-sm font-semibold hover:bg-amber-600">
+                                    Ajukan Kembali
+                                </button>
+                            </form>
+                        @endif
                     @endif
 
                     @if($bolehTulis)
@@ -215,10 +240,23 @@
                                 </p>
                             </td>
                             <td class="px-4 py-2.5">
-                                <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold
-                                    {{ $pinjaman->returned_at !== null ? 'bg-green-100 text-green-700' : ($pinjaman->menungguPenerimaan() ? 'bg-amber-100 text-amber-700' : 'bg-blue-100 text-blue-700') }}">
+                                @php
+                                    $warnaStatusPinjaman = $pinjaman->returned_at !== null
+                                        ? ($pinjaman->return_condition === \App\Models\ToolLoan::KONDISI_RUSAK
+                                            ? 'bg-red-100 text-red-700'
+                                            : ($pinjaman->return_condition === \App\Models\ToolLoan::KONDISI_TIDAK_LENGKAP
+                                                ? 'bg-amber-100 text-amber-700'
+                                                : 'bg-green-100 text-green-700'))
+                                        : ($pinjaman->menungguPenerimaan()
+                                            ? 'bg-amber-100 text-amber-700'
+                                            : 'bg-blue-100 text-blue-700');
+                                @endphp
+                                <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold {{ $warnaStatusPinjaman }}">
                                     {{ $pinjaman->statusLabel() }}
                                 </span>
+                                @if($pinjaman->returned_at !== null && $pinjaman->return_note)
+                                    <p class="mt-1 max-w-[14rem] text-[11px] text-slate-500">{{ $pinjaman->return_note }}</p>
+                                @endif
                             </td>
                             <td class="px-4 py-2.5 text-xs text-slate-600">
                                 <p>Dipinjam: {{ $pinjaman->borrowed_at?->format('d/m/Y H:i') ?? '-' }}</p>
@@ -254,6 +292,7 @@
         'daftarDepartemen' => $daftarDepartemen,
         'aksiPinjamkan'    => route('alat.pinjamkan'),
     ])
+    @include('tools.partials._modal-kembali')
 @endif
 
 @if($bolehTulis)

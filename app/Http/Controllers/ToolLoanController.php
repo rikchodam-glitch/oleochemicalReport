@@ -12,6 +12,7 @@ use App\Services\ToolLendingService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
 /**
@@ -167,7 +168,28 @@ class ToolLoanController extends Controller
         $data = $request->validate([
             'loan_ids'   => ['required', 'array'],
             'loan_ids.*' => ['integer', 'exists:tool_loans,id'],
+            'conditions' => ['nullable', 'array'],
+            'conditions.*' => ['nullable', Rule::in(array_keys(ToolLoan::KONDISI))],
+            'notes'      => ['nullable', 'array'],
+            'notes.*'    => ['nullable', 'string', 'max:1000'],
         ]);
+
+        $kondisi = [];
+        $catatan = [];
+
+        foreach ($data['loan_ids'] as $loanId) {
+            $nilai = $data['conditions'][$loanId] ?? ToolLoan::KONDISI_LENGKAP;
+            $rem   = trim((string) ($data['notes'][$loanId] ?? ''));
+
+            if ($nilai !== ToolLoan::KONDISI_LENGKAP && $rem === '') {
+                throw ValidationException::withMessages([
+                    'notes' => 'Catatan wajib diisi untuk kondisi Tidak Lengkap atau Rusak.',
+                ]);
+            }
+
+            $kondisi[$loanId] = $nilai;
+            $catatan[$loanId] = $nilai === ToolLoan::KONDISI_LENGKAP ? null : $rem;
+        }
 
         $user   = $request->user();
         $keeper = $user?->technician;
@@ -177,7 +199,9 @@ class ToolLoanController extends Controller
             $data['loan_ids'],
             $jenis,
             $jenis === ToolLoan::HANDLED_KEEPER ? $keeper : null,
-            $jenis === ToolLoan::HANDLED_ADMIN ? $user : null
+            $jenis === ToolLoan::HANDLED_ADMIN ? $user : null,
+            $kondisi,
+            $catatan
         );
 
         return back()->with('success', $jumlah . ' alat berhasil dikembalikan.');

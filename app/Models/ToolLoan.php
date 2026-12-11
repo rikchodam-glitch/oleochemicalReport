@@ -32,6 +32,16 @@ class ToolLoan extends Model
         self::HANDLED_ADMIN  => 'Administrator',
     ];
 
+    public const KONDISI_LENGKAP       = 'lengkap';
+    public const KONDISI_TIDAK_LENGKAP = 'tidak_lengkap';
+    public const KONDISI_RUSAK         = 'rusak';
+
+    public const KONDISI = [
+        self::KONDISI_LENGKAP       => 'Lengkap',
+        self::KONDISI_TIDAK_LENGKAP => 'Tidak Lengkap',
+        self::KONDISI_RUSAK         => 'Rusak',
+    ];
+
     protected $fillable = [
         'kode',
         'tool_id',
@@ -45,6 +55,8 @@ class ToolLoan extends Model
         'borrower_department_nama',
         'borrowed_at',
         'returned_at',
+        'return_condition',
+        'return_note',
         'return_requested_at',
         'return_requested_by_type',
         'return_requested_by_technician_id',
@@ -202,6 +214,14 @@ class ToolLoan extends Model
         }
 
         return $this->menungguPenerimaan() ? 'Menunggu diterima' : 'Dipinjam';
+    }
+
+    /**
+     * Label kondisi pengembalian. Pinjaman lama tanpa kondisi dianggap lengkap.
+     */
+    public function returnConditionLabel(): string
+    {
+        return self::KONDISI[$this->return_condition] ?? self::KONDISI[self::KONDISI_LENGKAP];
     }
 
     /**

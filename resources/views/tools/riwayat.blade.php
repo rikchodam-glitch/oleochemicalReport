@@ -91,9 +91,7 @@
         </form>
     </details>
 
-    <form method="POST" action="{{ route('tools.loans.kembalikan-banyak') }}" class="space-y-3">
-        @csrf
-
+    <div class="space-y-3">
         @forelse($grup as $kunci => $pinjamanGrup)
             @php
                 $pertama = $pinjamanGrup->first();
@@ -157,7 +155,9 @@
                     @foreach($pinjamanGrup as $pinjaman)
                         <div class="flex flex-wrap items-center gap-2 px-3 py-2.5">
                             @if($pinjaman->returned_at === null)
-                                <input type="checkbox" name="loan_ids[]" value="{{ $pinjaman->id }}" data-box-item
+                                <input type="checkbox" value="{{ $pinjaman->id }}" data-box-item
+                                       data-nama="{{ $pinjaman->tool_name }}"
+                                       data-kode="{{ $pinjaman->tool_code }}"
                                        class="rounded border-slate-300">
                             @else
                                 <span class="w-4"></span>
@@ -175,10 +175,26 @@
                                 <p>{{ $pinjaman->returned_at?->format('d/m/Y H:i') ?? '-' }}</p>
                             </div>
 
-                            <span class="rounded-full px-2 py-0.5 text-[10px] font-semibold
-                                {{ $pinjaman->returned_at !== null ? 'bg-green-100 text-green-700' : ($pinjaman->menungguPenerimaan() ? 'bg-amber-100 text-amber-700' : 'bg-blue-100 text-blue-700') }}">
+                            @php
+                                $warnaStatusPinjaman = $pinjaman->returned_at !== null
+                                    ? ($pinjaman->return_condition === \App\Models\ToolLoan::KONDISI_RUSAK
+                                        ? 'bg-red-100 text-red-700'
+                                        : ($pinjaman->return_condition === \App\Models\ToolLoan::KONDISI_TIDAK_LENGKAP
+                                            ? 'bg-amber-100 text-amber-700'
+                                            : 'bg-green-100 text-green-700'))
+                                    : ($pinjaman->menungguPenerimaan()
+                                        ? 'bg-amber-100 text-amber-700'
+                                        : 'bg-blue-100 text-blue-700');
+                            @endphp
+                            <span class="rounded-full px-2 py-0.5 text-[10px] font-semibold {{ $warnaStatusPinjaman }}">
                                 {{ $pinjaman->statusLabel() }}
                             </span>
+
+                            @if($pinjaman->returned_at !== null && $pinjaman->return_note)
+                                <span class="max-w-[12rem] truncate text-[11px] text-slate-500" title="{{ $pinjaman->return_note }}">
+                                    {{ $pinjaman->return_note }}
+                                </span>
+                            @endif
 
                             @if($pinjaman->tool_id)
                                 <a href="{{ route('alat.show', $pinjaman->tool_id) }}" class="text-[11px] font-semibold text-slate-500 hover:text-slate-800">Log</a>
@@ -199,12 +215,16 @@
                     <input type="checkbox" id="pilih-semua-riwayat" class="rounded border-slate-300">
                     Pilih semua alat yang masih dipinjam
                 </label>
-                <button type="submit" class="rounded-lg bg-teal-600 px-4 py-2 text-xs font-semibold text-white hover:bg-teal-700">
+                <button type="button" id="tombol-kembalikan-terpilih" class="rounded-lg bg-teal-600 px-4 py-2 text-xs font-semibold text-white hover:bg-teal-700">
                     Kembalikan terpilih
                 </button>
             </div>
         @endif
-    </form>
+    </div>
+
+    @if($bolehTulis)
+        @include('tools.partials._modal-kembali')
+    @endif
 </div>
 @endsection
 
@@ -233,6 +253,29 @@
             });
         });
     });
+
+    const tombolKembali = document.getElementById('tombol-kembalikan-terpilih');
+
+    if (tombolKembali) {
+        tombolKembali.addEventListener('click', function () {
+            const items = Array.from(document.querySelectorAll('[data-box-item]:checked')).map(function (item) {
+                return {
+                    id: item.value,
+                    nama: item.dataset.nama || '',
+                    kode: item.dataset.kode || '',
+                };
+            });
+
+            if (items.length === 0) {
+                window.alert('Pilih minimal satu alat yang masih dipinjam.');
+                return;
+            }
+
+            if (typeof window.bukaModalKembali === 'function') {
+                window.bukaModalKembali(items);
+            }
+        });
+    }
 })();
 </script>
 @endpush

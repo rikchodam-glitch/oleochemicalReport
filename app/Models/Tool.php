@@ -23,6 +23,9 @@ class Tool extends Model
     public const STATUS_DIPAKAI  = 'dipakai';
     public const STATUS_RUSAK    = 'rusak';
 
+    public const KONDISI_LENGKAP       = 'lengkap';
+    public const KONDISI_TIDAK_LENGKAP = 'tidak_lengkap';
+
     /**
      * Label status untuk tampilan.
      */
@@ -39,6 +42,7 @@ class Tool extends Model
         'code',
         'photo_path',
         'status',
+        'kondisi',
         'note',
     ];
 
@@ -111,6 +115,15 @@ class Tool extends Model
     public function statusLabel(): string
     {
         return self::STATUS[$this->status] ?? ucfirst((string) $this->status);
+    }
+
+    /**
+     * Apakah unit tersedia tetapi kondisinya tidak lengkap.
+     */
+    public function tidakLengkap(): bool
+    {
+        return $this->status === self::STATUS_TERSEDIA
+            && $this->kondisi === self::KONDISI_TIDAK_LENGKAP;
     }
 
     /**
