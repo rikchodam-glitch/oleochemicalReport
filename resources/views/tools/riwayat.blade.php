@@ -10,9 +10,15 @@
 @endsection
 
 @section('content')
+@php
+    $namaBulan = [
+        1 => 'Januari', 2 => 'Februari', 3 => 'Maret', 4 => 'April',
+        5 => 'Mei', 6 => 'Juni', 7 => 'Juli', 8 => 'Agustus',
+        9 => 'September', 10 => 'Oktober', 11 => 'November', 12 => 'Desember',
+    ];
+@endphp
 <div class="space-y-4">
     @include('tools.partials._tabs')
-    @include('tools.partials._tabs-riwayat')
 
     @if(session('success'))
         <x-alert type="success">{{ session('success') }}</x-alert>
@@ -46,16 +52,18 @@
 
     @include('partials._pencarian-entitas', [
         'aksi'              => route('tools.loans.index'),
-        'saranUrl'          => route('tools.cari'),
+        'saranUrl'          => route('tools.loans.cari'),
         'idInput'           => 'riwayatSearch',
-        'placeholder'       => 'Cari kode, alat, peminjam, atau Tools Box...',
+        'placeholder'       => 'Cari kode pinjaman, alat, peminjam, atau Tools Box...',
         'kataKunci'         => $cari,
-        'total'             => $grup->flatten()->count(),
+        'total'             => $daftar->total(),
         'satuan'            => 'transaksi',
-        'petunjuk'          => 'Pencarian mencakup kode pinjaman, nama/kode alat, peminjam, dan nama Tools Box.',
+        'petunjuk'          => 'Pencarian mencakup kode pinjaman, nama/kode alat, peminjam, departemen, lemari/rak, dan Tools Box.',
         'namaInput'         => 'q',
         'filterTersembunyi' => array_filter([
             'status' => $status,
+            'bulan'  => $bulan,
+            'tahun'  => $tahun,
             'lokasi' => request('lokasi'),
             'rak'    => request('rak'),
         ]),
@@ -64,7 +72,7 @@
     <details class="rounded-xl border border-slate-200 bg-white">
         <summary class="flex cursor-pointer list-none items-center justify-between px-4 py-3 text-sm font-semibold text-slate-700 hover:bg-slate-50">
             <span>Filter lanjutan</span>
-            <span class="text-xs font-normal text-slate-400">Status, lemari, rak</span>
+            <span class="text-xs font-normal text-slate-400">Status, bulan/tahun, lemari, rak</span>
         </summary>
         <form method="GET" action="{{ route('tools.loans.index') }}"
               class="border-t border-slate-100 p-3 sm:p-4 flex flex-wrap items-end gap-2">
@@ -77,6 +85,26 @@
                     <option value="semua" @selected($status === 'semua')>Semua</option>
                     <option value="aktif" @selected($status === 'aktif')>Masih dipinjam</option>
                     <option value="selesai" @selected($status === 'selesai')>Sudah dikembalikan</option>
+                </select>
+            </div>
+            <div>
+                <label class="block text-xs font-medium text-slate-600 mb-1">Bulan</label>
+                <select name="bulan" onchange="if (this.value !== '' && this.form.tahun.value === '') { this.form.tahun.value = '{{ now()->year }}'; } this.form.requestSubmit()"
+                        class="rounded-lg border-slate-300 text-sm focus:border-teal-500 focus:ring-teal-500">
+                    <option value="">Semua bulan</option>
+                    @foreach($namaBulan as $angka => $label)
+                        <option value="{{ $angka }}" @selected((int) $bulan === $angka)>{{ $label }}</option>
+                    @endforeach
+                </select>
+            </div>
+            <div>
+                <label class="block text-xs font-medium text-slate-600 mb-1">Tahun</label>
+                <select name="tahun" onchange="this.form.requestSubmit()"
+                        class="rounded-lg border-slate-300 text-sm focus:border-teal-500 focus:ring-teal-500">
+                    <option value="">Semua tahun</option>
+                    @foreach($daftarTahun as $th)
+                        <option value="{{ $th }}" @selected((int) $tahun === (int) $th)>{{ $th }}</option>
+                    @endforeach
                 </select>
             </div>
             <div>
@@ -232,6 +260,12 @@
             </div>
         @endif
     </div>
+
+    @if($daftar->hasPages())
+        <div class="rounded-xl border border-slate-200 bg-white px-4 py-3">
+            {{ $daftar->links() }}
+        </div>
+    @endif
 
     @if($bolehTulis)
         @include('tools.partials._modal-kembali')

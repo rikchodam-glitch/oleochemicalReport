@@ -44,6 +44,7 @@ use App\Http\Controllers\ToolController;
 use App\Http\Controllers\ToolFormController;
 use App\Http\Controllers\ToolKeeperController;
 use App\Http\Controllers\ToolLoanController;
+use App\Http\Controllers\ToolLoanSearchController;
 use App\Http\Controllers\ToolSearchController;
 use App\Http\Controllers\UserController;
 use App\Http\Controllers\WorkOrderController;
@@ -379,6 +380,7 @@ Route::post('/assets/unlinked-funcloc/run-sync', [AssetController::class, 'runAu
         Route::post('/alat', [ToolController::class, 'simpanTool'])->name('items.store');
         Route::put('/alat/{tool}', [ToolController::class, 'ubahTool'])->name('items.update');
         Route::delete('/alat/{tool}', [ToolController::class, 'hapusTool'])->name('items.destroy');
+        Route::get('/riwayat/cari', ToolLoanSearchController::class)->middleware('throttle:120,1')->name('loans.cari');
         Route::get('/riwayat', [ToolLoanController::class, 'index'])->name('loans.index');
         Route::post('/pinjamkan', [ToolLoanController::class, 'store'])->name('loans.store');
         Route::post('/pinjaman/{toolLoan}/kembali', [ToolLoanController::class, 'kembalikan'])->name('loans.kembalikan');

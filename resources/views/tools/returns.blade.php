@@ -19,7 +19,6 @@
 <div class="space-y-4">
     @if($tampilTabs)
         @include('tools.partials._tabs')
-        @include('tools.partials._tabs-riwayat')
     @else
         <div class="flex items-center justify-between gap-3">
             <div>
