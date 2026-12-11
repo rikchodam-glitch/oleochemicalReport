@@ -423,3 +423,12 @@ penyerahan dan penerimaan, serta catatan.
   mereset penanda Tidak Lengkap.
 - Kolom baru: `tool_loans.return_condition`, `tool_loans.return_note`, dan
   `tools.kondisi`. Pinjaman lama tanpa kondisi dianggap Lengkap.
+## PINDAH RINGKASAN DASHBOARD - 11/12/2026
+
+- Status bar **Total / Tersedia / Dipakai / Rusak / Kembali** di Dashboard Tools
+  dihapus.
+- **Total Alat** dipindah ke halaman **Setting**.
+- Hitungan alat **Tidak Lengkap** dan **Rusak** ditampilkan di halaman
+  **Riwayat**.
+- Popup pengembalian kini ikut mengirim `loan_ids` sehingga aksi Kembalikan
+  tidak lagi ditolak dengan pesan "The loan ids field is required".

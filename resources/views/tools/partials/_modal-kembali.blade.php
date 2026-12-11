@@ -38,7 +38,7 @@
                 <p class="text-sm font-semibold text-slate-900" data-nama></p>
                 <p class="font-mono text-[11px] text-slate-400" data-kode></p>
             </div>
-            <input type="hidden" data-input-id>
+            <input type="hidden" name="loan_ids[]" data-input-id>
         </div>
 
         <div class="mt-2 grid grid-cols-3 gap-1.5">

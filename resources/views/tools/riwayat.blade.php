@@ -33,6 +33,17 @@
         <p class="text-xs text-slate-500">Dikelompokkan berdasarkan Tools Box; pengembalian diperiksa tool keeper.</p>
     </div>
 
+    <div class="grid grid-cols-2 gap-2 sm:max-w-xs">
+        <div class="rounded-xl border border-amber-200 bg-amber-50 px-3 py-2">
+            <p class="text-[10px] font-semibold uppercase tracking-wide text-amber-700">Tidak Lengkap</p>
+            <p class="text-lg font-bold text-amber-700">{{ $jumlahTidakLengkap }}</p>
+        </div>
+        <div class="rounded-xl border border-red-200 bg-red-50 px-3 py-2">
+            <p class="text-[10px] font-semibold uppercase tracking-wide text-red-700">Rusak</p>
+            <p class="text-lg font-bold text-red-700">{{ $jumlahRusak }}</p>
+        </div>
+    </div>
+
     @include('partials._pencarian-entitas', [
         'aksi'              => route('tools.loans.index'),
         'saranUrl'          => route('tools.cari'),
