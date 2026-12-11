@@ -59,14 +59,13 @@ test('menu management tools menggabungkan setting dan riwayat', function () {
         ->get(route('tools.loans.index'))
         ->assertOk()
         ->assertSee('Riwayat Peminjaman')
-        ->assertSee('Barang Kembali')
-        ->assertSee('Peminjaman');
+        ->assertSee('Peminjaman')
+        ->assertDontSee('Barang Kembali');
 
     $this->actingAs($this->admin)
         ->get(route('tools.returns.index'))
         ->assertOk()
-        ->assertSee('Barang Kembali')
-        ->assertSee('Peminjaman');
+        ->assertSee('Barang Kembali');
 });
 
 test('rak baru langsung muncul di pilihan form tambah alat', function () {

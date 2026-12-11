@@ -432,3 +432,20 @@ penyerahan dan penerimaan, serta catatan.
   **Riwayat**.
 - Popup pengembalian kini ikut mengirim `loan_ids` sehingga aksi Kembalikan
   tidak lagi ditolak dengan pesan "The loan ids field is required".
+## PENCARIAN, FILTER, DAN PAGINATION RIWAYAT - 11/12/2026
+
+- Sub-tab **Barang Kembali** dihapus dari halaman Riwayat. Halaman Barang
+  Kembali tetap dapat dibuka dari halaman Peminjaman Alat untuk keeper.
+- Riwayat menampilkan **25 transaksi per halaman**; tombol nomor halaman
+  (1, 2, 3, dst.) muncul otomatis bila hasil lebih dari 25.
+- Filter riwayat mendapat pilihan **Bulan** dan **Tahun**:
+  - hanya tahun: seluruh transaksi pada tahun tersebut;
+  - bulan + tahun: transaksi pada bulan tersebut;
+  - hanya bulan: memakai tahun berjalan.
+- Pencarian riwayat memakai konsep yang sama dengan pencarian tools: kotak
+  pencarian dengan dropdown saran. Saran dikelompokkan menjadi **Kode
+  Pinjaman**, **Alat**, **Peminjam**, dan **Tools Box**. Pencarian mencakup kode
+  pinjaman, nama/kode alat, nama/NIK peminjam, departemen, Tools Box, lemari,
+  rak, petugas, serta catatan pinjam/pengembalian.
+- Endpoint saran: `GET /tools/riwayat/cari` (`tools.loans.cari`), memakai
+  `PencarianRiwayatToolService`.

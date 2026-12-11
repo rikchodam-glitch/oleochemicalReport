@@ -8,9 +8,11 @@ use App\Models\Tool;
 use App\Models\ToolBoxLoan;
 use App\Models\ToolLoan;
 use App\Models\ToolRack;
+use App\Services\PencarianRiwayatToolService;
 use App\Services\ToolLendingService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
@@ -20,12 +22,14 @@ use Illuminate\View\View;
  */
 class ToolLoanController extends Controller
 {
-    public function __construct(private ToolLendingService $peminjaman)
-    {
+    public function __construct(
+        private ToolLendingService $peminjaman,
+        private PencarianRiwayatToolService $pencarian
+    ) {
     }
 
     /**
-     * Daftar riwayat peminjaman dengan filter.
+     * Daftar riwayat peminjaman dengan filter, pencarian, dan pagination.
      */
     public function index(Request $request): View
     {
@@ -35,7 +39,17 @@ class ToolLoanController extends Controller
 
         $cari = trim((string) $request->query('q', ''));
 
-        $daftar = ToolLoan::query()
+        $bulan = (int) $request->query('bulan', 0);
+        $bulan = $bulan >= 1 && $bulan <= 12 ? $bulan : null;
+
+        $tahun = (string) $request->query('tahun', '');
+        $tahun = preg_match('/^\d{4}$/', $tahun) === 1 ? (int) $tahun : null;
+
+        if ($bulan !== null && $tahun === null) {
+            $tahun = (int) now()->year;
+        }
+
+        $query = ToolLoan::query()
             ->with([
                 'tool.rack.location',
                 'technician',
@@ -49,48 +63,72 @@ class ToolLoanController extends Controller
             ])
             ->when($status === 'aktif', fn ($query) => $query->aktif())
             ->when($status === 'selesai', fn ($query) => $query->selesai())
-            ->when($cari !== '', function ($query) use ($cari): void {
-                $query->where(function ($sub) use ($cari): void {
-                    $sub->where('kode', 'like', '%' . $cari . '%')
-                        ->orWhere('tool_name', 'like', '%' . $cari . '%')
-                        ->orWhere('tool_code', 'like', '%' . $cari . '%')
-                        ->orWhere('borrower_name', 'like', '%' . $cari . '%')
-                        ->orWhereHas('technician', function ($t) use ($cari): void {
-                            $t->where('name', 'like', '%' . $cari . '%')
-                                ->orWhere('nik', 'like', '%' . $cari . '%');
-                        })
-                        ->orWhereHas('boxLoan', fn ($box) => $box->where('name', 'like', '%' . $cari . '%'));
-                });
-            })
+            ->when($cari !== '', fn ($query) => $this->pencarian->terapkan($query, $cari))
             ->when($request->filled('lokasi'), function ($query) use ($request): void {
                 $query->whereHas('tool.rack', fn ($rak) => $rak->where('tool_location_id', $request->query('lokasi')));
             })
             ->when($request->filled('rak'), function ($query) use ($request): void {
                 $query->whereHas('tool', fn ($alat) => $alat->where('tool_rack_id', $request->query('rak')));
             })
-            ->orderByDesc('borrowed_at')
-            ->orderByDesc('id')
-            ->get();
+            ->when($tahun !== null, function ($query) use ($tahun, $bulan): void {
+                $mulai = Carbon::create($tahun, $bulan ?? 1, 1);
 
-        $grup = $daftar->groupBy(
+                if ($bulan !== null) {
+                    $query->whereBetween('borrowed_at', [$mulai->copy()->startOfMonth(), $mulai->copy()->endOfMonth()]);
+                } else {
+                    $query->whereBetween('borrowed_at', [$mulai->copy()->startOfYear(), $mulai->copy()->endOfYear()]);
+                }
+            })
+            ->orderByDesc('borrowed_at')
+            ->orderByDesc('id');
+
+        $daftar = $query->paginate(25)->withQueryString();
+
+        $grup = $daftar->getCollection()->groupBy(
             fn (ToolLoan $loan): string => $loan->tool_box_loan_id !== null
                 ? 'box-' . $loan->tool_box_loan_id
                 : 'loan-' . $loan->id
         );
 
         return view('tools.riwayat', [
-            'grup'             => $grup,
-            'status'           => $status,
-            'cari'             => $cari,
-            'daftarLokasi'     => \App\Models\ToolLocation::query()->orderBy('name')->get(['id', 'name']),
-            'daftarRak'        => ToolRack::query()->orderBy('name')->get(['id', 'tool_location_id', 'name']),
-            'bolehTulis'       => (bool) auth()->user()?->bolehMenulisTools(),
+            'grup'               => $grup,
+            'daftar'             => $daftar,
+            'status'             => $status,
+            'cari'               => $cari,
+            'bulan'              => $bulan,
+            'tahun'              => $tahun,
+            'daftarTahun'        => $this->daftarTahun($tahun),
+            'daftarLokasi'       => \App\Models\ToolLocation::query()->orderBy('name')->get(['id', 'name']),
+            'daftarRak'          => ToolRack::query()->orderBy('name')->get(['id', 'tool_location_id', 'name']),
+            'bolehTulis'         => (bool) auth()->user()?->bolehMenulisTools(),
             'jumlahTidakLengkap' => Tool::query()
                 ->where('status', Tool::STATUS_TERSEDIA)
                 ->where('kondisi', Tool::KONDISI_TIDAK_LENGKAP)
                 ->count(),
-            'jumlahRusak'      => Tool::query()->where('status', Tool::STATUS_RUSAK)->count(),
+            'jumlahRusak'        => Tool::query()->where('status', Tool::STATUS_RUSAK)->count(),
         ]);
+    }
+
+    /**
+     * Daftar tahun yang bisa dipilih pada filter riwayat.
+     *
+     * @return array<int,int>
+     */
+    private function daftarTahun(?int $tahunAktif): array
+    {
+        $awal = ToolLoan::query()->min('borrowed_at');
+        $tahunAwal = $awal !== null ? (int) substr((string) $awal, 0, 4) : (int) now()->year;
+        $tahunSekarang = (int) now()->year;
+        $tahunTertinggi = max($tahunSekarang, $tahunAwal);
+
+        $daftar = range($tahunTertinggi, min($tahunAwal, $tahunSekarang));
+
+        if ($tahunAktif !== null && ! in_array($tahunAktif, $daftar, true)) {
+            $daftar[] = $tahunAktif;
+            rsort($daftar);
+        }
+
+        return $daftar;
     }
 
     /**

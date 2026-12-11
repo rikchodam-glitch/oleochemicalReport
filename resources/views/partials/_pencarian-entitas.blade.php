@@ -151,11 +151,16 @@
                                                 <path stroke-linecap="round" stroke-linejoin="round" d="M8 9l3 3-3 3m5 0l3-3-3-3M5 5h14a2 2 0 012 2v10a2 2 0 01-2 2H5a2 2 0 01-2-2V7a2 2 0 012-2z"/>
                                             </svg>
                                         </template>
+                                        <template x-if="! ['aset', 'perangkat', 'tipe', 'lokasi', 'plant', 'vlan'].includes(kelompok.tipe)">
+                                            <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
+                                                <path stroke-linecap="round" stroke-linejoin="round" d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
+                                            </svg>
+                                        </template>
                                     </span>
 
                                     <span class="min-w-0 flex-1">
                                         <span class="block text-sm font-medium text-slate-800"
-                                              :class="['aset', 'perangkat', 'lokasi'].includes(kelompok.tipe) ? 'font-mono' : ''"
+                                              :class="['aset', 'perangkat', 'lokasi', 'kode'].includes(kelompok.tipe) ? 'font-mono' : ''"
                                               x-html="sorot(item.judul)"></span>
                                         <span class="block text-xs text-slate-500"
                                               x-html="sorot(item.subjudul)"></span>
