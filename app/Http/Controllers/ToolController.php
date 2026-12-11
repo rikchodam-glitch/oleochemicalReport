@@ -82,8 +82,6 @@ class ToolController extends Controller
             'daftar'           => $daftar,
             'kataKunci'        => $kataKunci,
             'filter'           => $filter,
-            'ringkasan'        => $this->ringkasan(),
-            'jumlahKembali'    => ToolLoan::query()->menungguKembali()->count(),
             'daftarLokasi'     => ToolLocation::query()->orderBy('name')->get(['id', 'name']),
             'daftarRak'        => ToolRack::query()->with('location')->orderBy('name')->get(),
             'daftarKelompok'   => ToolGroup::query()->withCount('tools')->orderBy('name')->get(),
@@ -116,6 +114,7 @@ class ToolController extends Controller
                     ->with(['tools.group', 'tools.rack.location'])])
                 ->orderBy('name')
                 ->get(),
+            'totalAlat'      => Tool::query()->count(),
             'bolehTulis'     => (bool) auth()->user()?->bolehMenulisTools(),
         ]);
     }
@@ -602,20 +601,6 @@ class ToolController extends Controller
             ->when($filter['jenis'] !== null, fn ($q) => $q->whereHas('group', fn ($grup) => $grup->where('tool_type_id', $filter['jenis'])))
             ->when($filter['grup'] !== null, fn ($q) => $q->where('tool_group_id', $filter['grup']))
             ->when($filter['status'] !== null, fn ($q) => $q->where('status', $filter['status']));
-    }
-
-    /**
-     * @return array<string,int>
-     */
-    private function ringkasan(): array
-    {
-        return [
-            'total'    => Tool::query()->count(),
-            'tersedia' => Tool::query()->where('status', Tool::STATUS_TERSEDIA)->count(),
-            'dipakai'  => Tool::query()->where('status', Tool::STATUS_DIPAKAI)->count(),
-            'rusak'    => Tool::query()->where('status', Tool::STATUS_RUSAK)->count(),
-            'kembali'  => ToolLoan::query()->menungguKembali()->count(),
-        ];
     }
 
     /**

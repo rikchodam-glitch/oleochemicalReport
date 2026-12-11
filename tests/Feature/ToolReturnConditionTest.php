@@ -114,6 +114,7 @@ test('card alat yang dipinjam menampilkan tombol kembalikan dan modal kondisi', 
         ->assertSee('data-kembalikan-card', false)
         ->assertSee('data-loan-id="' . $loan->id . '"', false)
         ->assertSee('id="modal-kembali"', false)
+        ->assertSee('name="loan_ids[]"', false)
         ->assertSee('window.__modalKembaliTerpasang', false);
 });
 

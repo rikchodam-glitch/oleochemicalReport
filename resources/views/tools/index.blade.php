@@ -44,29 +44,6 @@
         @endif
     </div>
 
-    <div class="grid grid-cols-5 gap-1 sm:gap-2">
-        <div class="flex min-w-0 flex-col items-center justify-center gap-0.5 rounded-lg border border-slate-200 bg-white px-1 py-1.5 sm:flex-row sm:justify-between sm:gap-2 sm:px-3 sm:py-2">
-            <span class="text-[8px] font-medium uppercase leading-none tracking-wide text-slate-500 sm:text-[10px]">Total</span>
-            <span class="text-sm font-bold leading-none text-slate-900 sm:text-lg">{{ $ringkasan['total'] }}</span>
-        </div>
-        <div class="flex min-w-0 flex-col items-center justify-center gap-0.5 rounded-lg border border-slate-200 bg-white px-1 py-1.5 sm:flex-row sm:justify-between sm:gap-2 sm:px-3 sm:py-2">
-            <span class="text-[8px] font-medium uppercase leading-none tracking-wide text-slate-500 sm:text-[10px]">Tersedia</span>
-            <span class="text-sm font-bold leading-none text-green-600 sm:text-lg">{{ $ringkasan['tersedia'] }}</span>
-        </div>
-        <div class="flex min-w-0 flex-col items-center justify-center gap-0.5 rounded-lg border border-slate-200 bg-white px-1 py-1.5 sm:flex-row sm:justify-between sm:gap-2 sm:px-3 sm:py-2">
-            <span class="text-[8px] font-medium uppercase leading-none tracking-wide text-slate-500 sm:text-[10px]">Dipakai</span>
-            <span class="text-sm font-bold leading-none text-amber-600 sm:text-lg">{{ $ringkasan['dipakai'] }}</span>
-        </div>
-        <div class="flex min-w-0 flex-col items-center justify-center gap-0.5 rounded-lg border border-slate-200 bg-white px-1 py-1.5 sm:flex-row sm:justify-between sm:gap-2 sm:px-3 sm:py-2">
-            <span class="text-[8px] font-medium uppercase leading-none tracking-wide text-slate-500 sm:text-[10px]">Rusak</span>
-            <span class="text-sm font-bold leading-none text-red-600 sm:text-lg">{{ $ringkasan['rusak'] }}</span>
-        </div>
-        <a href="{{ route('tools.returns.index') }}" class="flex min-w-0 flex-col items-center justify-center gap-0.5 rounded-lg border border-slate-200 bg-white px-1 py-1.5 sm:flex-row sm:justify-between sm:gap-2 sm:px-3 sm:py-2">
-            <span class="text-[8px] font-medium uppercase leading-none tracking-wide text-slate-500 sm:text-[10px]">Kembali</span>
-            <span class="text-sm font-bold leading-none text-amber-600 sm:text-lg">{{ $ringkasan['kembali'] }}</span>
-        </a>
-    </div>
-
     @include('partials._pencarian-entitas', [
         'aksi'              => route('tools.index'),
         'saranUrl'          => route('tools.cari'),

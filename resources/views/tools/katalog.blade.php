@@ -28,6 +28,13 @@
         </x-alert>
     @endif
 
+    <div class="grid grid-cols-1 gap-3 sm:max-w-[12rem]">
+        <div class="rounded-xl border border-slate-200 bg-white px-4 py-3">
+            <p class="text-[10px] font-medium uppercase tracking-wide text-slate-500">Total Alat</p>
+            <p class="mt-0.5 text-xl font-bold text-slate-900">{{ $totalAlat }}</p>
+        </div>
+    </div>
+
     <div class="grid grid-cols-1 gap-4 xl:grid-cols-5">
         <section class="rounded-xl border border-slate-200 bg-white xl:col-span-2">
             <div class="border-b border-slate-200 px-4 py-3">
