@@ -1,29 +1,25 @@
 # Papan Klaim: erik
 
-Diperbarui: 2026-12-11 10:14 WIB
+Diperbarui: 2026-12-11 11:05 WIB
 
-- Cabang aktif: `tugas/erik/kondisi-pengembalian-tools`
-- Mulai: 2026-12-11 10:14
+- Cabang aktif: `tugas/erik/perbaikan-kondisi-pengembalian`
+- Mulai: 2026-12-11 11:05
 - Status: SEDANG DIKERJAKAN (menunggu PR)
 - Modul/berkas yang disentuh:
-  - `database/migrations/2026_12_10_000001_add_return_condition_to_tool_loans_and_tools_table.php`
-  - `app/Models/Tool.php` — kolom `kondisi` dan helper tidak lengkap
-  - `app/Models/ToolLoan.php` — kondisi/catatan pengembalian
-  - `app/Services/ToolLendingService.php` — terapkan kondisi ke unit alat
-  - `app/Http/Controllers/ToolLoanController.php` — validasi kondisi per barang
-  - `app/Http/Controllers/ToolController.php` — data card + reset kondisi saat edit
-  - `app/Http/Controllers/AlatSayaController.php` — kondisi pada data card
-  - `resources/views/tools/partials/_modal-kembali.blade.php` — popup kondisi
-  - `resources/views/tools/partials/_kartu-ringkas.blade.php` — tombol Kembalikan
-  - `resources/views/tools/index.blade.php`, `riwayat.blade.php`, `returns.blade.php`
-  - `resources/views/alat/show.blade.php`, `alat/partials/_modal-pinjaman.blade.php`
-  - `tests/Feature/ToolReturnConditionTest.php`
+  - `resources/views/tools/partials/_modal-kembali.blade.php` — kirim `loan_ids`
+  - `app/Http/Controllers/ToolController.php` — hapus ringkasan dashboard, total setting
+  - `app/Http/Controllers/ToolLoanController.php` — hitungan Tidak Lengkap/Rusak
+  - `resources/views/tools/index.blade.php` — status bar dashboard dihapus
+  - `resources/views/tools/katalog.blade.php` — Total Alat di Setting
+  - `resources/views/tools/riwayat.blade.php` — kartu Tidak Lengkap/Rusak
+  - `tests/Feature/ToolReturnConditionTest.php` — cek `loan_ids`
   - `docs/33-management-tools.md`
-- Catatan: `php artisan test` 930 passed (4.857 assertions). `php artisan view:cache` sukses. Berkas kotor sesi lain tidak ikut di-commit.
+- Catatan: `php artisan test` 930 passed (4.858 assertions). `php artisan view:cache` dan `npm run build` sukses. Berkas kotor sesi lain tidak ikut di-commit.
 
 ## Riwayat
 - tugas/erik/selaraskan-data-cm-dengan-spreadsheet (mulai 2026-12-01 16:41) -> PR #92 masih terbuka
 - tugas/erik/perbaiki-kategori-analisis-report-cm (mulai 2026-12-07 11:10) -> PR #107 sudah di-merge
 - tugas/erik/rapikan-detail-tools (mulai 2026-12-10 09:43) -> PR #115 sudah di-merge
 - tugas/erik/klik-tengah-card-tools (mulai 2026-12-10 11:06) -> PR #116 sudah di-merge
-- tugas/erik/kondisi-pengembalian-tools (mulai 2026-12-11 10:14)
+- tugas/erik/kondisi-pengembalian-tools (mulai 2026-12-11 10:14) -> PR #117 sudah di-merge
+- tugas/erik/perbaikan-kondisi-pengembalian (mulai 2026-12-11 11:05)
