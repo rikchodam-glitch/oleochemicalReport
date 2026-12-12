@@ -252,6 +252,9 @@ class ToolLoanController extends Controller
 
     /**
      * Bukti pengembalian satu peminjaman Tools Box khusus Non-Teknisi.
+     *
+     * Daftar alat memakai penaut box asal supaya alat yang sudah dilepas dari
+     * grup saat dikembalikan bertahap tetap tercantum di bukti.
      */
     public function dokumen(Request $request, ToolBoxLoan $toolBoxLoan): View
     {
@@ -270,24 +273,24 @@ class ToolLoanController extends Controller
         );
 
         $toolBoxLoan->load([
-            'loans.tool.rack.location',
             'technician',
             'borrowerDepartment',
             'handlerTechnician',
             'handlerUser',
         ]);
 
+        $items = ToolLoan::query()
+            ->where(function ($query) use ($toolBoxLoan): void {
+                $query->where('tool_box_loan_id_asal', $toolBoxLoan->id)
+                    ->orWhere('tool_box_loan_id', $toolBoxLoan->id);
+            })
+            ->with('tool.rack.location')
+            ->orderBy('id')
+            ->get();
+
         return view('tools.dokumen-peminjaman', [
-            'dokumen' => $this->dataDokumen(
-                $toolBoxLoan->name,
-                $toolBoxLoan->peminjamLabel(),
-                $toolBoxLoan->borrower_type,
-                $toolBoxLoan->borrower_name,
-                $toolBoxLoan->borrowed_at,
-                $toolBoxLoan->returned_at,
-                $toolBoxLoan->handlerTechnician?->name ?? $toolBoxLoan->handlerUser?->name,
-                $toolBoxLoan->loans
-            ),
+            'boxLoan' => $toolBoxLoan,
+            'items'   => $items,
         ]);
     }
 
@@ -298,32 +301,5 @@ class ToolLoanController extends Controller
             403,
             'Hanya tool keeper atau administrator yang boleh membuka dokumen.'
         );
-    }
-
-    /**
-     * @param  \Illuminate\Support\Collection<int,ToolLoan> $items
-     * @return array<string,mixed>
-     */
-    private function dataDokumen(
-        string $nama,
-        string $peminjam,
-        string $borrowerType,
-        string $borrowerName,
-        mixed $borrowedAt,
-        mixed $returnedAt,
-        ?string $handler,
-        $items
-    ): array {
-        return [
-            'judul'        => 'Bukti Pengembalian Alat',
-            'nama'         => $nama,
-            'peminjam'     => $peminjam,
-            'borrower_type'=> $borrowerType,
-            'borrower_name'=> $borrowerName,
-            'borrowed_at'  => $borrowedAt,
-            'returned_at'  => $returnedAt,
-            'handler'      => $handler,
-            'items'        => $items,
-        ];
     }
 }

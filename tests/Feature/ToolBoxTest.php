@@ -118,6 +118,68 @@ test('pengembalian checklist menutup box dan dokumen non-teknisi dapat dibuka', 
         ->assertSee('Head of Dept. Maintenance');
 });
 
+test('bukti pengembalian memuat semua alat box dengan kondisi dan catatan meski kembali bertahap', function () {
+    $alat3 = Tool::create([
+        'tool_rack_id'  => $this->rak->id,
+        'tool_group_id' => $this->grup->id,
+        'name'          => 'Alat Box 3',
+        'code'          => 'BOX003',
+        'status'        => Tool::STATUS_TERSEDIA,
+    ]);
+
+    $this->box->tools()->sync([$this->alat1->id, $this->alat2->id, $alat3->id]);
+
+    $this->actingAs($this->admin)->post(route('tools.boxes.pinjam'), [
+        'tool_box_id'   => $this->box->id,
+        'borrower_type' => ToolLoan::BORROWER_NON_TEKNISI,
+        'borrower_name' => 'Tamu Box',
+    ])->assertRedirect();
+
+    $boxLoan = ToolBoxLoan::firstOrFail();
+    $loans   = ToolLoan::where('tool_box_loan_id', $boxLoan->id)->orderBy('id')->get();
+
+    expect($loans)->toHaveCount(3);
+
+    // Kembalikan satu per satu dengan kondisi berbeda; alat yang kembali lebih
+    // dulu dilepas dari grup box, jadi bukti harus memakai penaut box asal.
+    $this->actingAs($this->admin)->post(route('tools.loans.kembalikan-banyak'), [
+        'loan_ids'   => [$loans[0]->id],
+        'conditions' => [$loans[0]->id => ToolLoan::KONDISI_LENGKAP],
+    ])->assertRedirect();
+
+    $this->actingAs($this->admin)->post(route('tools.loans.kembalikan-banyak'), [
+        'loan_ids'   => [$loans[1]->id],
+        'conditions' => [$loans[1]->id => ToolLoan::KONDISI_TIDAK_LENGKAP],
+        'notes'      => [$loans[1]->id => 'Mata bor patah'],
+    ])->assertRedirect();
+
+    $this->actingAs($this->admin)->post(route('tools.loans.kembalikan-banyak'), [
+        'loan_ids'   => [$loans[2]->id],
+        'conditions' => [$loans[2]->id => ToolLoan::KONDISI_RUSAK],
+        'notes'      => [$loans[2]->id => 'Gagang retak'],
+    ])->assertRedirect();
+
+    expect($loans[0]->fresh()->tool_box_loan_id)->toBeNull()
+        ->and($loans[1]->fresh()->tool_box_loan_id)->toBeNull()
+        ->and($loans[2]->fresh()->tool_box_loan_id)->toBe($boxLoan->id)
+        ->and($boxLoan->fresh()->returned_at)->not->toBeNull();
+
+    $this->actingAs($this->admin)
+        ->get(route('tools.loans.dokumen', $boxLoan))
+        ->assertOk()
+        ->assertSee('Alat Box 1')
+        ->assertSee('Alat Box 2')
+        ->assertSee('Alat Box 3')
+        ->assertSee('Mata bor patah')
+        ->assertSee('Gagang retak')
+        ->assertSee('Tidak Lengkap')
+        ->assertSee('Rusak')
+        ->assertSee('hilang')
+        ->assertSee('Head of Dept. Maintenance')
+        ->assertSee('Tanda tangan')
+        ->assertSee('size: A4', false);
+});
+
 test('riwayat dikelompokkan per box dan pengembalian sebagian melepas alat dari box', function () {
     $this->actingAs($this->admin)->post(route('tools.boxes.pinjam'), [
         'tool_box_id'   => $this->box->id,
