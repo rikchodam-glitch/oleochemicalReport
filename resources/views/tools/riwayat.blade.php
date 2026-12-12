@@ -178,6 +178,18 @@
 
                 <div class="divide-y divide-slate-100">
                     @foreach($pinjamanGrup as $pinjaman)
+                        @php
+                            $warnaStatusPinjaman = $pinjaman->returned_at !== null
+                                ? ($pinjaman->return_condition === \App\Models\ToolLoan::KONDISI_RUSAK
+                                    ? 'bg-red-100 text-red-700'
+                                    : ($pinjaman->return_condition === \App\Models\ToolLoan::KONDISI_TIDAK_LENGKAP
+                                        ? 'bg-amber-100 text-amber-700'
+                                        : 'bg-green-100 text-green-700'))
+                                : ($pinjaman->menungguPenerimaan()
+                                    ? 'bg-amber-100 text-amber-700'
+                                    : 'bg-blue-100 text-blue-700');
+                            $labelStatusSingkat = $pinjaman->returned_at !== null ? 'Dikembalikan' : 'Dipinjam';
+                        @endphp
                         <div class="flex flex-wrap items-center gap-2 px-3 py-2.5">
                             @if($pinjaman->returned_at === null)
                                 <input type="checkbox" value="{{ $pinjaman->id }}" data-box-item
@@ -190,36 +202,26 @@
 
                             <div class="min-w-0 flex-1">
                                 <p class="truncate text-sm font-medium text-slate-800">{{ $pinjaman->tool_name }} <span class="font-mono text-xs text-slate-400">{{ $pinjaman->tool_code }}</span></p>
-                                <p class="text-[11px] text-slate-400">
-                                    {{ $pinjaman->kode }} · {{ $pinjaman->tool?->rack?->location?->name ?? '-' }} / {{ $pinjaman->tool?->rack?->name ?? '-' }}
-                                </p>
                             </div>
 
-                            <div class="text-[11px] text-slate-500">
-                                <p>{{ $pinjaman->borrowed_at?->format('d/m/Y H:i') }}</p>
-                                <p>{{ $pinjaman->returned_at?->format('d/m/Y H:i') ?? '-' }}</p>
-                            </div>
-
-                            @php
-                                $warnaStatusPinjaman = $pinjaman->returned_at !== null
-                                    ? ($pinjaman->return_condition === \App\Models\ToolLoan::KONDISI_RUSAK
-                                        ? 'bg-red-100 text-red-700'
-                                        : ($pinjaman->return_condition === \App\Models\ToolLoan::KONDISI_TIDAK_LENGKAP
-                                            ? 'bg-amber-100 text-amber-700'
-                                            : 'bg-green-100 text-green-700'))
-                                    : ($pinjaman->menungguPenerimaan()
-                                        ? 'bg-amber-100 text-amber-700'
-                                        : 'bg-blue-100 text-blue-700');
-                            @endphp
-                            <span class="rounded-full px-2 py-0.5 text-[10px] font-semibold {{ $warnaStatusPinjaman }}">
-                                {{ $pinjaman->statusLabel() }}
-                            </span>
-
-                            @if($pinjaman->returned_at !== null && $pinjaman->return_note)
-                                <span class="max-w-[12rem] truncate text-[11px] text-slate-500" title="{{ $pinjaman->return_note }}">
-                                    {{ $pinjaman->return_note }}
-                                </span>
-                            @endif
+                            {{-- Ringkas: hanya status berwarna; detail muncul saat diklik. --}}
+                            <button type="button"
+                                    class="cursor-pointer rounded-full px-2 py-0.5 text-[10px] font-semibold {{ $warnaStatusPinjaman }}"
+                                    title="Klik untuk lihat detail peminjaman"
+                                    data-detail-pinjaman
+                                    data-nama="{{ $pinjaman->tool_name }}"
+                                    data-kode-alat="{{ $pinjaman->tool_code }}"
+                                    data-kode-pinjaman="{{ $pinjaman->kode }}"
+                                    data-status="{{ $pinjaman->statusLabel() }}"
+                                    data-warna="{{ $warnaStatusPinjaman }}"
+                                    data-tanggal-pinjam="{{ $pinjaman->borrowed_at?->format('d/m/Y H:i') ?? '-' }}"
+                                    data-tanggal-kembali="{{ $pinjaman->returned_at?->format('d/m/Y H:i') ?? '-' }}"
+                                    data-kondisi="{{ $pinjaman->returned_at !== null ? $pinjaman->returnConditionLabel() : '' }}"
+                                    data-catatan="{{ $pinjaman->return_note ?? '' }}"
+                                    data-durasi="{{ $pinjaman->durasiTeks() }}"
+                                    data-lokasi="{{ ($pinjaman->tool?->rack?->location?->name ?? '-') . ' / ' . ($pinjaman->tool?->rack?->name ?? '-') }}">
+                                {{ $labelStatusSingkat }}
+                            </button>
 
                             @if($pinjaman->tool_id)
                                 <a href="{{ route('alat.show', $pinjaman->tool_id) }}" class="text-[11px] font-semibold text-slate-500 hover:text-slate-800">Log</a>
@@ -252,6 +254,63 @@
             {{ $daftar->links() }}
         </div>
     @endif
+
+    {{-- Popup detail peminjaman: dibuka dari badge status. --}}
+    <div id="modal-detail-riwayat" class="hidden fixed inset-0 z-50 overflow-y-auto" role="dialog" aria-modal="true" aria-labelledby="judul-detail-riwayat">
+        <div class="fixed inset-0 bg-slate-900/50" data-tutup-detail></div>
+
+        <div class="relative flex min-h-full items-center justify-center p-3 sm:p-6">
+            <div class="w-full max-w-md overflow-hidden rounded-xl border border-slate-200 bg-white shadow-xl">
+                <div class="flex items-start justify-between gap-3 border-b border-slate-200 px-4 py-3">
+                    <div class="min-w-0">
+                        <h3 id="judul-detail-riwayat" class="text-sm font-semibold text-slate-900">Detail Peminjaman</h3>
+                        <p class="truncate text-xs text-slate-500" data-detail-alat></p>
+                    </div>
+                    <button type="button" class="rounded-lg p-1.5 text-xl leading-none text-slate-400 hover:bg-slate-100 hover:text-slate-600"
+                            aria-label="Tutup" data-tutup-detail>&times;</button>
+                </div>
+
+                <div class="space-y-2 px-4 py-3 text-sm">
+                    <div class="flex items-center justify-between gap-3">
+                        <span class="text-slate-500">Status</span>
+                        <span data-detail-status class="rounded-full px-2 py-0.5 text-[10px] font-semibold"></span>
+                    </div>
+                    <div class="flex items-center justify-between gap-3">
+                        <span class="text-slate-500">Kode Pinjaman</span>
+                        <span data-detail-kode class="font-mono text-xs text-slate-700">-</span>
+                    </div>
+                    <div class="flex items-center justify-between gap-3">
+                        <span class="text-slate-500">Tanggal Pinjam</span>
+                        <span data-detail-pinjam class="text-slate-800">-</span>
+                    </div>
+                    <div class="flex items-center justify-between gap-3">
+                        <span class="text-slate-500">Tanggal Kembali</span>
+                        <span data-detail-kembali class="text-slate-800">-</span>
+                    </div>
+                    <div class="flex items-center justify-between gap-3" data-baris-durasi>
+                        <span class="text-slate-500">Durasi</span>
+                        <span data-detail-durasi class="text-slate-800">-</span>
+                    </div>
+                    <div class="flex items-center justify-between gap-3" data-baris-kondisi>
+                        <span class="text-slate-500">Kondisi Kembali</span>
+                        <span data-detail-kondisi class="font-semibold text-slate-800">-</span>
+                    </div>
+                    <div class="hidden" data-baris-catatan>
+                        <span class="text-slate-500">Catatan</span>
+                        <p data-detail-catatan class="mt-1 whitespace-pre-line rounded-lg bg-slate-50 px-2 py-1.5 text-[12px] text-slate-700"></p>
+                    </div>
+                    <div class="flex items-center justify-between gap-3">
+                        <span class="text-slate-500">Lokasi</span>
+                        <span data-detail-lokasi class="text-right text-[12px] text-slate-800">-</span>
+                    </div>
+                </div>
+
+                <div class="flex justify-end border-t border-slate-100 px-4 py-3">
+                    <button type="button" class="rounded-lg bg-teal-600 px-3 py-2 text-xs font-semibold text-white hover:bg-teal-700" data-tutup-detail>Tutup</button>
+                </div>
+            </div>
+        </div>
+    </div>
 
     @if($bolehTulis)
         @include('tools.partials._modal-kembali')
@@ -307,6 +366,83 @@
             }
         });
     }
+})();
+
+(function () {
+    const modal = document.getElementById('modal-detail-riwayat');
+
+    if (! modal) {
+        return;
+    }
+
+    const isi = {
+        alat: modal.querySelector('[data-detail-alat]'),
+        status: modal.querySelector('[data-detail-status]'),
+        kode: modal.querySelector('[data-detail-kode]'),
+        pinjam: modal.querySelector('[data-detail-pinjam]'),
+        kembali: modal.querySelector('[data-detail-kembali]'),
+        durasi: modal.querySelector('[data-detail-durasi]'),
+        kondisi: modal.querySelector('[data-detail-kondisi]'),
+        catatan: modal.querySelector('[data-detail-catatan]'),
+        lokasi: modal.querySelector('[data-detail-lokasi]'),
+    };
+    const barisDurasi = modal.querySelector('[data-baris-durasi]');
+    const barisKondisi = modal.querySelector('[data-baris-kondisi]');
+    const barisCatatan = modal.querySelector('[data-baris-catatan]');
+
+    /**
+     * Tutup popup detail peminjaman.
+     *
+     * @return {void}
+     */
+    function tutup() {
+        modal.classList.add('hidden');
+    }
+
+    /**
+     * Buka popup detail peminjaman dari badge status yang diklik.
+     *
+     * @param  {HTMLElement} tombol Tombol badge status
+     * @return {void}
+     */
+    function buka(tombol) {
+        const data = tombol.dataset;
+
+        isi.alat.textContent = (data.nama || '') + (data.kodeAlat ? ' (' + data.kodeAlat + ')' : '');
+        isi.status.textContent = data.status || '-';
+        isi.status.className = 'rounded-full px-2 py-0.5 text-[10px] font-semibold ' + (data.warna || 'bg-slate-100 text-slate-700');
+        isi.kode.textContent = data.kodePinjaman || '-';
+        isi.pinjam.textContent = data.tanggalPinjam || '-';
+        isi.kembali.textContent = data.tanggalKembali || '-';
+        isi.durasi.textContent = data.durasi || '-';
+        barisDurasi.classList.toggle('hidden', ! data.durasi);
+
+        isi.kondisi.textContent = data.kondisi || '-';
+        barisKondisi.classList.toggle('hidden', ! data.kondisi);
+
+        const catatan = data.catatan || '';
+        isi.catatan.textContent = catatan;
+        barisCatatan.classList.toggle('hidden', catatan === '');
+
+        isi.lokasi.textContent = data.lokasi || '-';
+        modal.classList.remove('hidden');
+    }
+
+    document.querySelectorAll('[data-detail-pinjaman]').forEach(function (tombol) {
+        tombol.addEventListener('click', function () {
+            buka(tombol);
+        });
+    });
+
+    modal.querySelectorAll('[data-tutup-detail]').forEach(function (tombol) {
+        tombol.addEventListener('click', tutup);
+    });
+
+    document.addEventListener('keydown', function (event) {
+        if (event.key === 'Escape' && ! modal.classList.contains('hidden')) {
+            tutup();
+        }
+    });
 })();
 </script>
 @endpush

@@ -509,3 +509,22 @@ penyerahan dan penerimaan, serta catatan.
   `resources/views/tools/riwayat.blade.php`, `tests/Feature/ToolBoxTest.php`.
 - Uji: **937 test hijau, 4.936 assertion**; `ToolBoxTest` 12 test;
   `php artisan view:cache` sukses.
+## RINGKAS RIWAYAT DAN PERNYATAAN BUKTI DINAMIS - 12/12/2026
+
+- Baris Riwayat per alat kini hanya menampilkan badge **Dikembalikan**
+  (hijau/kuning/merah mengikuti kondisi) atau **Dipinjam** (biru; amber bila
+  menunggu diterima). Klik badge membuka popup detail berisi kode pinjaman,
+  **Tanggal Pinjam**, **Tanggal Kembali**, durasi, kondisi, catatan, dan lokasi.
+  Tanggal tidak lagi ditampilkan permanen di baris.
+- Kop bukti pengembalian kini center tanpa logo: **BUKTI PENGEMBALIAN ALAT**,
+  **Departement Maintenance**, lalu No. Bukti dan tanggal.
+- Tabel identitas tidak lagi memuat Tools Box dan Diterima Oleh. Nama Tools Box
+  non-custom dicantumkan di bagian **Daftar Alat yang Dikembalikan**.
+- Pernyataan menyesuaikan kondisi: bila semua normal, peminjam menyatakan
+  seluruh alat kembali dengan kondisi **Lengkap/Normal** dan telah diserahkan
+  seperti semula; bila ada kondisi lain, pernyataan menyebut kondisi
+  **Tidak Lengkap/Rusak** dalam huruf tebal beserta nama alat yang dimaksud.
+- Berkas: `resources/views/tools/riwayat.blade.php`,
+  `resources/views/tools/dokumen-peminjaman.blade.php`,
+  `tests/Feature/ToolBoxTest.php`.
+- Uji: **937 test hijau, 4.953 assertion**; `php artisan view:cache` sukses.
