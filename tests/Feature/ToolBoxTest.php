@@ -180,6 +180,116 @@ test('bukti pengembalian memuat semua alat box dengan kondisi dan catatan meski 
         ->assertSee('size: A4', false);
 });
 
+test('pengembalian tiga alat sekaligus menyimpan kondisi dan catatan tiap alat', function () {
+    $alat3 = Tool::create([
+        'tool_rack_id'  => $this->rak->id,
+        'tool_group_id' => $this->grup->id,
+        'name'          => 'Alat Box 3',
+        'code'          => 'BOX003',
+        'status'        => Tool::STATUS_TERSEDIA,
+    ]);
+
+    $this->box->tools()->sync([$this->alat1->id, $this->alat2->id, $alat3->id]);
+
+    $this->actingAs($this->admin)->post(route('tools.boxes.pinjam'), [
+        'tool_box_id'   => $this->box->id,
+        'borrower_type' => ToolLoan::BORROWER_NON_TEKNISI,
+        'borrower_name' => 'Tamu Box',
+    ])->assertRedirect();
+
+    $boxLoan = ToolBoxLoan::firstOrFail();
+    $loans   = ToolLoan::where('tool_box_loan_id', $boxLoan->id)->orderBy('id')->get();
+    $ids     = $loans->pluck('id')->all();
+
+    $this->actingAs($this->admin)->post(route('tools.loans.kembalikan-banyak'), [
+        'loan_ids'   => $ids,
+        'conditions' => [
+            $ids[0] => ToolLoan::KONDISI_LENGKAP,
+            $ids[1] => ToolLoan::KONDISI_TIDAK_LENGKAP,
+            $ids[2] => ToolLoan::KONDISI_RUSAK,
+        ],
+        'notes' => [
+            $ids[1] => 'Mata bor patah',
+            $ids[2] => 'Gagang retak',
+        ],
+    ])->assertRedirect();
+
+    expect($loans[0]->fresh()->returned_at)->not->toBeNull()
+        ->and($loans[1]->fresh()->returned_at)->not->toBeNull()
+        ->and($loans[2]->fresh()->returned_at)->not->toBeNull()
+        ->and($loans[1]->fresh()->return_condition)->toBe(ToolLoan::KONDISI_TIDAK_LENGKAP)
+        ->and($loans[2]->fresh()->return_condition)->toBe(ToolLoan::KONDISI_RUSAK)
+        ->and($boxLoan->fresh()->returned_at)->not->toBeNull();
+
+    $this->actingAs($this->admin)
+        ->get(route('tools.loans.dokumen', $boxLoan))
+        ->assertOk()
+        ->assertSee('Alat Box 3')
+        ->assertSee('Mata bor patah')
+        ->assertSee('Gagang retak');
+});
+
+test('migrasi memulihkan penaut box untuk alat yang sudah dilepas dari grup', function () {
+    $alat3 = Tool::create([
+        'tool_rack_id'  => $this->rak->id,
+        'tool_group_id' => $this->grup->id,
+        'name'          => 'Alat Box 3',
+        'code'          => 'BOX003',
+        'status'        => Tool::STATUS_TERSEDIA,
+    ]);
+
+    $boxLoan = ToolBoxLoan::create([
+        'name'                     => 'Box Lama',
+        'borrower_type'            => ToolLoan::BORROWER_NON_TEKNISI,
+        'borrower_name'            => 'Tamu Lama',
+        'borrower_department_nama' => 'PRODUKSI CES',
+        'borrowed_at'              => '2026-12-12 01:04:04',
+        'handled_by_type'          => ToolLoan::HANDLED_ADMIN,
+        'handled_by_user_id'       => $this->admin->id,
+        'returned_at'              => '2026-12-12 01:04:37',
+    ]);
+
+    $dataLama = [
+        'borrower_type'            => ToolLoan::BORROWER_NON_TEKNISI,
+        'borrower_name'            => 'Tamu Lama',
+        'borrower_department_nama' => 'PRODUKSI CES',
+        'borrowed_at'              => '2026-12-12 01:04:04',
+        'returned_at'              => '2026-12-12 01:04:37',
+        'handled_by_type'          => ToolLoan::HANDLED_ADMIN,
+        'handled_by_user_id'       => $this->admin->id,
+        'return_condition'         => ToolLoan::KONDISI_LENGKAP,
+    ];
+
+    $lama = [];
+
+    foreach ([$this->alat1, $this->alat2, $alat3] as $urutan => $alat) {
+        $lama[] = ToolLoan::create($dataLama + [
+            'kode'                  => 'PJM-LAMA-' . ($urutan + 1),
+            'tool_id'               => $alat->id,
+            'tool_name'             => $alat->name,
+            'tool_code'             => $alat->code,
+            'tool_box_loan_id'      => $urutan === 2 ? $boxLoan->id : null,
+            'tool_box_loan_id_asal' => $urutan === 2 ? $boxLoan->id : null,
+        ]);
+    }
+
+    $migrasi = require database_path(
+        'migrations/2026_12_12_000002_backfill_tool_box_loan_id_asal_for_legacy_loans.php'
+    );
+    $migrasi->up();
+
+    expect($lama[0]->fresh()->tool_box_loan_id_asal)->toBe($boxLoan->id)
+        ->and($lama[1]->fresh()->tool_box_loan_id_asal)->toBe($boxLoan->id)
+        ->and($lama[2]->fresh()->tool_box_loan_id_asal)->toBe($boxLoan->id);
+
+    $this->actingAs($this->admin)
+        ->get(route('tools.loans.dokumen', $boxLoan))
+        ->assertOk()
+        ->assertSee('Alat Box 1')
+        ->assertSee('Alat Box 2')
+        ->assertSee('Alat Box 3');
+});
+
 test('riwayat dikelompokkan per box dan pengembalian sebagian melepas alat dari box', function () {
     $this->actingAs($this->admin)->post(route('tools.boxes.pinjam'), [
         'tool_box_id'   => $this->box->id,
