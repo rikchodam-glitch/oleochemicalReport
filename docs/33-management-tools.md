@@ -497,3 +497,15 @@ penyerahan dan penerimaan, serta catatan.
   dan catatan per alat tersimpan dan tampil di bukti.
 - Berkas: migrasi di atas dan `tests/Feature/ToolBoxTest.php`.
 - Uji: **937 test hijau, 4.923 assertion**; `ToolBoxTest` 12 test.
+## RIWAYAT MENGELOMPOKKAN SELURUH ALAT BOX - 12/12/2026
+
+- Halaman Riwayat mengelompokkan pinjaman memakai `tool_box_loan_id` dengan
+  fallback `tool_box_loan_id_asal` untuk alat yang sudah dilepas dari grup saat
+  dikembalikan bertahap. Satu transaksi box tetap tampil utuh (mis. "3 alat"),
+  bukan hanya alat terakhir yang masih menempel.
+- Header grup memakai transaksi box asal (`boxLoan` atau `asalBoxLoan`) sehingga
+  nama box, peminjam, tanggal, dan tombol **Bukti Kembali** tetap tampil.
+- Berkas: `app/Http/Controllers/ToolLoanController.php`,
+  `resources/views/tools/riwayat.blade.php`, `tests/Feature/ToolBoxTest.php`.
+- Uji: **937 test hijau, 4.936 assertion**; `ToolBoxTest` 12 test;
+  `php artisan view:cache` sukses.

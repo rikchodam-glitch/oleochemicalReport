@@ -134,7 +134,7 @@
         @forelse($grup as $kunci => $pinjamanGrup)
             @php
                 $pertama = $pinjamanGrup->first();
-                $box = $pertama?->boxLoan;
+                $box = $pertama?->boxLoan ?? $pertama?->asalBoxLoan;
                 $bisaKembali = $pinjamanGrup->contains(fn ($pinjaman) => $pinjaman->returned_at === null);
                 $sudahSelesai = $box !== null && $box->returned_at !== null;
             @endphp
