@@ -483,3 +483,17 @@ penyerahan dan penerimaan, serta catatan.
   `tests/Feature/ToolBoxTest.php`.
 - Uji: `ToolBoxTest` hijau (10 test); seluruh suite **935 test hijau,
   4.904 assertion** dan `php artisan view:cache` sukses.
+## PEMULIHAN PENAUT BOX BUKTI PENGEMBALIAN LAMA - 12/12/2026
+
+- Pinjaman yang dibuat sebelum kolom `tool_box_loan_id_asal` ada tidak punya
+  penaut box asal; alat yang lebih dulu dilepas dari grup saat pengembalian
+  bertahap tidak muncul di bukti (hanya satu alat terakhir yang tampil).
+- Migrasi data
+  `2026_12_12_000002_backfill_tool_box_loan_id_asal_for_legacy_loans.php`
+  memulihkan penaut itu. Pinjaman lepas dicocokkan dengan pinjaman anchor box
+  yang sama memakai peminjam, penangan, dan waktu pinjam (toleransi 5 detik);
+  hanya hasil dengan satu kandidat box yang diterapkan.
+- Pengembalian beberapa alat sekaligus dalam satu submit diuji: seluruh kondisi
+  dan catatan per alat tersimpan dan tampil di bukti.
+- Berkas: migrasi di atas dan `tests/Feature/ToolBoxTest.php`.
+- Uji: **937 test hijau, 4.923 assertion**; `ToolBoxTest` 12 test.
