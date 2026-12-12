@@ -459,3 +459,27 @@ penyerahan dan penerimaan, serta catatan.
 - Route dokumen tunggal dihapus. Route `tools.loans.dokumen` sekarang hanya
   menghasilkan Bukti Pengembalian untuk box Non-Teknisi yang sudah selesai;
   akses lain ditolak.
+## BUKTI PENGEMBALIAN NON-TEKNISI LENGKAP DAN SIAP CETAK A4 - 12/12/2026
+
+- Bukti pengembalian Non-Teknisi menampilkan **seluruh alat dalam transaksi
+  Tools Box**, termasuk alat yang sudah dikembalikan lebih dulu (bertahap).
+  Penaut baru `tool_loans.tool_box_loan_id_asal` menyimpan box asal dan tidak
+  ikut dikosongkan saat pengembalian sebagian melepas alat dari grup.
+- Tabel bukti memuat kolom **Kondisi Kembali** (label kondisi + keterangan
+  Normal/Tidak Normal) dan **Catatan/Keterangan** berisi remarks wajib untuk
+  kondisi Tidak Lengkap/Rusak. Ringkasan jumlah alat, kembali normal, dan tidak
+  normal tampil di bawah tabel.
+- Dokumen memuat **pernyataan tanggung jawab**: alat yang dikembalikan tidak
+  lengkap, rusak, atau hilang menjadi tanggung jawab peminjam untuk mengganti
+  atau memperbaiki sesuai ketentuan perusahaan.
+- Cetak memakai ukuran **A4 portrait** dengan kop formal, nomor bukti, serta
+  **kotak tanda tangan** jelas untuk Peminjam, Tool Keeper, dan Head of Dept.
+  Maintenance.
+- Migrasi baru: `2026_12_12_000001_add_tool_box_loan_id_asal_to_tool_loans_table.php`
+  (backfill dari `tool_box_loan_id`).
+- Berkas: `app/Http/Controllers/ToolLoanController.php`,
+  `resources/views/tools/dokumen-peminjaman.blade.php`,
+  `app/Models/ToolLoan.php`, `app/Services/ToolLendingService.php`,
+  `tests/Feature/ToolBoxTest.php`.
+- Uji: `ToolBoxTest` hijau (10 test); seluruh suite **935 test hijau,
+  4.904 assertion** dan `php artisan view:cache` sukses.
