@@ -449,3 +449,13 @@ penyerahan dan penerimaan, serta catatan.
   rak, petugas, serta catatan pinjam/pengembalian.
 - Endpoint saran: `GET /tools/riwayat/cari` (`tools.loans.cari`), memakai
   `PencarianRiwayatToolService`.
+## BUKTI PENGEMBALIAN NON-TEKNISI - 11/12/2026
+
+- Tombol **Bukti Pinjam** dan **Bukti Kembali** di Riwayat dihapus.
+- **Bukti Kembali** dipertahankan hanya untuk peminjaman **Non-Teknisi** yang
+  dilakukan lewat **Tools Box/checkout**. Dokumen berlaku **per transaksi box**,
+  bukan per alat, dan baru tersedia setelah seluruh isi box dikembalikan.
+- Pinjaman satuan dan peminjaman teknisi tidak lagi memiliki tombol bukti.
+- Route dokumen tunggal dihapus. Route `tools.loans.dokumen` sekarang hanya
+  menghasilkan Bukti Pengembalian untuk box Non-Teknisi yang sudah selesai;
+  akses lain ditolak.

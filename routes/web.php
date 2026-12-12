@@ -398,12 +398,8 @@ Route::post('/assets/unlinked-funcloc/run-sync', [AssetController::class, 'runAu
         Route::get('/keeper', [ToolKeeperController::class, 'index'])->name('keepers.index');
         Route::post('/keeper/{technician}', [ToolKeeperController::class, 'toggle'])->name('keepers.toggle');
         Route::post('/riwayat/kembalikan', [ToolLoanController::class, 'kembalikanBanyak'])->name('loans.kembalikan-banyak');
-        Route::get('/riwayat/dokumen/{toolBoxLoan}/{jenis?}', [ToolLoanController::class, 'dokumen'])
-            ->whereIn('jenis', ['pinjam', 'kembali'])
+        Route::get('/riwayat/dokumen/{toolBoxLoan}', [ToolLoanController::class, 'dokumen'])
             ->name('loans.dokumen');
-        Route::get('/riwayat/bukti/{toolLoan}/{jenis}', [ToolLoanController::class, 'dokumenTunggal'])
-            ->whereIn('jenis', ['pinjam', 'kembali'])
-            ->name('loans.dokumen-tunggal');
     });
 
     // Bot

@@ -157,28 +157,14 @@
                     </div>
                     <div class="flex flex-wrap items-center gap-2">
                         @if($bolehTulis)
-                            @if($box)
-                                <a href="{{ route('tools.loans.dokumen', ['toolBoxLoan' => $box, 'jenis' => 'pinjam']) }}" target="_blank"
-                                   class="rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-[11px] font-semibold text-slate-700 hover:bg-slate-50">
-                                    Bukti Pinjam
+                            {{-- Bukti kembali dipertahankan khusus peminjaman
+                                 Non-Teknisi lewat Tools Box/checkout dan sudah
+                                 selesai; bukan per alat. --}}
+                            @if($box && $sudahSelesai && $box->borrower_type === \App\Models\ToolLoan::BORROWER_NON_TEKNISI)
+                                <a href="{{ route('tools.loans.dokumen', $box) }}" target="_blank"
+                                   class="rounded-lg border border-teal-300 bg-teal-50 px-2.5 py-1.5 text-[11px] font-semibold text-teal-700 hover:bg-teal-100">
+                                    Bukti Kembali
                                 </a>
-                                @if($sudahSelesai)
-                                    <a href="{{ route('tools.loans.dokumen', ['toolBoxLoan' => $box, 'jenis' => 'kembali']) }}" target="_blank"
-                                       class="rounded-lg border border-teal-300 bg-teal-50 px-2.5 py-1.5 text-[11px] font-semibold text-teal-700 hover:bg-teal-100">
-                                        Bukti Kembali
-                                    </a>
-                                @endif
-                            @else
-                                <a href="{{ route('tools.loans.dokumen-tunggal', ['toolLoan' => $pertama, 'jenis' => 'pinjam']) }}" target="_blank"
-                                   class="rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-[11px] font-semibold text-slate-700 hover:bg-slate-50">
-                                    Bukti Pinjam
-                                </a>
-                                @if($pertama?->returned_at !== null)
-                                    <a href="{{ route('tools.loans.dokumen-tunggal', ['toolLoan' => $pertama, 'jenis' => 'kembali']) }}" target="_blank"
-                                       class="rounded-lg border border-teal-300 bg-teal-50 px-2.5 py-1.5 text-[11px] font-semibold text-teal-700 hover:bg-teal-100">
-                                        Bukti Kembali
-                                    </a>
-                                @endif
                             @endif
                         @endif
                         @if($bisaKembali)

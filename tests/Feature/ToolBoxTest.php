@@ -108,17 +108,11 @@ test('pengembalian checklist menutup box dan dokumen non-teknisi dapat dibuka', 
     $this->actingAs($this->admin)
         ->get(route('tools.loans.index', ['status' => 'selesai']))
         ->assertOk()
-        ->assertSee('Bukti Pinjam')
-        ->assertSee('Bukti Kembali');
+        ->assertSee('Bukti Kembali')
+        ->assertDontSee('Bukti Pinjam');
 
     $this->actingAs($this->admin)
-        ->get(route('tools.loans.dokumen', ['toolBoxLoan' => $boxLoan, 'jenis' => 'pinjam']))
-        ->assertOk()
-        ->assertSee('Bukti Peminjaman Alat')
-        ->assertSee('Head of Dept. Maintenance');
-
-    $this->actingAs($this->admin)
-        ->get(route('tools.loans.dokumen', ['toolBoxLoan' => $boxLoan, 'jenis' => 'kembali']))
+        ->get(route('tools.loans.dokumen', $boxLoan))
         ->assertOk()
         ->assertSee('Bukti Pengembalian Alat')
         ->assertSee('Head of Dept. Maintenance');
@@ -138,7 +132,8 @@ test('riwayat dikelompokkan per box dan pengembalian sebagian melepas alat dari 
         ->get(route('tools.loans.index'))
         ->assertOk()
         ->assertSee('Box Servis')
-        ->assertSee('Bukti Pinjam')
+        ->assertDontSee('Bukti Pinjam')
+        ->assertDontSee('Bukti Kembali')
         ->assertSee('Pilih box');
 
     $this->actingAs($this->admin)->post(route('tools.loans.kembalikan-banyak'), [
@@ -207,7 +202,7 @@ test('checkout menggabungkan tools box dan alat tambahan lalu meminjamkan', func
         ->and($tambahan->fresh()->status)->toBe(Tool::STATUS_DIPAKAI);
 });
 
-test('pinjaman satuan juga memiliki bukti pinjam dan bukti kembali', function () {
+test('pinjaman satuan tidak menampilkan bukti pinjam dan bukti kembali', function () {
     $layanan = app(ToolLendingService::class);
     $pinjaman = $layanan->pinjamkan(
         $this->alat1,
@@ -220,19 +215,16 @@ test('pinjaman satuan juga memiliki bukti pinjam dan bukti kembali', function ()
     $this->actingAs($this->admin)
         ->get(route('tools.loans.index'))
         ->assertOk()
-        ->assertSee('Bukti Pinjam');
-
-    $this->actingAs($this->admin)
-        ->get(route('tools.loans.dokumen-tunggal', ['toolLoan' => $pinjaman, 'jenis' => 'pinjam']))
-        ->assertOk()
-        ->assertSee('Bukti Peminjaman Alat');
+        ->assertDontSee('Bukti Pinjam')
+        ->assertDontSee('Bukti Kembali');
 
     $layanan->terimaKembali($pinjaman, ToolLoan::HANDLED_ADMIN, null, $this->admin);
 
     $this->actingAs($this->admin)
-        ->get(route('tools.loans.dokumen-tunggal', ['toolLoan' => $pinjaman, 'jenis' => 'kembali']))
+        ->get(route('tools.loans.index', ['status' => 'selesai']))
         ->assertOk()
-        ->assertSee('Bukti Pengembalian Alat');
+        ->assertDontSee('Bukti Pinjam')
+        ->assertDontSee('Bukti Kembali');
 });
 
 test('peminjaman custom dapat disimpan sebagai tools box', function () {
