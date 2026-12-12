@@ -173,6 +173,7 @@ class ToolLendingService
                     'tool_name'          => $unit->name,
                     'tool_code'          => $unit->code,
                     'tool_box_loan_id'   => $boxLoan->id,
+                    'tool_box_loan_id_asal' => $boxLoan->id,
                     'borrower_type'      => $peminjam['borrower_type'],
                     'technician_id'      => $peminjam['technician_id'] ?? null,
                     'borrower_name'      => $peminjam['borrower_name'],
