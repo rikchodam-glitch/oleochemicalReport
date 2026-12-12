@@ -115,6 +115,12 @@ test('pengembalian checklist menutup box dan dokumen non-teknisi dapat dibuka', 
         ->get(route('tools.loans.dokumen', $boxLoan))
         ->assertOk()
         ->assertSee('Bukti Pengembalian Alat')
+        ->assertSee('Departement Maintenance')
+        ->assertSee('No. Bukti')
+        ->assertSee('Lengkap/Normal')
+        ->assertSee('seperti semula')
+        ->assertSee('Tools Box:')
+        ->assertDontSee('Diterima Oleh')
         ->assertSee('Head of Dept. Maintenance');
 });
 
@@ -177,6 +183,11 @@ test('bukti pengembalian memuat semua alat box dengan kondisi dan catatan meski 
         ->assertSee('hilang')
         ->assertSee('Head of Dept. Maintenance')
         ->assertSee('Tanda tangan')
+        ->assertSee('<strong>Tidak Lengkap</strong>', false)
+        ->assertSee('<strong>Alat Box 2</strong>', false)
+        ->assertSee('<strong>Rusak</strong>', false)
+        ->assertSee('<strong>Alat Box 3</strong>', false)
+        ->assertDontSee('seperti semula')
         ->assertSee('size: A4', false);
 
     $this->actingAs($this->admin)
@@ -297,7 +308,10 @@ test('migrasi memulihkan penaut box untuk alat yang sudah dilepas dari grup', fu
         ->assertOk()
         ->assertSee('Alat Box 1')
         ->assertSee('Alat Box 2')
-        ->assertSee('Alat Box 3');
+        ->assertSee('Alat Box 3')
+        ->assertSee('Lengkap/Normal')
+        ->assertSee('seperti semula')
+        ->assertDontSee('Tools Box:');
 });
 
 test('riwayat dikelompokkan per box dan pengembalian sebagian melepas alat dari box', function () {
@@ -316,7 +330,10 @@ test('riwayat dikelompokkan per box dan pengembalian sebagian melepas alat dari 
         ->assertSee('Box Servis')
         ->assertDontSee('Bukti Pinjam')
         ->assertDontSee('Bukti Kembali')
-        ->assertSee('Pilih box');
+        ->assertSee('Pilih box')
+        ->assertSee('data-detail-pinjaman', false)
+        ->assertSee('Tanggal Pinjam')
+        ->assertSee('Tanggal Kembali');
 
     $this->actingAs($this->admin)->post(route('tools.loans.kembalikan-banyak'), [
         'loan_ids' => [$loans->first()->id],
