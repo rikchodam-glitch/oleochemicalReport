@@ -60,6 +60,10 @@ class ToolLoanController extends Controller
                 'boxLoan.borrowerDepartment',
                 'boxLoan.handlerTechnician',
                 'boxLoan.handlerUser',
+                'asalBoxLoan.technician',
+                'asalBoxLoan.borrowerDepartment',
+                'asalBoxLoan.handlerTechnician',
+                'asalBoxLoan.handlerUser',
             ])
             ->when($status === 'aktif', fn ($query) => $query->aktif())
             ->when($status === 'selesai', fn ($query) => $query->selesai())
@@ -84,10 +88,14 @@ class ToolLoanController extends Controller
 
         $daftar = $query->paginate(25)->withQueryString();
 
+        // Alat yang sudah dilepas dari grup saat dikembalikan bertahap tetap
+        // dikelompokkan ke box asalnya supaya riwayat box tampil utuh.
         $grup = $daftar->getCollection()->groupBy(
-            fn (ToolLoan $loan): string => $loan->tool_box_loan_id !== null
-                ? 'box-' . $loan->tool_box_loan_id
-                : 'loan-' . $loan->id
+            function (ToolLoan $loan): string {
+                $boxId = $loan->tool_box_loan_id ?? $loan->tool_box_loan_id_asal;
+
+                return $boxId !== null ? 'box-' . $boxId : 'loan-' . $loan->id;
+            }
         );
 
         return view('tools.riwayat', [

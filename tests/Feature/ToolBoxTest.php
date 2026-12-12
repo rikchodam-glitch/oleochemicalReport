@@ -178,6 +178,16 @@ test('bukti pengembalian memuat semua alat box dengan kondisi dan catatan meski 
         ->assertSee('Head of Dept. Maintenance')
         ->assertSee('Tanda tangan')
         ->assertSee('size: A4', false);
+
+    $this->actingAs($this->admin)
+        ->get(route('tools.loans.index', ['status' => 'selesai']))
+        ->assertOk()
+        ->assertSee('Box Servis')
+        ->assertSee('Alat Box 1')
+        ->assertSee('Alat Box 2')
+        ->assertSee('Alat Box 3')
+        ->assertSee('3 alat')
+        ->assertDontSee('Tanpa Tools Box');
 });
 
 test('pengembalian tiga alat sekaligus menyimpan kondisi dan catatan tiap alat', function () {
@@ -315,6 +325,16 @@ test('riwayat dikelompokkan per box dan pengembalian sebagian melepas alat dari 
     expect($loans->first()->fresh()->tool_box_loan_id)->toBeNull()
         ->and($loans->last()->fresh()->tool_box_loan_id)->toBe($boxLoan->id)
         ->and($boxLoan->fresh()->returned_at)->toBeNull();
+
+    // Alat yang sudah kembali tetap tampil dalam satu grup box di Riwayat.
+    $this->actingAs($this->admin)
+        ->get(route('tools.loans.index'))
+        ->assertOk()
+        ->assertSee('Box Servis')
+        ->assertSee('Alat Box 1')
+        ->assertSee('Alat Box 2')
+        ->assertSee('2 alat')
+        ->assertDontSee('Tanpa Tools Box');
 });
 
 test('checkout memakai pilihan departemen produksi dan tanpa daftar alat tambahan', function () {
