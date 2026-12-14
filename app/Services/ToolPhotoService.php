@@ -7,33 +7,33 @@ use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
 /**
- * Kompresi foto alat tanpa mengubah dimensi.
+ * Kompresi foto alat menjadi WebP transparan.
  *
- * Foto lama maupun unggahan baru diubah menjadi JPEG kualitas lebih rendah
- * agar ukuran berkas turun, sementara lebar/tinggi piksel tetap sama.
- * Orientasi EXIF foto ponsel tetap diperbaiki sebelum disimpan.
+ * Foto lama maupun unggahan baru diubah menjadi WebP kualitas 85 agar ukuran
+ * berkas jauh lebih kecil, sementara latar transparan dan dimensi piksel tetap
+ * sama. Orientasi EXIF foto ponsel tetap diperbaiki sebelum disimpan.
  */
 class ToolPhotoService
 {
-    /** Kualitas JPEG hasil kompresi (0-100). */
-    public const KUALITAS_JPEG = 75;
+    /** Kualitas WebP hasil kompresi (0-100). */
+    public const KUALITAS_WEBP = 85;
 
     /**
-     * Simpan foto unggahan sebagai JPEG terkompresi.
+     * Simpan foto unggahan sebagai WebP terkompresi.
      *
      * @param  UploadedFile $foto Foto yang baru diunggah
      * @return string|null Path relatif pada disk public, null bila gagal
      */
     public function simpanUpload(UploadedFile $foto): ?string
     {
-        $isi = $this->kompresFile((string) $foto->getRealPath());
+        $hasil = $this->kompresFile((string) $foto->getRealPath());
 
-        if ($isi === null) {
+        if ($hasil === null) {
             return null;
         }
 
-        $path = 'tools/photos/' . Str::random(40) . '.jpg';
-        Storage::disk('public')->put($path, $isi);
+        $path = 'tools/photos/' . Str::random(40) . '.' . $hasil['ekstensi'];
+        Storage::disk('public')->put($path, $hasil['data']);
 
         return $path;
     }
@@ -54,40 +54,54 @@ class ToolPhotoService
 
         $berkas = $disk->path($path);
         $lama   = (int) @filesize($berkas);
-        $isi    = $this->kompresFile($berkas);
+        $hasil  = $this->kompresFile($berkas);
 
-        if ($isi === null) {
+        if ($hasil === null) {
             return null;
         }
 
         return [
-            'data'      => $isi,
+            'data'      => $hasil['data'],
             'lama'      => $lama,
-            'baru'      => strlen($isi),
-            'path_baru' => $this->pathJpeg($path),
+            'baru'      => strlen($hasil['data']),
+            'path_baru' => $this->pathDenganEkstensi($path, $hasil['ekstensi']),
         ];
     }
 
     /**
-     * Path JPEG hasil kompresi untuk sebuah path foto.
+     * Kompres satu berkas gambar dari path absolut.
      *
-     * @param  string $path Path foto asal
-     * @return string
+     * Dipakai command mode cadangan (berkas asli berada di disk local).
+     *
+     * @param  string $berkas Path absolut berkas gambar
+     * @return array{data:string,ekstensi:string}|null
      */
-    public function pathJpeg(string $path): string
+    public function kompresBerkas(string $berkas): ?array
     {
-        $tanpaEkstensi = preg_replace('/\.[^.]+$/', '', $path) ?? $path;
-
-        return $tanpaEkstensi . '.jpg';
+        return $this->kompresFile($berkas);
     }
 
     /**
-     * Baca gambar lalu ubah menjadi JPEG terkompresi dengan dimensi tetap.
+     * Ganti ekstensi path foto.
+     *
+     * @param  string $path     Path foto asal
+     * @param  string $ekstensi Ekstensi baru tanpa titik
+     * @return string
+     */
+    public function pathDenganEkstensi(string $path, string $ekstensi): string
+    {
+        $tanpaEkstensi = preg_replace('/\.[^.]+$/', '', $path) ?? $path;
+
+        return $tanpaEkstensi . '.' . $ekstensi;
+    }
+
+    /**
+     * Baca gambar lalu ubah menjadi WebP terkompresi (fallback: PNG).
      *
      * @param  string $path Path berkas gambar
-     * @return string|null Isi JPEG, null bila gambar tidak bisa diproses
+     * @return array{data:string,ekstensi:string}|null
      */
-    private function kompresFile(string $path): ?string
+    private function kompresFile(string $path): ?array
     {
         if (! extension_loaded('gd') || ! is_file($path)) {
             return null;
@@ -107,41 +121,45 @@ class ToolPhotoService
 
         $sumber = $this->perbaikiOrientasi($sumber, $path);
 
-        $lebar  = imagesx($sumber);
-        $tinggi = imagesy($sumber);
-
-        if ($lebar < 1 || $tinggi < 1) {
+        if (imagesx($sumber) < 1 || imagesy($sumber) < 1) {
             imagedestroy($sumber);
 
             return null;
         }
 
-        $kanvas = imagecreatetruecolor($lebar, $tinggi);
-
-        if ($kanvas === false) {
-            imagedestroy($sumber);
-
-            return null;
+        if (! imageistruecolor($sumber) && function_exists('imagepalettetotruecolor')) {
+            imagepalettetotruecolor($sumber);
         }
 
-        // Latar putih supaya PNG transparan tidak menjadi hitam saat jadi JPEG.
-        imagefill($kanvas, 0, 0, imagecolorallocate($kanvas, 255, 255, 255));
-        imagealphablending($kanvas, true);
-        imagesavealpha($kanvas, false);
-        imagecopyresampled($kanvas, $sumber, 0, 0, 0, 0, $lebar, $tinggi, $lebar, $tinggi);
+        imagesavealpha($sumber, true);
+        imagealphablending($sumber, false);
 
+        if (function_exists('imagewebp') && (imagetypes() & IMG_WEBP)) {
+            ob_start();
+            $berhasil = imagewebp($sumber, null, self::KUALITAS_WEBP);
+            $data     = $berhasil ? (string) ob_get_clean() : null;
+
+            if (! $berhasil) {
+                ob_end_clean();
+            }
+
+            imagedestroy($sumber);
+
+            return $data === null ? null : ['data' => $data, 'ekstensi' => 'webp'];
+        }
+
+        // Fallback: PNG mempertahankan transparansi walau ukurannya lebih besar.
         ob_start();
-        $berhasil = imagejpeg($kanvas, null, self::KUALITAS_JPEG);
-        $hasil    = $berhasil ? (string) ob_get_clean() : null;
+        $berhasil = imagepng($sumber, null, 9);
+        $data     = $berhasil ? (string) ob_get_clean() : null;
 
         if (! $berhasil) {
             ob_end_clean();
         }
 
         imagedestroy($sumber);
-        imagedestroy($kanvas);
 
-        return $hasil;
+        return $data === null ? null : ['data' => $data, 'ekstensi' => 'png'];
     }
 
     /**
