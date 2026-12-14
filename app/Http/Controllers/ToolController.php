@@ -12,6 +12,7 @@ use App\Models\ToolType;
 use App\Services\LocationHierarchyService;
 use App\Services\PencarianToolService;
 use App\Services\ToolLendingService;
+use App\Services\ToolPhotoService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
@@ -32,7 +33,8 @@ class ToolController extends Controller
 {
     public function __construct(
         private PencarianToolService $pencarian,
-        private ToolLendingService $peminjaman
+        private ToolLendingService $peminjaman,
+        private ToolPhotoService $fotoAlat
     ) {
     }
 
@@ -456,7 +458,12 @@ class ToolController extends Controller
         ]);
 
         $foto = $request->file('photo');
-        $path = $foto instanceof UploadedFile ? $foto->store('tools/photos', 'public') : null;
+        $path = null;
+
+        if ($foto instanceof UploadedFile) {
+            $path = $this->fotoAlat->simpanUpload($foto)
+                ?? $foto->store('tools/photos', 'public');
+        }
 
         Tool::create([
             'tool_rack_id'  => $data['tool_rack_id'],
@@ -524,7 +531,8 @@ class ToolController extends Controller
                 Storage::disk('public')->delete($path);
             }
 
-            $path = $foto->store('tools/photos', 'public');
+            $path = $this->fotoAlat->simpanUpload($foto)
+                ?? $foto->store('tools/photos', 'public');
         }
 
         $tool->update([

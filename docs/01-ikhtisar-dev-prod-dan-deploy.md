@@ -241,3 +241,18 @@ Setiap kali menyebutkan kondisi suatu file ("file X sudah ada", "kolom Y
 begini"), WAJIB sertakan path lengkap absolut yang benar-benar dibaca saat
 itu juga, dan sebutkan apakah yang dibaca itu copy DEV atau PROD. Jangan
 mengandalkan laporan dari sesi sebelumnya tanpa verifikasi ulang.
+
+## LOG QUEUE:WORK - 14/12/2026
+
+- `tools\jaga-service-prod.ps1` dan `tools\deploy-prod.ps1` kini mengalihkan
+  keluaran `queue:work` ke `storage\logs\queue-work.out.log` dan
+  `storage\logs\queue-work.err.log` (sebelumnya tidak tercatat).
+- Setelah dinyalakan, `jaga-service-prod.ps1` menunggu 2 detik lalu mencatat
+  apakah proses queue masih hidup; bila mati, penyebabnya dibaca dari
+  `queue-work.err.log`.
+- 44 job lama (notifikasi Telegram 12-14/12/2026) dihapus atas persetujuan
+  user sebelum worker dinyalakan kembali. Worker dinyalakan lagi lewat
+  `start-report.bat` seperti biasa.
+- Kebijakan akses tidak berubah: jaringan kantor memakai
+  `http://ws-epe-mtc-it:8000` (atau IP `192.168.41.74:8000`), akses luar
+  memakai `https://oleomtc.com`.

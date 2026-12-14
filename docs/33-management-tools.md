@@ -528,3 +528,21 @@ penyerahan dan penerimaan, serta catatan.
   `resources/views/tools/dokumen-peminjaman.blade.php`,
   `tests/Feature/ToolBoxTest.php`.
 - Uji: **937 test hijau, 4.953 assertion**; `php artisan view:cache` sukses.
+## KOMPRESI FOTO ALAT - 14/12/2026
+
+- Foto alat lama dan unggahan baru dikompres otomatis menjadi JPEG kualitas 75
+  **tanpa mengubah lebar/tinggi piksel**; orientasi EXIF tetap diperbaiki dan
+  PNG transparan diratakan putih.
+- Unggahan baru diproses `ToolPhotoService` di `ToolController` (tambah/ubah
+  alat) dengan fallback ke penyimpanan asli bila kompresi gagal.
+- Foto lama diproses sekali lewat `php artisan tools:kompres-foto`:
+  `--uji` simulasi, `--cadangkan` menyimpan asli ke
+  `storage/app/private/tools-foto-asli`, `--semua` memaksa JPEG kecil ikut.
+  JPEG <= 250 KB dilewati secara bawaan.
+- Hasil simulasi 81 foto PROD: **69,1 MB -> 7,5 MB (hemat 89,2%)**, dimensi
+  tetap.
+- Berkas: `app/Services/ToolPhotoService.php`,
+  `app/Console/Commands/KompresFotoTool.php`,
+  `app/Http/Controllers/ToolController.php`,
+  `tests/Feature/ToolPhotoCompressionTest.php`.
+- Uji: **940 test hijau, 4.969 assertion**.
