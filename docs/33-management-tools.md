@@ -546,3 +546,21 @@ penyerahan dan penerimaan, serta catatan.
   `app/Http/Controllers/ToolController.php`,
   `tests/Feature/ToolPhotoCompressionTest.php`.
 - Uji: **940 test hijau, 4.969 assertion**.
+## FOTO ALAT TETAP TRANSPARAN (WEBP) - 14/12/2026
+
+- Seluruh 81 foto alat asli adalah PNG dengan latar transparan; konversi JPEG
+  sebelumnya membuat latarnya putih dan menghilangkan transparansi.
+- Output kompresi kini **WebP kualitas 85** dengan alpha dipertahankan (fallback
+  PNG level 9 bila GD tanpa dukungan WebP). Dimensi piksel tetap.
+- Hasil ukur 81 foto: **69,1 MB -> 6,7 MB (hemat 90,3%)**; PNG level 9 hanya
+  hemat 23,7% dan JPEG menghilangkan transparansi.
+- Opsi baru `php artisan tools:kompres-foto --dari-cadangan` memulihkan foto
+  dari `storage/app/private/tools-foto-asli` (cocok berdasarkan nama berkas
+  tanpa ekstensi), menulis `.webp`, menghapus `.jpg` lama, dan memperbarui
+  `tools.photo_path`.
+- Setelah deploy: jalankan `php artisan tools:kompres-foto --dari-cadangan`.
+  Cadangan asli tetap disimpan; unggahan baru otomatis menjadi WebP.
+- Berkas: `app/Services/ToolPhotoService.php`,
+  `app/Console/Commands/KompresFotoTool.php`,
+  `tests/Feature/ToolPhotoCompressionTest.php`.
+- Uji: **941 test hijau, 4.978 assertion**.

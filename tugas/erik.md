@@ -1,20 +1,17 @@
 # Papan Klaim: erik
 
-Diperbarui: 2026-12-14 08:44 WIB
+Diperbarui: 2026-12-14 09:02 WIB
 
-- Cabang aktif: `tugas/erik/kompresi-foto-alat-dan-queue-worker`
-- Mulai: 2026-12-14 08:44
+- Cabang aktif: `tugas/erik/webp-transparan-foto-alat`
+- Mulai: 2026-12-14 09:02
 - Status: SEDANG DIKERJAKAN
 - Modul/berkas yang disentuh:
-  - app/Services/ToolPhotoService.php (baru)
-  - app/Console/Commands/KompresFotoTool.php (baru)
-  - app/Models/Tool.php
-  - app/Http/Controllers/ToolController.php
-  - tools/jaga-service-prod.ps1
-  - tools/deploy-prod.ps1
-  - tests/Feature/ToolBoxTest.php (atau test baru)
+  - app/Services/ToolPhotoService.php
+  - app/Console/Commands/KompresFotoTool.php
+  - tests/Feature/ToolPhotoCompressionTest.php
   - docs/33-management-tools.md
-- Catatan: kompresi foto alat (dimensi tetap, kualitas diturunkan) untuk foto lama lewat command dan otomatis saat upload; queue:work diberi log + verifikasi di skrip service. 44 job lama dihapus atas persetujuan user.
+  - tugas/pr-webp-transparan-foto-alat.md (baru)
+- Catatan: semua foto alat asli PNG transparan; output diganti WebP transparan (q85), plus opsi `--dari-cadangan` untuk memulihkan 81 foto PROD dari backup agar transparan lagi.
 
 ## Riwayat
-- tugas/erik/ringkas-riwayat-dan-pernyataan-bukti-pengembalian (mulai 2026-12-12 11:06) -> dilanjutkan 2026-12-14 08:44
+- tugas/erik/kompresi-foto-alat-dan-queue-worker (mulai 2026-12-14 08:44) -> dilanjutkan 2026-12-14 09:02
