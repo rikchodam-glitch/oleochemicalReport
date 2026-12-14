@@ -37,8 +37,11 @@ function ProsesDengan([string]$Pola) {
 
 <#
     Nyalakan satu service PROD.
+
+    Bila -LogOut/-LogErr diisi, keluaran proses dialihkan ke berkas log tersebut
+    supaya penyebab worker berhenti bisa diperiksa (khususnya queue:work).
 #>
-function Nyalakan([string]$Argumen, [string]$Pola, [switch]$Poller) {
+function Nyalakan([string]$Argumen, [string]$Pola, [switch]$Poller, [string]$LogOut = '', [string]$LogErr = '') {
     $jumlah = (ProsesDengan $Pola | Measure-Object).Count
 
     if ($jumlah -eq 1) {
@@ -57,6 +60,10 @@ function Nyalakan([string]$Argumen, [string]$Pola, [switch]$Poller) {
     if ($Poller) {
         Start-Process -FilePath $PhpExe -ArgumentList 'artisan', 'telegram:poll' -WorkingDirectory $ProdPath -WindowStyle Hidden `
             -RedirectStandardOutput $LogOutPoller -RedirectStandardError $LogErrPoller
+    } elseif ($LogOut -ne '' -and $LogErr -ne '') {
+        $argumenProses = @('artisan') + $Argumen.Split(' ')
+        Start-Process -FilePath $PhpExe -ArgumentList $argumenProses -WorkingDirectory $ProdPath -WindowStyle Hidden `
+            -RedirectStandardOutput $LogOut -RedirectStandardError $LogErr
     } else {
         $argumenProses = @('artisan') + $Argumen.Split(' ')
         Start-Process -FilePath $PhpExe -ArgumentList $argumenProses -WorkingDirectory $ProdPath -WindowStyle Hidden
@@ -69,9 +76,20 @@ if (-not (Test-Path $ProdPath)) {
     throw ("Copy PROD tidak ditemukan: " + $ProdPath)
 }
 
-Nyalakan -Argumen 'queue:work --tries=1' -Pola 'artisan queue:work'
+$LogQueueOut = Join-Path $ProdPath 'storage\logs\queue-work.out.log'
+$LogQueueErr = Join-Path $ProdPath 'storage\logs\queue-work.err.log'
+
+Nyalakan -Argumen 'queue:work --tries=1' -Pola 'artisan queue:work' -LogOut $LogQueueOut -LogErr $LogQueueErr
 Nyalakan -Argumen 'schedule:work' -Pola 'artisan schedule:work'
 Nyalakan -Argumen 'telegram:poll' -Pola 'artisan telegram:poll' -Poller
+
+Start-Sleep -Seconds 2
+
+if ((ProsesDengan 'artisan queue:work' | Measure-Object).Count -ne 1) {
+    Catat 'queue:work: GAGAL hidup setelah dinyalakan; periksa storage\logs\queue-work.err.log'
+} else {
+    Catat 'queue:work: terverifikasi hidup (1 proses)'
+}
 
 # Web port 8000 harus menyajikan copy PROD. Route /debug-login hanya ada di DEV
 # (APP_ENV=local), jadi: 404 = PROD (benar), 302/200 = copy lain -> nyalakan ulang.

@@ -325,7 +325,9 @@ if (-not $LewatiService) {
         throw 'Masih ada proses service lama. Hentikan manual dulu supaya tidak ada dua poller Telegram (insiden #21).'
     }
 
-    Start-Process -FilePath $PhpExe -ArgumentList 'artisan', 'queue:work', '--tries=1' -WorkingDirectory $ProdPath -WindowStyle Hidden
+    Start-Process -FilePath $PhpExe -ArgumentList 'artisan', 'queue:work', '--tries=1' -WorkingDirectory $ProdPath -WindowStyle Hidden `
+        -RedirectStandardOutput (Join-Path $ProdPath 'storage\logs\queue-work.out.log') `
+        -RedirectStandardError (Join-Path $ProdPath 'storage\logs\queue-work.err.log')
     Start-Process -FilePath $PhpExe -ArgumentList 'artisan', 'schedule:work' -WorkingDirectory $ProdPath -WindowStyle Hidden
     Start-Process -FilePath $PhpExe -ArgumentList 'artisan', 'telegram:poll' -WorkingDirectory $ProdPath -WindowStyle Hidden `
         -RedirectStandardOutput (Join-Path $ProdPath 'storage\logs\telegram-poll.out.log') `
