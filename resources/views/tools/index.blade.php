@@ -5,7 +5,9 @@
 
 @section('content')
 <div class="space-y-4">
-    @include('tools.partials._tabs')
+    @if(! ($modeTeknisi ?? false))
+        @include('tools.partials._tabs')
+    @endif
 
     @if(session('success'))
         <x-alert type="success">{{ session('success') }}</x-alert>
@@ -43,6 +45,12 @@
             </div>
         @endif
     </div>
+
+    @if($modeTeknisi ?? false)
+        <div class="rounded-xl border border-teal-200 bg-teal-50 px-3 py-2 text-xs text-teal-800">
+            Mode lihat saja: cari alat untuk melihat kondisi dan ketersediaannya. Peminjaman dan pengembalian dilakukan melalui tool keeper.
+        </div>
+    @endif
 
     @include('partials._pencarian-entitas', [
         'aksi'              => route('tools.index'),

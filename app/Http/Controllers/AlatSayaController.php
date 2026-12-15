@@ -129,13 +129,10 @@ class AlatSayaController extends Controller
         $teknisi          = $this->teknisiAktif();
         $bolehMeminjamkan = $this->bolehMeminjamkan($teknisi);
         $admin            = (bool) auth()->user()?->isAdmin();
+        $bolehTulis       = (bool) auth()->user()?->bolehMenulis();
         $aktif            = $tool->pinjamanAktif()
             ->with(['technician', 'borrowerDepartment'])
             ->first();
-
-        $milikSendiri = $aktif !== null
-            && $teknisi !== null
-            && (int) $aktif->technician_id === (int) $teknisi->id;
 
         return view('alat.show', [
             'alat'              => $tool,
@@ -144,17 +141,20 @@ class AlatSayaController extends Controller
             'sampai'            => $sampai,
             'aktif'             => $aktif,
             'teknisi'           => $teknisi,
-            'bolehTulis'        => (bool) auth()->user()?->bolehMenulis(),
+            'bolehTulis'        => $bolehTulis,
             'bolehMeminjamkan'  => $bolehMeminjamkan,
-            'bolehPinjam'       => $teknisi !== null && $aktif === null && $tool->status === Tool::STATUS_TERSEDIA,
+            'bolehPinjam'       => $bolehMeminjamkan
+                && $teknisi !== null
+                && $aktif === null
+                && $tool->status === Tool::STATUS_TERSEDIA,
             'bolehKembalikan'   => $aktif !== null
                 && ! $aktif->menungguPenerimaan()
-                && ($admin || $bolehMeminjamkan || $milikSendiri),
+                && ($admin || $bolehMeminjamkan),
             'menungguKembali'   => $aktif?->menungguPenerimaan() ?? false,
             'daftarTeknisi'     => $bolehMeminjamkan ? $this->teknisiPerBagian() : [],
             'daftarDepartemen'  => $bolehMeminjamkan ? app(LocationHierarchyService::class)->semuaDepartemen() : collect(),
-            'daftarKelompok'    => ToolGroup::query()->orderBy('name')->get(),
-            'daftarRak'         => ToolRack::query()->with('location')->orderBy('name')->get(),
+            'daftarKelompok'    => $bolehTulis ? ToolGroup::query()->orderBy('name')->get() : collect(),
+            'daftarRak'         => $bolehTulis ? ToolRack::query()->with('location')->orderBy('name')->get() : collect(),
         ]);
     }
 
@@ -227,10 +227,17 @@ class AlatSayaController extends Controller
 
     /**
      * Pinjam alat untuk diri sendiri lewat halaman web.
+     *
+     * Teknisi biasa hanya boleh melihat (read only); peminjaman dilakukan
+     * melalui tool keeper/administrator.
      */
     public function pinjam(Tool $tool): RedirectResponse
     {
         $teknisi = $this->teknisiAktif();
+
+        if (! $this->bolehMeminjamkan($teknisi)) {
+            abort(403, 'Akun teknisi hanya dapat melihat data alat (read only).');
+        }
 
         if ($teknisi === null) {
             return back()->withErrors(['alat' => 'Akun ini belum terhubung ke teknisi aktif.']);
@@ -305,37 +312,27 @@ class AlatSayaController extends Controller
     /**
      * Kembalikan satu pinjaman lewat halaman web.
      *
-     * Teknisi pemilik mengajukan pengembalian; keeper/admin langsung menerima.
+     * Hanya keeper/administrator yang boleh menerima pengembalian; teknisi
+     * biasa hanya dapat melihat data (read only).
      */
     public function kembalikan(Request $request, ToolLoan $toolLoan): RedirectResponse
     {
-        $teknisi  = $this->teknisiAktif();
-        $admin    = (bool) $request->user()?->isAdmin();
-        $keeper   = $this->bolehMeminjamkan($teknisi);
-        $pemilik  = $teknisi !== null && (int) $toolLoan->technician_id === (int) $teknisi->id;
+        $teknisi = $this->teknisiAktif();
+        $admin   = (bool) $request->user()?->isAdmin();
+        $keeper  = $this->bolehMeminjamkan($teknisi);
 
-        if (! $admin && ! $keeper && ! $pemilik) {
-            abort(403, 'Pinjaman ini bukan milik Anda.');
+        if (! $admin && ! $keeper) {
+            abort(403, 'Akun teknisi hanya dapat melihat data alat (read only).');
         }
 
-        if ($admin || $keeper) {
-            $this->peminjaman->terimaKembali(
-                $toolLoan,
-                $admin ? ToolLoan::HANDLED_ADMIN : ToolLoan::HANDLED_KEEPER,
-                $teknisi,
-                $admin ? $request->user() : null
-            );
+        $this->peminjaman->terimaKembali(
+            $toolLoan,
+            $admin ? ToolLoan::HANDLED_ADMIN : ToolLoan::HANDLED_KEEPER,
+            $teknisi,
+            $admin ? $request->user() : null
+        );
 
-            return back()->with('success', 'Alat ' . $toolLoan->tool_name . ' (' . $toolLoan->tool_code . ') diterima kembali.');
-        }
-
-        if ($toolLoan->menungguPenerimaan()) {
-            return back()->with('success', 'Pengembalian alat ini sudah menunggu diterima tool keeper.');
-        }
-
-        $this->peminjaman->mintaKembali($toolLoan, ToolLoan::HANDLED_SELF, $teknisi);
-
-        return back()->with('success', 'Pengajuan pengembalian dikirim ke tool keeper untuk diperiksa.');
+        return back()->with('success', 'Alat ' . $toolLoan->tool_name . ' (' . $toolLoan->tool_code . ') diterima kembali.');
     }
 
     /**
@@ -414,10 +411,7 @@ class AlatSayaController extends Controller
             $idLokasi = $lokasi?->id ?? 0;
             $idRak    = $rak?->id ?? 0;
 
-            $aktif     = $unit->pinjamanAktif;
-            $milikSaya = $aktif !== null
-                && $teknisi !== null
-                && (int) $aktif->technician_id === (int) $teknisi->id;
+            $aktif   = $unit->pinjamanAktif;
             $menunggu = $aktif?->menungguPenerimaan() ?? false;
 
             $hasil[$idLokasi] ??= ['id' => $idLokasi, 'name' => $lokasi?->name ?? 'Tanpa Lokasi', 'rak' => []];
@@ -438,9 +432,9 @@ class AlatSayaController extends Controller
                     ? $unit->pinjamanTerakhir->peminjamLabel()
                     : null,
                 'pinjaman_aktif_id' => $aktif?->id,
-                'boleh_pinjam'      => $teknisi !== null && $aktif === null && $unit->status === Tool::STATUS_TERSEDIA,
+                'boleh_pinjam'      => $bolehMeminjamkan && $teknisi !== null && $aktif === null && $unit->status === Tool::STATUS_TERSEDIA,
                 'boleh_pinjamkan'   => $bolehMeminjamkan && $aktif === null && $unit->status === Tool::STATUS_TERSEDIA,
-                'boleh_kembalikan'  => $aktif !== null && ! $menunggu && ($admin || $bolehMeminjamkan || $milikSaya),
+                'boleh_kembalikan'  => $aktif !== null && ! $menunggu && ($admin || $bolehMeminjamkan),
             ];
         }
 

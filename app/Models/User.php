@@ -424,6 +424,31 @@ class User extends Authenticatable
     }
 
     /**
+     * Apakah akun ini terhubung ke teknisi aktif (termasuk tool keeper).
+     *
+     * @return bool
+     */
+    public function adalahTeknisiAktif(): bool
+    {
+        $this->loadMissing('technician');
+
+        return $this->technician !== null && $this->technician->status === 'active';
+    }
+
+    /**
+     * Apakah akun ini teknisi biasa yang hanya boleh melihat Management Tools
+     * (bukan administrator, supervisor, atau tool keeper).
+     *
+     * @return bool
+     */
+    public function hanyaBacaTools(): bool
+    {
+        return ! $this->aksesPenuh()
+            && ! $this->bolehMenulisTools()
+            && $this->adalahTeknisiAktif();
+    }
+
+    /**
      * Apakah akun ini boleh mengubah data Management Tools. Administrator dan
      * tool keeper boleh; akun pembaca biasa tidak.
      */
@@ -451,6 +476,12 @@ class User extends Authenticatable
 
         foreach (array_keys(AksesModul::semua()) as $kunci) {
             if ($this->punyaAkses($kunci)) {
+                continue;
+            }
+
+            // Teknisi aktif tetap melihat menu Management Tools untuk dashboard
+            // read-only (tanpa tab/aksi tulis).
+            if ($kunci === 'tools' && $this->adalahTeknisiAktif()) {
                 continue;
             }
 
