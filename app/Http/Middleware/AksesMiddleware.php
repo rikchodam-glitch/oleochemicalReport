@@ -46,7 +46,7 @@ class AksesMiddleware
         $namaRoute = (string) $request->route()?->getName();
 
         if ($kunci === 'tools'
-            && in_array($namaRoute, ['tools.index', 'tools.cari'], true)
+            && in_array($namaRoute, ['tools.index', 'tools.cari', 'tools.history'], true)
             && $user->adalahTeknisiAktif()) {
             return $next($request);
         }

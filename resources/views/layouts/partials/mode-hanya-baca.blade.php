@@ -31,22 +31,16 @@
 @endphp
 
 @if ($penggunaBaca !== null && ! $penggunaBaca->bolehMenulis())
-    <div class="mx-6 mt-4 rounded-lg bg-teal-50 border border-teal-100 px-4 py-3">
-        @if ($polaTulis === [])
-            <p class="text-xs font-semibold text-teal-800">Mode hanya baca</p>
-            <p class="text-xs text-teal-700 mt-0.5">
-                Akun Bagian {{ $penggunaBaca->labelBagian() }} hanya bisa melihat dan mengekspor data.
-                Tombol tambah/ubah/hapus disembunyikan, dan permintaan perubahan data tetap ditolak di server.
-            </p>
-        @else
+    @if ($polaTulis !== [])
+        <div class="mx-6 mt-4 rounded-lg bg-teal-50 border border-teal-100 px-4 py-3">
             <p class="text-xs font-semibold text-teal-800">Akses terbatas</p>
             <p class="text-xs text-teal-700 mt-0.5">
                 Akun Bagian {{ $penggunaBaca->labelBagian() }} bisa mengelola laporan grub yang dinaungi
                 (termasuk kolaborasi bila laporan itu induk), import PO Spare Part, request Spare Part,
                 dan sync data CM. Perubahan data lain (aset, import lain, dan sebagainya) tetap ditolak di server.
             </p>
-        @endif
-    </div>
+        </div>
+    @endif
 
     <script>
         /**

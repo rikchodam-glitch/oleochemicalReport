@@ -360,6 +360,7 @@ Route::post('/assets/unlinked-funcloc/run-sync', [AssetController::class, 'runAu
     Route::prefix('tools')->name('tools.')->group(function () {
         Route::get('/', [ToolController::class, 'index'])->name('index');
         Route::get('/cari', ToolSearchController::class)->middleware('throttle:120,1')->name('cari');
+        Route::get('/history', [ToolLoanController::class, 'historySaya'])->name('history');
         Route::get('/lokasi-rak', [ToolController::class, 'lokasiRak'])->name('locations.index');
         Route::get('/jenis-kelompok', [ToolController::class, 'katalog'])->name('catalog.index');
         Route::post('/jenis', [ToolController::class, 'simpanJenis'])->name('types.store');

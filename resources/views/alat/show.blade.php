@@ -112,8 +112,9 @@
                     </p>
                 @endif
 
-                <div class="flex flex-wrap items-center gap-2 pt-2 border-t border-slate-100">
-                    @if($bolehPinjam)
+                @if($bolehPinjam || $bolehMeminjamkan || $bolehKembalikan || $bolehTulis)
+                    <div class="flex flex-wrap items-center gap-2 pt-2 border-t border-slate-100">
+                        @if($bolehPinjam)
                         <form method="POST" action="{{ route('alat.pinjam', $alat->id) }}"
                               onsubmit="return confirm('Pinjam {{ $alat->name }} ({{ $alat->code }}) untuk diri sendiri?')">
                             @csrf
@@ -168,11 +169,8 @@
                             </form>
                         @endif
                     @endif
-
-                    @if(! $bolehPinjam && ! $bolehMeminjamkan && ! $bolehKembalikan && ! $bolehTulis)
-                        <span class="text-xs text-slate-400">Mode lihat saja: hanya dapat melihat detail alat.</span>
-                    @endif
-                </div>
+                    </div>
+                @endif
             </div>
         </div>
     </div>
