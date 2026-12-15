@@ -45,6 +45,9 @@ class ToolController extends Controller
     {
         $kataKunci = trim((string) $request->query('search', $request->query('q', '')));
         $filter    = $this->filterDariRequest($request);
+        $pengguna  = auth()->user();
+        $bolehTulis = (bool) $pengguna?->bolehMenulisTools();
+        $modeTeknisi = (bool) $pengguna?->hanyaBacaTools();
 
         $query = Tool::query()->with([
             'group',
@@ -87,10 +90,12 @@ class ToolController extends Controller
             'daftarLokasi'     => ToolLocation::query()->orderBy('name')->get(['id', 'name']),
             'daftarRak'        => ToolRack::query()->with('location')->orderBy('name')->get(),
             'daftarKelompok'   => ToolGroup::query()->withCount('tools')->orderBy('name')->get(),
-            'jumlahCheckout'   => app(\App\Services\ToolCheckoutService::class)->jumlah(),
-            'daftarTeknisi'    => $this->teknisiPerBagian(),
-            'daftarDepartemen' => app(LocationHierarchyService::class)->semuaDepartemen(),
-            'bolehTulis'       => (bool) auth()->user()?->bolehMenulisTools(),
+            // Data modal Pinjamkan hanya diperlukan akun yang boleh menulis.
+            'jumlahCheckout'   => $bolehTulis ? app(\App\Services\ToolCheckoutService::class)->jumlah() : 0,
+            'daftarTeknisi'    => $bolehTulis ? $this->teknisiPerBagian() : [],
+            'daftarDepartemen' => $bolehTulis ? app(LocationHierarchyService::class)->semuaDepartemen() : collect(),
+            'bolehTulis'       => $bolehTulis,
+            'modeTeknisi'      => $modeTeknisi,
         ]);
     }
 

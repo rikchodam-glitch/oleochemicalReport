@@ -41,6 +41,16 @@ class AksesMiddleware
             return $next($request);
         }
 
+        // Teknisi aktif boleh membuka Dashboard Tools dan saran pencariannya
+        // secara read-only tanpa harus diberi modul tools.
+        $namaRoute = (string) $request->route()?->getName();
+
+        if ($kunci === 'tools'
+            && in_array($namaRoute, ['tools.index', 'tools.cari'], true)
+            && $user->adalahTeknisiAktif()) {
+            return $next($request);
+        }
+
         if (AksesModul::khususAdmin($kunci) && ! $user->bolehKelolaUser()) {
             abort(403, 'Halaman ini hanya bisa diakses administrator.');
         }

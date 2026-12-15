@@ -133,24 +133,14 @@
                     @endif
 
                     @if($bolehKembalikan && $aktif)
-                        @if($bolehMeminjamkan)
-                            <button type="button"
-                                    class="px-3 py-2 rounded-lg bg-amber-500 text-white text-sm font-semibold hover:bg-amber-600"
-                                    data-kembalikan-card
-                                    data-loan-id="{{ $aktif->id }}"
-                                    data-nama="{{ $alat->name }}"
-                                    data-kode="{{ $alat->code }}">
-                                Kembalikan
-                            </button>
-                        @else
-                            <form method="POST" action="{{ route('alat.kembali', $aktif->id) }}"
-                                  onsubmit="return confirm('Ajukan pengembalian {{ $alat->name }} ({{ $alat->code }})?')">
-                                @csrf
-                                <button type="submit" class="px-3 py-2 rounded-lg bg-amber-500 text-white text-sm font-semibold hover:bg-amber-600">
-                                    Ajukan Kembali
-                                </button>
-                            </form>
-                        @endif
+                        <button type="button"
+                                class="px-3 py-2 rounded-lg bg-amber-500 text-white text-sm font-semibold hover:bg-amber-600"
+                                data-kembalikan-card
+                                data-loan-id="{{ $aktif->id }}"
+                                data-nama="{{ $alat->name }}"
+                                data-kode="{{ $alat->code }}">
+                            Kembalikan
+                        </button>
                     @endif
 
                     @if($bolehTulis)
@@ -180,7 +170,7 @@
                     @endif
 
                     @if(! $bolehPinjam && ! $bolehMeminjamkan && ! $bolehKembalikan && ! $bolehTulis)
-                        <span class="text-xs text-slate-400">Tidak ada aksi yang tersedia untuk akun ini.</span>
+                        <span class="text-xs text-slate-400">Mode lihat saja: hanya dapat melihat detail alat.</span>
                     @endif
                 </div>
             </div>

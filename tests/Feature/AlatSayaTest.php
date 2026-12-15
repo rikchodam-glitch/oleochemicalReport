@@ -82,31 +82,94 @@ beforeEach(function () {
     ]);
 });
 
-test('teknisi dapat membuka halaman peminjaman alat dan meminjam untuk diri sendiri', function () {
+test('teknisi hanya dapat melihat halaman peminjaman alat (read only)', function () {
     $this->actingAs($this->akunTeknisi)
         ->get(route('alat.index'))
         ->assertOk()
         ->assertSee('Peminjaman Alat')
         ->assertSee('Pinjaman Saya')
-        ->assertSee('BRBT001');
+        ->assertSee('BRBT001')
+        ->assertSee('Mode lihat saja')
+        ->assertDontSee('action="' . route('alat.pinjam', $this->alat->id) . '"', false);
 
     $this->actingAs($this->akunTeknisi)
         ->post(route('alat.pinjam', $this->alat->id))
-        ->assertRedirect();
+        ->assertForbidden();
 
-    $pinjaman = ToolLoan::firstOrFail();
+    expect(ToolLoan::query()->count())->toBe(0);
 
-    expect($pinjaman->technician_id)->toBe($this->teknisi->id)
-        ->and($pinjaman->handled_by_type)->toBe(ToolLoan::HANDLED_SELF)
-        ->and($this->alat->fresh()->status)->toBe(Tool::STATUS_DIPAKAI);
+    // Pinjaman yang sudah ada tetap tidak bisa diajukan kembali oleh teknisi.
+    $layanan  = app(ToolLendingService::class);
+    $pinjaman = $layanan->pinjamkan(
+        $this->alat,
+        $layanan->dataPeminjamTeknisi($this->teknisi),
+        ToolLoan::HANDLED_ADMIN,
+        null,
+        $this->admin
+    );
+
+    $this->actingAs($this->akunTeknisi)
+        ->get(route('alat.show', $this->alat->id))
+        ->assertOk()
+        ->assertSee('Log Peminjaman')
+        ->assertDontSee('Pinjam Alat Ini')
+        ->assertDontSee('Ajukan Kembali')
+        ->assertDontSee('Edit Alat')
+        ->assertDontSee('action="' . route('alat.kembali', $pinjaman->id) . '"', false);
 
     $this->actingAs($this->akunTeknisi)
         ->post(route('alat.kembali', $pinjaman->id))
-        ->assertRedirect();
+        ->assertForbidden();
 
-    expect($pinjaman->fresh()->return_requested_at)->not->toBeNull()
+    expect($pinjaman->fresh()->return_requested_at)->toBeNull()
         ->and($pinjaman->fresh()->returned_at)->toBeNull()
         ->and($this->alat->fresh()->status)->toBe(Tool::STATUS_DIPAKAI);
+});
+
+test('teknisi dapat membuka dashboard management tools read only tanpa aksi tulis', function () {
+    // Bagian mekanik tanpa modul tools (kondisi normal di PROD): akses hanya
+    // lewat pengecualian dashboard read-only untuk teknisi aktif.
+    \App\Models\BagianAccess::query()->updateOrCreate(
+        ['bagian' => 'mekanik', 'grup' => null],
+        ['permissions' => ['dashboard', 'assets', 'reports']]
+    );
+
+    $akunTeknisi = $this->akunTeknisi->fresh();
+
+    expect($akunTeknisi->menuTerlarangUrls())->not->toContain(route('tools.index'));
+
+    $this->actingAs($akunTeknisi)
+        ->get(route('tools.index'))
+        ->assertOk()
+        ->assertSee('Management Tools')
+        ->assertSee('BRBT001')
+        ->assertSee('Mode lihat saja')
+        ->assertSee('data-href-card="' . route('alat.show', $this->alat->id) . '"', false)
+        ->assertDontSee('Tambah Alat')
+        ->assertDontSee('Checkout')
+        ->assertDontSee('Pinjamkan')
+        ->assertDontSee(route('tools.catalog.index'), false)
+        ->assertDontSee(route('tools.loans.index'), false)
+        ->assertDontSee(route('tools.checkout.index'), false);
+
+    $this->actingAs($akunTeknisi)
+        ->getJson(route('tools.cari', ['q' => 'brbt']))
+        ->assertOk()
+        ->assertJsonPath('total', 1);
+
+    $this->actingAs($akunTeknisi)->get(route('tools.catalog.index'))->assertForbidden();
+    $this->actingAs($akunTeknisi)->get(route('tools.loans.index'))->assertForbidden();
+    $this->actingAs($akunTeknisi)
+        ->post(route('tools.locations.store'), ['name' => 'Tidak Boleh'])
+        ->assertForbidden();
+
+    $this->actingAs($akunTeknisi)
+        ->get(route('alat.show', $this->alat->id))
+        ->assertOk()
+        ->assertSee('Log Peminjaman')
+        ->assertDontSee('Pinjam Alat Ini')
+        ->assertDontSee('Ajukan Kembali')
+        ->assertDontSee('Edit Alat');
 });
 
 test('teknisi biasa tidak boleh meminjamkan alat', function () {
@@ -275,7 +338,7 @@ test('akun tanpa teknisi hanya bisa melihat halaman alat', function () {
 
     $this->actingAs($akun)->get(route('alat.index'))->assertOk();
     $this->actingAs($akun)->post(route('alat.pinjam', $this->alat->id))
-        ->assertSessionHasErrors('alat');
+        ->assertForbidden();
 
     expect(ToolLoan::query()->count())->toBe(0);
 });

@@ -37,6 +37,9 @@
                 @if($bolehMeminjamkan)
                     Anda dapat meminjamkan alat sebagai tool keeper/administrator.
                 @endif
+                @if($teknisi && ! $bolehMeminjamkan)
+                    Mode lihat saja: peminjaman dan pengembalian alat dilakukan melalui tool keeper.
+                @endif
             </p>
         </div>
         @if($bolehMeminjamkan)
@@ -80,7 +83,7 @@
                             <span class="px-2 py-1 rounded-md bg-amber-100 text-amber-700 text-[11px] font-semibold">
                                 Menunggu diterima keeper
                             </span>
-                        @else
+                        @elseif($bolehMeminjamkan)
                             <form method="POST" action="{{ route('alat.kembali', $pinjaman->id) }}"
                                   onsubmit="return confirm('Ajukan pengembalian {{ $pinjaman->tool_name }} ({{ $pinjaman->tool_code }})?')">
                                 @csrf
@@ -88,6 +91,10 @@
                                     Kembalikan
                                 </button>
                             </form>
+                        @else
+                            <span class="px-2 py-1 rounded-md bg-slate-100 text-slate-500 text-[11px] font-semibold">
+                                Mode lihat saja
+                            </span>
                         @endif
                     </div>
                 @endforeach
