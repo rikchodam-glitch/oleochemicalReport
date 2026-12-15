@@ -614,3 +614,22 @@ penyerahan dan penerimaan, serta catatan.
   `app/Http/Controllers/ToolLoanController.php`,
   `tests/Feature/AlatSayaTest.php`, `tests/Feature/AksesBagianUserTest.php`.
 - Uji: **943 test hijau, 5.031 assertion**; `php artisan view:cache` sukses.
+## HISTORY TEKNISI: FILTER KALENDER, PER TANGGAL, TABEL RINGKAS - 15/12/2026
+
+- Halaman History teknisi (`/tools/history`) kini memiliki filter kalender
+  **Dari tanggal** dan **Sampai tanggal** (input tanggal) yang memfilter
+  `borrowed_at` pada tabel Sedang Dipinjam dan Riwayat Peminjaman; validasi
+  `sampai >= dari`.
+- Riwayat Peminjaman dikelompokkan per tanggal pinjam (header tanggal Indonesia)
+  dan tabelnya cukup dua kolom: **Alat** dan **Kondisi**.
+- Tabel **Sedang Dipinjam** cukup dua kolom: **Alat** dan **Status**.
+- Klik indikator kondisi/status membuka popup detail berisi nama/kode alat,
+  status/kondisi, kode pinjaman, tanggal pinjam, tanggal kembali, durasi,
+  catatan, dan **nama Tool Keeper** (`ToolLoan::toolKeeperLabel()`: prioritas
+  keeper penerima, keeper penyerah, lalu akun web yang menangani).
+- Relasi keeper (penyerah/penerima) di-eager-load agar tidak menambah query
+  per baris.
+- Berkas: `app/Http/Controllers/ToolLoanController.php`,
+  `app/Models/ToolLoan.php`, `resources/views/tools/history.blade.php`,
+  `tests/Feature/AlatSayaTest.php`.
+- Uji: **944 test hijau, 5.052 assertion**; `php artisan view:cache` sukses.
