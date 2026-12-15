@@ -564,3 +564,25 @@ penyerahan dan penerimaan, serta catatan.
   `app/Console/Commands/KompresFotoTool.php`,
   `tests/Feature/ToolPhotoCompressionTest.php`.
 - Uji: **941 test hijau, 4.978 assertion**.
+## TEKNISI READ ONLY PADA MANAGEMENT TOOLS - 15/12/2026
+
+- Teknisi aktif (bukan admin/supervisor/tool keeper) kini dapat membuka
+  **Dashboard Management Tools** (`tools.index`) dan saran pencarian
+  (`tools.cari`) tanpa perlu modul `tools`; menu Management Tools tidak lagi
+  disembunyikan untuk mereka.
+- Tampilan teknisi berupa dashboard read-only: tanpa tab Tools Box/Checkout,
+  Setting, maupun Riwayat; tanpa tombol Tambah Alat/Checkout/Pinjamkan/
+  Kembalikan dan tanpa modal aksi. Kartu tetap bisa diklik untuk membuka detail
+  alat (`alat.show`) yang menampilkan kondisi, ketersediaan, dan log pinjaman.
+- Peminjaman/pengembalian lewat web oleh teknisi biasa ditolak (403) di
+  `AlatSayaController::pinjam` dan `kembalikan`; halaman `/alat` juga read-only
+  (tombol Pinjam/Kembalikan hilang). Tool keeper/administrator tetap dapat
+  meminjamkan dan menerima pengembalian.
+- `ToolController::index` tidak memuat daftar teknisi/departemen untuk modal
+  Pinjamkan bila akun tidak boleh menulis (lebih ringan untuk teknisi).
+- Berkas: `app/Models/User.php`, `app/Http/Middleware/AksesMiddleware.php`,
+  `app/Http/Controllers/ToolController.php`,
+  `app/Http/Controllers/AlatSayaController.php`,
+  `resources/views/tools/index.blade.php`, `resources/views/alat/index.blade.php`,
+  `resources/views/alat/show.blade.php`, `tests/Feature/AlatSayaTest.php`.
+- Uji: **942 test hijau, 5.005 assertion**; `php artisan view:cache` sukses.
