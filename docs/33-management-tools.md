@@ -586,3 +586,31 @@ penyerahan dan penerimaan, serta catatan.
   `resources/views/tools/index.blade.php`, `resources/views/alat/index.blade.php`,
   `resources/views/alat/show.blade.php`, `tests/Feature/AlatSayaTest.php`.
 - Uji: **942 test hijau, 5.005 assertion**; `php artisan view:cache` sukses.
+## TEKNISI: SWITCH DASHBOARD | HISTORY DAN RAPIKAN TEKS - 15/12/2026
+
+- Teks banner global **"Mode hanya baca"** dihapus dari layout (penyembunyi
+  tombol aksi tulis tetap berjalan di server dan skrip); teks **"Mode lihat
+  saja"** di halaman alat dan Management Tools juga dihapus.
+- Teknisi pada Management Tools kini memiliki switch **Dashboard | History**:
+  - **Dashboard**: pencarian/filter dan kartu alat tanpa judul "Dashboard Tools"
+    dan tanpa teks petunjuk pencarian, sehingga kotak pencarian tepat di bawah
+    tab/header.
+  - **History** (`/tools/history`, route `tools.history`): tabel **Sedang
+    Dipinjam** dan **Riwayat Peminjaman** milik teknisi yang login, menampilkan
+    alat, kode pinjaman, tanggal, kondisi, dan catatan; tersedia pencarian
+    berdasarkan nama/kode alat, kode pinjaman, catatan, kondisi (lengkap/tidak
+    lengkap/rusak), dan status (dipinjam/menunggu).
+- `AksesMiddleware` mengizinkan teknisi aktif membuka `tools.history` read-only.
+  Endpoint `tools.*` lain tetap ditolak untuk teknisi tanpa modul `tools`.
+- Partial `_pencarian-entitas` kini menyembunyikan teks petunjuk bila
+  `petunjuk` kosong.
+- Berkas: `resources/views/layouts/partials/mode-hanya-baca.blade.php`,
+  `resources/views/partials/_pencarian-entitas.blade.php`,
+  `resources/views/tools/index.blade.php`,
+  `resources/views/tools/history.blade.php`,
+  `resources/views/tools/partials/_tabs-teknisi.blade.php`,
+  `resources/views/alat/index.blade.php`, `resources/views/alat/show.blade.php`,
+  `routes/web.php`, `app/Http/Middleware/AksesMiddleware.php`,
+  `app/Http/Controllers/ToolLoanController.php`,
+  `tests/Feature/AlatSayaTest.php`, `tests/Feature/AksesBagianUserTest.php`.
+- Uji: **943 test hijau, 5.031 assertion**; `php artisan view:cache` sukses.
