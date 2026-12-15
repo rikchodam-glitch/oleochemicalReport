@@ -5,7 +5,9 @@
 
 @section('content')
 <div class="space-y-4">
-    @if(! ($modeTeknisi ?? false))
+    @if($modeTeknisi ?? false)
+        @include('tools.partials._tabs-teknisi')
+    @else
         @include('tools.partials._tabs')
     @endif
 
@@ -23,32 +25,28 @@
         </x-alert>
     @endif
 
-    <div class="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between sm:gap-3">
-        <div class="min-w-0">
-            <h2 class="text-base font-semibold text-slate-900 sm:text-lg">Dashboard Tools</h2>
-            <p class="hidden text-xs text-slate-500 sm:block">Card ringkas per unit, dikelompokkan menurut Lemari dan Nomor Rak.</p>
-        </div>
-        @if($bolehTulis)
-            <div class="grid w-full grid-cols-2 gap-1.5 sm:flex sm:w-auto sm:items-center sm:gap-2">
-                <a href="{{ route('tools.checkout.index') }}"
-                   class="inline-flex min-w-0 items-center justify-center gap-1.5 rounded-lg border border-teal-300 bg-teal-50 px-2 py-1.5 text-[11px] font-semibold text-teal-700 hover:bg-teal-100 sm:gap-2 sm:px-3 sm:py-2 sm:text-sm">
-                    <svg class="h-3.5 w-3.5 shrink-0 sm:h-4 sm:w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"/>
-                    </svg>
-                    <span class="truncate">Checkout</span>
-                    <span class="rounded-full bg-teal-600 px-1.5 py-0.5 text-[9px] font-bold text-white sm:text-[10px]">{{ $jumlahCheckout ?? 0 }}</span>
-                </a>
-                <button type="button" id="tombol-tambah-alat"
-                        class="whitespace-nowrap rounded-lg bg-teal-600 px-2 py-1.5 text-[11px] font-semibold text-white hover:bg-teal-700 sm:px-4 sm:py-2 sm:text-sm">
-                    Tambah Alat
-                </button>
+    @if(! ($modeTeknisi ?? false))
+        <div class="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between sm:gap-3">
+            <div class="min-w-0">
+                <h2 class="text-base font-semibold text-slate-900 sm:text-lg">Dashboard Tools</h2>
+                <p class="hidden text-xs text-slate-500 sm:block">Card ringkas per unit, dikelompokkan menurut Lemari dan Nomor Rak.</p>
             </div>
-        @endif
-    </div>
-
-    @if($modeTeknisi ?? false)
-        <div class="rounded-xl border border-teal-200 bg-teal-50 px-3 py-2 text-xs text-teal-800">
-            Mode lihat saja: cari alat untuk melihat kondisi dan ketersediaannya. Peminjaman dan pengembalian dilakukan melalui tool keeper.
+            @if($bolehTulis)
+                <div class="grid w-full grid-cols-2 gap-1.5 sm:flex sm:w-auto sm:items-center sm:gap-2">
+                    <a href="{{ route('tools.checkout.index') }}"
+                       class="inline-flex min-w-0 items-center justify-center gap-1.5 rounded-lg border border-teal-300 bg-teal-50 px-2 py-1.5 text-[11px] font-semibold text-teal-700 hover:bg-teal-100 sm:gap-2 sm:px-3 sm:py-2 sm:text-sm">
+                        <svg class="h-3.5 w-3.5 shrink-0 sm:h-4 sm:w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"/>
+                        </svg>
+                        <span class="truncate">Checkout</span>
+                        <span class="rounded-full bg-teal-600 px-1.5 py-0.5 text-[9px] font-bold text-white sm:text-[10px]">{{ $jumlahCheckout ?? 0 }}</span>
+                    </a>
+                    <button type="button" id="tombol-tambah-alat"
+                            class="whitespace-nowrap rounded-lg bg-teal-600 px-2 py-1.5 text-[11px] font-semibold text-white hover:bg-teal-700 sm:px-4 sm:py-2 sm:text-sm">
+                        Tambah Alat
+                    </button>
+                </div>
+            @endif
         </div>
     @endif
 
@@ -60,7 +58,7 @@
         'kataKunci'         => $kataKunci,
         'total'             => $daftar->total(),
         'satuan'            => 'alat',
-        'petunjuk'          => 'Pencarian mencakup kelompok, kode, lemari, dan nomor rak.',
+        'petunjuk'          => null,
         'filterTersembunyi' => array_filter([
             'lokasi' => $filter['lokasi'],
             'rak'    => $filter['rak'],

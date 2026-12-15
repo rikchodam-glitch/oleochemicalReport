@@ -37,9 +37,6 @@
                 @if($bolehMeminjamkan)
                     Anda dapat meminjamkan alat sebagai tool keeper/administrator.
                 @endif
-                @if($teknisi && ! $bolehMeminjamkan)
-                    Mode lihat saja: peminjaman dan pengembalian alat dilakukan melalui tool keeper.
-                @endif
             </p>
         </div>
         @if($bolehMeminjamkan)
@@ -91,10 +88,6 @@
                                     Kembalikan
                                 </button>
                             </form>
-                        @else
-                            <span class="px-2 py-1 rounded-md bg-slate-100 text-slate-500 text-[11px] font-semibold">
-                                Mode lihat saja
-                            </span>
                         @endif
                     </div>
                 @endforeach

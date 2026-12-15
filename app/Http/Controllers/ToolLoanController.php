@@ -10,6 +10,7 @@ use App\Models\ToolLoan;
 use App\Models\ToolRack;
 use App\Services\PencarianRiwayatToolService;
 use App\Services\ToolLendingService;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
@@ -115,6 +116,81 @@ class ToolLoanController extends Controller
                 ->count(),
             'jumlahRusak'        => Tool::query()->where('status', Tool::STATUS_RUSAK)->count(),
         ]);
+    }
+
+    /**
+     * Halaman History untuk teknisi: alat yang sedang dipinjam dan riwayat
+     * pinjaman lama milik teknisi yang login, dilengkapi pencarian.
+     */
+    public function historySaya(Request $request): View
+    {
+        $pengguna = $request->user();
+        $teknisi  = $pengguna?->adalahTeknisiAktif() ? $pengguna->technician : null;
+        $cari     = trim((string) $request->query('q', ''));
+
+        $aktif = ToolLoan::query()
+            ->with(['tool.rack.location'])
+            ->where('technician_id', $teknisi?->id ?? 0)
+            ->aktif()
+            ->when($cari !== '', function (Builder $query) use ($cari): void {
+                $this->cariHistorySaya($query, $cari);
+            })
+            ->orderByDesc('borrowed_at')
+            ->orderByDesc('id')
+            ->get();
+
+        $riwayat = ToolLoan::query()
+            ->with(['tool.rack.location'])
+            ->where('technician_id', $teknisi?->id ?? 0)
+            ->whereNotNull('returned_at')
+            ->when($cari !== '', function (Builder $query) use ($cari): void {
+                $this->cariHistorySaya($query, $cari);
+            })
+            ->orderByDesc('borrowed_at')
+            ->orderByDesc('id')
+            ->paginate(20)
+            ->withQueryString();
+
+        return view('tools.history', [
+            'teknisi' => $teknisi,
+            'cari'    => $cari,
+            'aktif'   => $aktif,
+            'riwayat' => $riwayat,
+        ]);
+    }
+
+    /**
+     * Terapkan pencarian riwayat milik teknisi (nama/kode alat, kode pinjaman,
+     * catatan, kondisi, dan status pinjaman).
+     */
+    private function cariHistorySaya(Builder $query, string $cari): void
+    {
+        $pola  = '%' . $cari . '%';
+        $kunci = strtolower($cari);
+
+        $query->where(function (Builder $sub) use ($pola, $kunci): void {
+            $sub->where('kode', 'like', $pola)
+                ->orWhere('tool_name', 'like', $pola)
+                ->orWhere('tool_code', 'like', $pola)
+                ->orWhere('catatan', 'like', $pola)
+                ->orWhere('return_note', 'like', $pola);
+
+            if (str_contains($kunci, 'tidak lengkap')) {
+                $sub->orWhere('return_condition', ToolLoan::KONDISI_TIDAK_LENGKAP);
+            } elseif (str_contains($kunci, 'rusak')) {
+                $sub->orWhere('return_condition', ToolLoan::KONDISI_RUSAK);
+            } elseif (str_contains($kunci, 'lengkap')) {
+                $sub->orWhere('return_condition', ToolLoan::KONDISI_LENGKAP);
+            }
+
+            if (str_contains($kunci, 'menunggu')) {
+                $sub->orWhere(function (Builder $q): void {
+                    $q->whereNull('returned_at')->whereNotNull('return_requested_at');
+                });
+            } elseif (str_contains($kunci, 'dipinjam')) {
+                $sub->orWhereNull('returned_at');
+            }
+        });
     }
 
     /**

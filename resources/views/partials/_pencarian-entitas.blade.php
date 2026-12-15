@@ -99,9 +99,11 @@
                 </button>
             </div>
 
-            <p class="mt-1.5 text-[10px] leading-snug text-slate-400 sm:mt-2 sm:text-xs">
-                {{ $petunjuk }} Ketik minimal 2 huruf; gunakan panah atas/bawah lalu Enter untuk memilih.
-            </p>
+            @if(filled($petunjuk ?? null))
+                <p class="mt-1.5 text-[10px] leading-snug text-slate-400 sm:mt-2 sm:text-xs">
+                    {{ $petunjuk }} Ketik minimal 2 huruf; gunakan panah atas/bawah lalu Enter untuk memilih.
+                </p>
+            @endif
 
             {{-- Dropdown saran. Semua teks dirender sebagai teks, kecuali
                  sorotan yang sudah di-escape oleh sorot(). --}}

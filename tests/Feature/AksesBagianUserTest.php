@@ -326,10 +326,10 @@ test('akun hanya baca tetap bisa logout', function () {
     $this->assertGuest();
 });
 
-test('penanda mode hanya baca tampil untuk akun bagian, tidak untuk administrator', function () {
+test('penanda mode hanya baca tidak tampil di halaman', function () {
     $akun = akunBagian('mekanik', ['dashboard'], '900000009');
 
-    $this->actingAs($akun)->get('/dashboard')->assertStatus(200)->assertSee('Mode hanya baca');
+    $this->actingAs($akun)->get('/dashboard')->assertStatus(200)->assertDontSee('Mode hanya baca');
     $this->actingAs($this->admin)->get('/dashboard')->assertStatus(200)->assertDontSee('Mode hanya baca');
 });
 
