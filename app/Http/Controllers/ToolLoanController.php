@@ -128,24 +128,41 @@ class ToolLoanController extends Controller
         $teknisi  = $pengguna?->adalahTeknisiAktif() ? $pengguna->technician : null;
         $cari     = trim((string) $request->query('q', ''));
 
+        $aturanFilter = [
+            'dari'   => ['nullable', 'date'],
+            'sampai' => ['nullable', 'date'],
+        ];
+
+        if ($request->filled('dari')) {
+            $aturanFilter['sampai'][] = 'after_or_equal:dari';
+        }
+
+        $filter = $request->validate($aturanFilter);
+        $dari   = $filter['dari'] ?? null;
+        $sampai = $filter['sampai'] ?? null;
+
         $aktif = ToolLoan::query()
-            ->with(['tool.rack.location'])
+            ->with(['handlerTechnician', 'handlerUser', 'returnerTechnician', 'returnerUser'])
             ->where('technician_id', $teknisi?->id ?? 0)
             ->aktif()
             ->when($cari !== '', function (Builder $query) use ($cari): void {
                 $this->cariHistorySaya($query, $cari);
             })
+            ->when($dari !== null, fn (Builder $query) => $query->whereDate('borrowed_at', '>=', $dari))
+            ->when($sampai !== null, fn (Builder $query) => $query->whereDate('borrowed_at', '<=', $sampai))
             ->orderByDesc('borrowed_at')
             ->orderByDesc('id')
             ->get();
 
         $riwayat = ToolLoan::query()
-            ->with(['tool.rack.location'])
+            ->with(['handlerTechnician', 'handlerUser', 'returnerTechnician', 'returnerUser'])
             ->where('technician_id', $teknisi?->id ?? 0)
             ->whereNotNull('returned_at')
             ->when($cari !== '', function (Builder $query) use ($cari): void {
                 $this->cariHistorySaya($query, $cari);
             })
+            ->when($dari !== null, fn (Builder $query) => $query->whereDate('borrowed_at', '>=', $dari))
+            ->when($sampai !== null, fn (Builder $query) => $query->whereDate('borrowed_at', '<=', $sampai))
             ->orderByDesc('borrowed_at')
             ->orderByDesc('id')
             ->paginate(20)
@@ -154,6 +171,8 @@ class ToolLoanController extends Controller
         return view('tools.history', [
             'teknisi' => $teknisi,
             'cari'    => $cari,
+            'dari'    => $dari,
+            'sampai'  => $sampai,
             'aktif'   => $aktif,
             'riwayat' => $riwayat,
         ]);

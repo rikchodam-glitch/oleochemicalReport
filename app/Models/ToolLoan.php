@@ -249,6 +249,23 @@ class ToolLoan extends Model
     }
 
     /**
+     * Nama tool keeper yang menangani pinjaman.
+     *
+     * Prioritas: keeper yang menerima pengembalian, keeper yang menyerahkan
+     * alat, lalu akun web (administrator) yang menangani.
+     *
+     * @return string
+     */
+    public function toolKeeperLabel(): string
+    {
+        return $this->returnerTechnician?->name
+            ?? $this->handlerTechnician?->name
+            ?? $this->returnerUser?->name
+            ?? $this->handlerUser?->name
+            ?? '-';
+    }
+
+    /**
      * Lama peminjaman dalam menit.
      *
      * Pinjaman aktif dihitung sampai waktu sekarang. Selisih negatif (mis.

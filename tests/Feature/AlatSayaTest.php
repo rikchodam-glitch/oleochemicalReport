@@ -225,9 +225,9 @@ test('teknisi dapat membuka history peminjaman sendiri dengan pencarian', functi
 
     $layanan->terimaKembali(
         $lama,
-        ToolLoan::HANDLED_ADMIN,
+        ToolLoan::HANDLED_KEEPER,
+        $this->keeper,
         null,
-        $this->admin,
         false,
         ToolLoan::KONDISI_RUSAK,
         'Gigi patah'
@@ -251,6 +251,12 @@ test('teknisi dapat membuka history peminjaman sendiri dengan pencarian', functi
         ->assertSee('BRBT001')
         ->assertSee('GRG001')
         ->assertSee('Gigi patah')
+        ->assertSee('data-history-detail', false)
+        ->assertSee('Klik untuk lihat detail')
+        ->assertSee('Tanggal Pinjam')
+        ->assertSee('Tanggal Kembali')
+        ->assertSee('Tool Keeper')
+        ->assertSee('Keeper Web')
         ->assertDontSee('KNC001')
         ->assertDontSee('Mode hanya baca');
 
@@ -274,6 +280,80 @@ test('teknisi dapat membuka history peminjaman sendiri dengan pencarian', functi
         ->assertDontSee('BRBT001');
 
     $this->actingAs($akun)->get(route('tools.loans.index'))->assertForbidden();
+});
+
+test('history teknisi dikelompokkan per tanggal dan dapat difilter kalender', function () {
+    \App\Models\BagianAccess::query()->updateOrCreate(
+        ['bagian' => 'mekanik', 'grup' => null],
+        ['permissions' => ['dashboard']]
+    );
+
+    $alatA = Tool::create([
+        'tool_rack_id' => $this->rak->id,
+        'name'         => 'Alat Tanggal Satu',
+        'code'         => 'TGL001',
+        'status'       => Tool::STATUS_TERSEDIA,
+    ]);
+
+    $alatB = Tool::create([
+        'tool_rack_id' => $this->rak->id,
+        'name'         => 'Alat Tanggal Dua',
+        'code'         => 'TGL002',
+        'status'       => Tool::STATUS_TERSEDIA,
+    ]);
+
+    $layanan = app(ToolLendingService::class);
+
+    $pertama = $layanan->pinjamkan(
+        $alatA,
+        $layanan->dataPeminjamTeknisi($this->teknisi),
+        ToolLoan::HANDLED_ADMIN,
+        null,
+        $this->admin
+    );
+    $layanan->terimaKembali($pertama, ToolLoan::HANDLED_ADMIN, null, $this->admin, false);
+    $pertama->update([
+        'borrowed_at' => '2026-12-01 08:00:00',
+        'returned_at' => '2026-12-01 10:00:00',
+    ]);
+
+    $kedua = $layanan->pinjamkan(
+        $alatB,
+        $layanan->dataPeminjamTeknisi($this->teknisi),
+        ToolLoan::HANDLED_ADMIN,
+        null,
+        $this->admin
+    );
+    $layanan->terimaKembali($kedua, ToolLoan::HANDLED_ADMIN, null, $this->admin, false);
+    $kedua->update([
+        'borrowed_at' => '2026-12-10 09:00:00',
+        'returned_at' => '2026-12-10 11:00:00',
+    ]);
+
+    $akun = $this->akunTeknisi->fresh();
+
+    $this->actingAs($akun)
+        ->get(route('tools.history'))
+        ->assertOk()
+        ->assertSee('name="dari"', false)
+        ->assertSee('name="sampai"', false)
+        ->assertSee('type="date"', false)
+        ->assertSee('01 Desember 2026')
+        ->assertSee('10 Desember 2026')
+        ->assertSee('TGL001')
+        ->assertSee('TGL002');
+
+    $this->actingAs($akun)
+        ->get(route('tools.history', ['dari' => '2026-12-05', 'sampai' => '2026-12-11']))
+        ->assertOk()
+        ->assertSee('10 Desember 2026')
+        ->assertSee('TGL002')
+        ->assertDontSee('01 Desember 2026')
+        ->assertDontSee('TGL001');
+
+    $this->actingAs($akun)
+        ->get(route('tools.history', ['dari' => '2026-12-10', 'sampai' => '2026-12-01']))
+        ->assertSessionHasErrors('sampai');
 });
 
 test('teknisi biasa tidak boleh meminjamkan alat', function () {
