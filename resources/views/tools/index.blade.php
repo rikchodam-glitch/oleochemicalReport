@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('title', 'Management Tools')
+@section('title', auth()->user()?->hanyaBacaTools() ? 'Peminjaman Alat' : 'Management Tools')
 @section('title-url', route('dashboard'))
 
 @section('content')

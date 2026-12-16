@@ -9,7 +9,7 @@
         <span class="text-slate-300">/</span>
         <a href="{{ route('tools.loans.index') }}" class="hover:text-slate-700">Riwayat</a>
     @else
-        <a href="{{ route('alat.index') }}" class="hover:text-slate-700">Peminjaman Alat</a>
+        <a href="{{ route('tools.index') }}" class="hover:text-slate-700">Management Tools</a>
     @endif
     <span class="text-slate-300">/</span>
     <span class="text-slate-900 font-medium">Barang Kembali</span>
@@ -25,7 +25,7 @@
                 <h2 class="text-lg font-semibold text-slate-900">Barang Kembali</h2>
                 <p class="text-xs text-slate-500">Periksa fisik alat sebelum menekan Terima.</p>
             </div>
-            <a href="{{ route('alat.index') }}" class="text-sm font-semibold text-teal-700 hover:text-teal-800">Kembali ke Peminjaman Alat</a>
+            <a href="{{ route('tools.index') }}" class="text-sm font-semibold text-teal-700 hover:text-teal-800">Kembali ke Management Tools</a>
         </div>
     @endif
 

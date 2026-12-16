@@ -332,23 +332,12 @@
 
             <a href="{{ route('tools.index') }}"
                class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm transition-colors
-                      {{ request()->routeIs('tools.*') ? 'bg-blue-600 text-white' : 'text-slate-300 hover:bg-slate-700 hover:text-white' }}">
+                      {{ request()->routeIs('tools.*') || request()->routeIs('alat.*') ? 'bg-blue-600 text-white' : 'text-slate-300 hover:bg-slate-700 hover:text-white' }}">
                 <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14.7 6.3a1 1 0 000 1.4l1.6 1.6a1 1 0 001.4 0l3.77-3.77a6 6 0 01-7.94 7.94l-6.91 6.91a2.12 2.12 0 01-3-3l6.91-6.91a6 6 0 017.94-7.94l-3.76 3.76z"/>
                 </svg>
-                <span class="sidebar-link-text">Management Tools</span>
+                <span class="sidebar-link-text">{{ auth()->user()?->hanyaBacaTools() ? 'Peminjaman Alat' : 'Management Tools' }}</span>
             </a>
-
-            @if(auth()->user()?->technician_id)
-                <a href="{{ route('alat.index') }}"
-                   class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm transition-colors
-                          {{ request()->routeIs('alat.*') ? 'bg-blue-600 text-white' : 'text-slate-300 hover:bg-slate-700 hover:text-white' }}">
-                    <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"/>
-                    </svg>
-                    <span class="sidebar-link-text">Peminjaman Alat</span>
-                </a>
-            @endif
 
             <a href="{{ route('reports.index') }}"
                class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm transition-colors

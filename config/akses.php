@@ -184,10 +184,8 @@ return [
         'laporan.selesai',
         'laporan.api.tipe',
         'laporan.api.alat',
-        // Peminjaman alat oleh akun teknisi/keeper (hak aksi di controller).
-        'alat.index',
+        // Detail alat dan aksi keeper/administrator (hak aksi di controller).
         'alat.show',
-        'alat.cari',
         'alat.returns.index',
         'alat.returns.terima',
         'alat.pinjam',
