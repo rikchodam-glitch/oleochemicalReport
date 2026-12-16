@@ -105,6 +105,41 @@ test('modal edit alat memakai panel lebar dan dapat discroll', function () {
         ->assertSee('name="name"', false);
 });
 
+test('modal tambah dan edit alat memiliki editor foto zoom rotasi simetri', function () {
+    $lokasi = ToolLocation::create(['name' => 'Workshop Editor Foto']);
+    $rak    = ToolRack::create(['tool_location_id' => $lokasi->id, 'name' => 'Rak Editor']);
+    $grup   = ToolGroup::create(['name' => 'Grup Editor']);
+    $alat   = Tool::create([
+        'tool_rack_id'  => $rak->id,
+        'tool_group_id' => $grup->id,
+        'name'          => 'Alat Editor Foto',
+        'code'          => 'EDT001',
+        'status'        => Tool::STATUS_TERSEDIA,
+        'photo_path'    => 'tools/photos/editor.webp',
+    ]);
+
+    $this->actingAs($this->admin)
+        ->get(route('alat.show', $alat->id))
+        ->assertOk()
+        ->assertSee('id="alat-foto-editor"', false)
+        ->assertSee('id="alat-foto-canvas"', false)
+        ->assertSee('id="alat-foto-guide"', false)
+        ->assertSee('id="alat-foto-zoom"', false)
+        ->assertSee('id="alat-foto-rotasi"', false)
+        ->assertSee('id="alat-foto-putar-kiri"', false)
+        ->assertSee('id="alat-foto-putar-kanan"', false)
+        ->assertSee('id="alat-foto-flip-h"', false)
+        ->assertSee('id="alat-foto-flip-v"', false)
+        ->assertSee('Panduan simetri')
+        ->assertSee('data-foto-url="/storage/tools/photos/editor.webp"', false);
+
+    $this->actingAs($this->admin)
+        ->get(route('tools.index'))
+        ->assertOk()
+        ->assertSee('id="alat-foto-editor"', false)
+        ->assertSee('id="alat-foto-zoom"', false);
+});
+
 test('alat tanpa foto memakai gambar default', function () {
     $lokasi = ToolLocation::create(['name' => 'Workshop Foto']);
     $rak    = ToolRack::create(['tool_location_id' => $lokasi->id, 'name' => 'Rak Foto']);

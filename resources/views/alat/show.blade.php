@@ -154,7 +154,8 @@
                                 data-rak="{{ $alat->tool_rack_id }}"
                                 data-status="{{ $alat->status }}"
                                 data-catatan="{{ $alat->note }}"
-                                data-ada-foto="{{ $alat->foto_url ? '1' : '0' }}">
+                                data-ada-foto="{{ $alat->foto_url ? '1' : '0' }}"
+                                data-foto-url="{{ $alat->foto_url }}">
                             Edit Alat
                         </button>
 
