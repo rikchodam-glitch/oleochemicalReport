@@ -145,6 +145,7 @@
     // Kata kunci utama tidak dihitung karena letaknya di kotak pencarian atas.
     $adaFilterLanjutan = collect([
         request('report_code'), request('asset_code'),
+        request('pt_id'), request('department_id'),
         request('area_id'), request('funcloc_id'), request('technician_id'),
         request('report_type'), request('work_classification'),
     ])->filter()->isNotEmpty();
@@ -153,6 +154,11 @@
     // dari seluruh tanggal (pencarian), karena baris tidak lagi satu hari.
     $tampilKolomTanggal = $pakaiRentang || $cakupanSemua;
 @endphp
+
+<style>
+    .lokasi-pilih-aktif { background-color: #f0fdfa; color: #0f766e; }
+    .lokasi-area-aktif { border-color: #14b8a6; background-color: #f0fdfa; color: #0f766e; font-weight: 600; }
+</style>
 
 {{-- Kotak pencarian utama: seluruh tanggal + kedua tab + saran langsung. --}}
 @include('reports.partials._pencarian-utama', [
@@ -416,7 +422,13 @@
             </div>
         </div>
 
-        <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
+        @php
+            $ptTerpilihId   = (int) request('pt_id', 0);
+            $deptTerpilihId = (int) request('department_id', 0);
+            $areaTerpilihId = (int) request('area_id', 0);
+        @endphp
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
             <div>
                 <label class="block text-xs text-slate-500 mb-1">Tanggal Dari</label>
                 <input type="date" name="date_from" value="{{ request('date_from') }}"
@@ -426,18 +438,6 @@
                 <label class="block text-xs text-slate-500 mb-1">Tanggal Sampai</label>
                 <input type="date" name="date_to" value="{{ request('date_to') }}"
                        class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-teal-500">
-            </div>
-            <div>
-                <label class="block text-xs text-slate-500 mb-1">Area</label>
-                <select name="area_id"
-                        class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-teal-500">
-                    <option value="">Semua Area</option>
-                    @foreach($areas as $area)
-                        <option value="{{ $area->id }}" {{ (string) request('area_id') === (string) $area->id ? 'selected' : '' }}>
-                            {{ $area->code }} - {{ $area->name }}
-                        </option>
-                    @endforeach
-                </select>
             </div>
             <div>
                 <label class="block text-xs text-slate-500 mb-1">Teknisi</label>
@@ -450,6 +450,93 @@
                         </option>
                     @endforeach
                 </select>
+            </div>
+        </div>
+
+        {{-- Lokasi hierarki collapse PT > DEPT > AREA --}}
+        <div class="rounded-xl border border-slate-200 bg-slate-50/60 p-3">
+            <div class="mb-2 flex flex-wrap items-center justify-between gap-2">
+                <div>
+                    <p class="text-xs font-semibold uppercase tracking-wide text-slate-500">Lokasi</p>
+                    <p class="text-[11px] text-slate-400">Pilih PT, departemen, atau area. Terpilih: <span class="font-semibold text-slate-700" data-lokasi-terpilih>{{ $lokasiTerpilih }}</span></p>
+                </div>
+                <button type="button" data-lokasi-reset
+                        class="rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-[11px] font-medium text-slate-600 hover:bg-slate-50">
+                    Semua Lokasi
+                </button>
+            </div>
+
+            <input type="hidden" name="pt_id" id="filter-pt-id" value="{{ request('pt_id') }}">
+            <input type="hidden" name="department_id" id="filter-department-id" value="{{ request('department_id') }}">
+            <input type="hidden" name="area_id" id="filter-area-id" value="{{ request('area_id') }}">
+
+            <div class="rounded-lg border border-slate-300 bg-white">
+                <div class="max-h-64 space-y-1 overflow-y-auto p-2">
+                    @forelse($pohonLokasi as $pt)
+                        @php
+                            $ptAktif = $ptTerpilihId === (int) $pt->id;
+                            $bukaPt = $ptAktif || $pt->departments->contains(
+                                fn ($dept) => $deptTerpilihId === (int) $dept->id
+                                    || $dept->areas->contains(fn ($area) => $areaTerpilihId === (int) $area->id)
+                            );
+                        @endphp
+                        <div data-lokasi-pt="{{ $pt->id }}">
+                            <button type="button"
+                                    class="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-xs font-semibold transition-colors hover:bg-slate-50 {{ $ptAktif ? 'lokasi-pilih-aktif' : 'text-slate-700' }}"
+                                    data-lokasi-pilih-pt
+                                    data-id="{{ $pt->id }}"
+                                    data-label="PT {{ $pt->code }}{{ $pt->name !== $pt->code ? ' - ' . $pt->name : '' }}">
+                                <svg data-lokasi-chevron class="h-3.5 w-3.5 shrink-0 text-slate-400 transition-transform {{ $bukaPt ? 'rotate-90' : '' }}"
+                                     fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/>
+                                </svg>
+                                <span>PT {{ $pt->code }}{{ $pt->name !== $pt->code ? ' - ' . $pt->name : '' }}</span>
+                            </button>
+
+                            <div class="ml-4 mt-1 space-y-1 {{ $bukaPt ? '' : 'hidden' }}" data-lokasi-dept-list>
+                                @forelse($pt->departments as $dept)
+                                    @php
+                                        $deptAktif = $deptTerpilihId === (int) $dept->id;
+                                        $bukaDept = $deptAktif || $dept->areas->contains(fn ($area) => $areaTerpilihId === (int) $area->id);
+                                    @endphp
+                                    <div data-lokasi-dept="{{ $dept->id }}">
+                                        <button type="button"
+                                                class="flex w-full items-center gap-2 rounded-md px-2 py-1 text-left text-[11px] font-medium transition-colors hover:bg-slate-50 {{ $deptAktif ? 'lokasi-pilih-aktif' : 'text-slate-600' }}"
+                                                data-lokasi-pilih-dept
+                                                data-id="{{ $dept->id }}"
+                                                data-label="{{ $pt->code }} / {{ $dept->code }} - {{ $dept->name }}">
+                                            <svg data-lokasi-chevron class="h-3 w-3 shrink-0 text-slate-400 transition-transform {{ $bukaDept ? 'rotate-90' : '' }}"
+                                                 fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                                <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/>
+                                            </svg>
+                                            <span>{{ $dept->code }} - {{ $dept->name }}</span>
+                                        </button>
+
+                                        <div class="ml-4 mt-1 flex flex-wrap gap-1 {{ $bukaDept ? '' : 'hidden' }}" data-lokasi-area-list>
+                                            @forelse($dept->areas as $area)
+                                                @php $areaAktif = $areaTerpilihId === (int) $area->id; @endphp
+                                                <button type="button"
+                                                        class="rounded-md border px-2 py-1 text-[11px] transition-colors {{ $areaAktif ? 'lokasi-area-aktif' : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50' }}"
+                                                        data-lokasi-pilih-area
+                                                        data-lokasi-area="{{ $area->id }}"
+                                                        data-id="{{ $area->id }}"
+                                                        data-label="{{ $pt->code }} / {{ $dept->code }} / {{ $area->code }} - {{ $area->name }}">
+                                                    {{ $area->code }} - {{ $area->name }}
+                                                </button>
+                                            @empty
+                                                <span class="text-[10px] italic text-slate-400">Tidak ada area</span>
+                                            @endforelse
+                                        </div>
+                                    </div>
+                                @empty
+                                    <span class="px-2 py-1 text-[10px] italic text-slate-400">Tidak ada departemen</span>
+                                @endforelse
+                            </div>
+                        </div>
+                    @empty
+                        <p class="px-2 py-3 text-xs text-slate-400">Belum ada data lokasi.</p>
+                    @endforelse
+                </div>
             </div>
         </div>
 
@@ -951,6 +1038,181 @@
             }
         });
     </script>
+@endpush
+
+@push('scripts')
+<script>
+(function () {
+    const ptInput = document.getElementById('filter-pt-id');
+    const deptInput = document.getElementById('filter-department-id');
+    const areaInput = document.getElementById('filter-area-id');
+
+    if (! ptInput || ! deptInput || ! areaInput) {
+        return;
+    }
+
+    const label = document.querySelector('[data-lokasi-terpilih]');
+    const reset = document.querySelector('[data-lokasi-reset]');
+    const tombolPilih = document.querySelectorAll('[data-lokasi-pilih-pt], [data-lokasi-pilih-dept], [data-lokasi-pilih-area]');
+
+    /**
+     * Bersihkan tanda pilihan pada semua node lokasi.
+     *
+     * @return {void}
+     */
+    function bersihkanPilihan() {
+        tombolPilih.forEach(function (tombol) {
+            tombol.classList.remove('lokasi-pilih-aktif', 'lokasi-area-aktif');
+        });
+    }
+
+    /**
+     * Buka atau lipat daftar anak dari tombol PT/DEPARTEMEN.
+     *
+     * @param  {HTMLElement} tombol Tombol PT atau departemen
+     * @param  {boolean}     buka   True untuk membuka
+     * @return {void}
+     */
+    function aturBuka(tombol, buka) {
+        const wadah = tombol.closest('[data-lokasi-pt], [data-lokasi-dept]');
+
+        if (! wadah) {
+            return;
+        }
+
+        const panel = wadah.querySelector('[data-lokasi-dept-list], [data-lokasi-area-list]');
+
+        if (panel) {
+            panel.classList.toggle('hidden', ! buka);
+        }
+
+        const chevron = tombol.querySelector('[data-lokasi-chevron]');
+
+        if (chevron) {
+            chevron.classList.toggle('rotate-90', buka);
+        }
+    }
+
+    /**
+     * Buka seluruh induk (PT dan departemen) dari node yang dipilih.
+     *
+     * @param  {HTMLElement} tombol Tombol PT/departemen/area
+     * @return {void}
+     */
+    function bukaInduk(tombol) {
+        const pt = tombol.closest('[data-lokasi-pt]');
+
+        if (pt) {
+            const ptBtn = pt.querySelector('[data-lokasi-pilih-pt]');
+            const list = pt.querySelector('[data-lokasi-dept-list]');
+
+            if (list) {
+                list.classList.remove('hidden');
+            }
+
+            const chPt = ptBtn ? ptBtn.querySelector('[data-lokasi-chevron]') : null;
+
+            if (chPt) {
+                chPt.classList.add('rotate-90');
+            }
+        }
+
+        const dept = tombol.closest('[data-lokasi-dept]');
+
+        if (dept) {
+            const deptBtn = dept.querySelector('[data-lokasi-pilih-dept]');
+            const list = dept.querySelector('[data-lokasi-area-list]');
+
+            if (list) {
+                list.classList.remove('hidden');
+            }
+
+            const chDept = deptBtn ? deptBtn.querySelector('[data-lokasi-chevron]') : null;
+
+            if (chDept) {
+                chDept.classList.add('rotate-90');
+            }
+        }
+    }
+
+    /**
+     * Perbarui teks lokasi terpilih pada ringkasan filter.
+     *
+     * @param  {string} teks Label lokasi terpilih
+     * @return {void}
+     */
+    function setLabel(teks) {
+        if (label) {
+            label.textContent = teks;
+        }
+    }
+
+    document.querySelectorAll('[data-lokasi-pilih-pt]').forEach(function (tombol) {
+        tombol.addEventListener('click', function () {
+            const id = tombol.dataset.id;
+            const sudah = ptInput.value === id && deptInput.value === '' && areaInput.value === '';
+            const wadah = tombol.closest('[data-lokasi-pt]');
+            const panel = wadah ? wadah.querySelector('[data-lokasi-dept-list]') : null;
+            const akanBuka = ! panel || panel.classList.contains('hidden') || ! sudah;
+
+            bersihkanPilihan();
+            ptInput.value = id;
+            deptInput.value = '';
+            areaInput.value = '';
+            tombol.classList.add('lokasi-pilih-aktif');
+            setLabel(tombol.dataset.label || 'PT terpilih');
+            aturBuka(tombol, akanBuka);
+        });
+    });
+
+    document.querySelectorAll('[data-lokasi-pilih-dept]').forEach(function (tombol) {
+        tombol.addEventListener('click', function () {
+            const id = tombol.dataset.id;
+            const sudah = deptInput.value === id && areaInput.value === '';
+            const wadah = tombol.closest('[data-lokasi-dept]');
+            const panel = wadah ? wadah.querySelector('[data-lokasi-area-list]') : null;
+            const akanBuka = ! panel || panel.classList.contains('hidden') || ! sudah;
+
+            bersihkanPilihan();
+            ptInput.value = '';
+            deptInput.value = id;
+            areaInput.value = '';
+            tombol.classList.add('lokasi-pilih-aktif');
+            setLabel(tombol.dataset.label || 'Departemen terpilih');
+            bukaInduk(tombol);
+            aturBuka(tombol, akanBuka);
+        });
+    });
+
+    document.querySelectorAll('[data-lokasi-pilih-area]').forEach(function (tombol) {
+        tombol.addEventListener('click', function () {
+            bersihkanPilihan();
+            ptInput.value = '';
+            deptInput.value = '';
+            areaInput.value = tombol.dataset.id;
+            tombol.classList.add('lokasi-area-aktif');
+            setLabel(tombol.dataset.label || 'Area terpilih');
+            bukaInduk(tombol);
+        });
+    });
+
+    if (reset) {
+        reset.addEventListener('click', function () {
+            ptInput.value = '';
+            deptInput.value = '';
+            areaInput.value = '';
+            bersihkanPilihan();
+            setLabel('Semua Lokasi');
+            document.querySelectorAll('[data-lokasi-dept-list], [data-lokasi-area-list]').forEach(function (panel) {
+                panel.classList.add('hidden');
+            });
+            document.querySelectorAll('[data-lokasi-chevron]').forEach(function (ch) {
+                ch.classList.remove('rotate-90');
+            });
+        });
+    }
+})();
+</script>
 @endpush
 
 {{-- Popup Export Laporan: pengaturan rentang tanggal, jenis pekerjaan, dan
