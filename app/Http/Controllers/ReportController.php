@@ -6,6 +6,7 @@ use App\Http\Controllers\Traits\ReportExportTrait;
 use App\Http\Controllers\Traits\ReportLocationTrait;
 use App\Models\Area;
 use App\Models\Asset;
+use App\Models\Company;
 use App\Models\FunctionalLocation;
 use App\Models\Report;
 use App\Models\Technician;
@@ -142,6 +143,19 @@ class ReportController extends Controller
             }
         }
 
+        $pohonLokasi = Company::query()
+            ->with([
+                'departments' => function ($query): void {
+                    $query->orderBy('code')->with([
+                        'areas' => fn ($q) => $q->orderBy('code'),
+                    ]);
+                },
+            ])
+            ->orderBy('code')
+            ->get(['id', 'code', 'name']);
+
+        $lokasiTerpilih = $this->labelLokasiTerpilih($request, $pohonLokasi);
+
         $technicians = Technician::orderBy('name')->get(['id', 'name', 'nik']);
         // Pilihan grub hanya untuk pekerja shift (Grub A-D); reguler & reguler
         // staff masuk ke tampilan Reguler, bukan ke daftar grub.
@@ -154,12 +168,60 @@ class ReportController extends Controller
             : null;
 
         return view('reports.index', compact(
-            'reports', 'areas', 'technicians', 'grubOptions',
+            'reports', 'areas', 'pohonLokasi', 'lokasiTerpilih', 'technicians', 'grubOptions',
             'totalLaporan', 'countEI', 'countMekanik', 'countCmPm', 'countFabrikasi', 'countSipil',
             'countIT', 'countProject', 'countUmum', 'countContinue', 'countDone',
             'tampilan', 'grubAktif', 'tanggalAktif', 'pakaiRentang', 'tanggalSekitar',
             'cariAktif', 'cakupanSemua', 'kataKunci', 'funclocAktif'
         ));
+    }
+
+    /**
+     * Label ringkas lokasi terpilih pada filter hierarki PT > DEPT > AREA.
+     *
+     * @param  Request                                      $request
+     * @param  \Illuminate\Support\Collection<int,Company>  $pohonLokasi
+     * @return string
+     */
+    private function labelLokasiTerpilih(Request $request, $pohonLokasi): string
+    {
+        $ptId   = (int) $request->query('pt_id', 0);
+        $deptId = (int) $request->query('department_id', 0);
+        $areaId = (int) $request->query('area_id', 0);
+
+        if ($ptId <= 0 && $deptId <= 0 && $areaId <= 0) {
+            return 'Semua Lokasi';
+        }
+
+        foreach ($pohonLokasi as $pt) {
+            if ($areaId > 0) {
+                foreach ($pt->departments as $dept) {
+                    $area = $dept->areas->firstWhere('id', $areaId);
+
+                    if ($area !== null) {
+                        return $pt->code . ' / ' . $dept->code . ' / ' . $area->code . ' - ' . $area->name;
+                    }
+                }
+            } elseif ($deptId > 0) {
+                $dept = $pt->departments->firstWhere('id', $deptId);
+
+                if ($dept !== null) {
+                    return $pt->code . ' / ' . $dept->code . ' - ' . $dept->name;
+                }
+            } elseif ((int) $pt->id === $ptId) {
+                return 'PT ' . $pt->code . ($pt->name !== $pt->code ? ' - ' . $pt->name : '');
+            }
+        }
+
+        if ($areaId > 0) {
+            $lama = Area::find($areaId);
+
+            if ($lama !== null) {
+                return $lama->code . ' - ' . $lama->name;
+            }
+        }
+
+        return 'Lokasi terpilih';
     }
 
     /**
@@ -218,6 +280,20 @@ class ReportController extends Controller
 
         if ($request->filled('area_id')) {
             $query->where('area_id', $request->area_id);
+        } elseif ($request->filled('department_id')) {
+            $areaIds = Area::query()
+                ->where('department_id', $request->department_id)
+                ->pluck('id')
+                ->all();
+
+            $query->whereIn('area_id', $areaIds !== [] ? $areaIds : [0]);
+        } elseif ($request->filled('pt_id')) {
+            $areaIds = Area::query()
+                ->whereHas('department', fn ($q) => $q->where('company_id', $request->pt_id))
+                ->pluck('id')
+                ->all();
+
+            $query->whereIn('area_id', $areaIds !== [] ? $areaIds : [0]);
         }
 
         // Lokasi spesifik dari saran pencarian (klik item "Lokasi").

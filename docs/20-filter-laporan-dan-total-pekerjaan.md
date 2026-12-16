@@ -105,3 +105,25 @@ dihapus; kata kunci dan parameter cakupan=semua dibawa sebagai isian
 tersembunyi. Aturan lengkap ada di docs/34-pencarian-laporan.md.
 Aturan tanggal/tab pada dokumen ini tetap berlaku untuk tampilan tanggal biasa
 (tanpa kata kunci) dan untuk tautan lama yang mengirim 	anggal eksplisit.
+
+## FILTER LOKASI HIERARKI PT > DEPT > AREA (15/12/2026)
+
+- Filter **Area** pada panel Filter Lanjutan halaman Laporan diubah menjadi
+  **Lokasi** dengan tampilan collapse bertingkat **PT > DEPT > AREA**.
+  - Klik **PT** memilih PT tersebut (ditampilkan pada ringkasan "Terpilih:")
+    dan membuka daftar departemennya; klik **departemen** memilih departemen
+    dan membuka daftar area; klik **area** memilih area.
+  - Tombol **Semua Lokasi** mengosongkan pilihan PT/departemen/area.
+  - Nilai yang dikirim: `pt_id`, `department_id`, atau `area_id` (hanya satu
+    aktif); parameter `area_id` dari tautan lama tetap didukung.
+- Query laporan memfilter area berdasarkan hierarki: `pt_id` -> seluruh area
+  di bawah PT (lewat departments/company), `department_id` -> area departemen,
+  `area_id` -> area tertentu.
+- Label **Area** pada popup Export juga diganti **Lokasi** ("Semua Lokasi");
+  filter `pt_id`/`department_id` diteruskan sebagai input tersembunyi dan
+  pemilihan area di popup diprioritaskan bila diisi.
+- Berkas: `app/Http/Controllers/ReportController.php`,
+  `resources/views/reports/index.blade.php`,
+  `resources/views/reports/partials/_popup-export.blade.php`,
+  `tests/Feature/ReportIndexRingkasanTest.php`.
+- Uji: **945 test hijau, 5.077 assertion**; `php artisan view:cache` sukses.

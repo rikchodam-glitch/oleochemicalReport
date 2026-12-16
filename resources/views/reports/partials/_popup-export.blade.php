@@ -39,6 +39,12 @@
                 @if(request('asset_code'))
                     <input type="hidden" name="asset_code" value="{{ request('asset_code') }}">
                 @endif
+                @if(request('pt_id'))
+                    <input type="hidden" name="pt_id" value="{{ request('pt_id') }}">
+                @endif
+                @if(request('department_id'))
+                    <input type="hidden" name="department_id" value="{{ request('department_id') }}">
+                @endif
 
                 {{-- Format berkas --}}
                 <div>
@@ -210,10 +216,10 @@
                             </select>
                         </div>
                         <div>
-                            <label for="export-area" class="block text-xs text-slate-500 mb-1">Area</label>
+                            <label for="export-area" class="block text-xs text-slate-500 mb-1">Lokasi</label>
                             <select name="area_id" id="export-area"
                                     class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-teal-500">
-                                <option value="">Semua Area</option>
+                                <option value="">Semua Lokasi</option>
                                 @foreach($areas as $area)
                                     <option value="{{ $area->id }}" {{ (string) request('area_id') === (string) $area->id ? 'selected' : '' }}>
                                         {{ $area->code }} - {{ $area->name }}

@@ -1,5 +1,8 @@
 <?php
 
+use App\Models\Area;
+use App\Models\Company;
+use App\Models\Department;
 use App\Models\Report;
 use App\Models\Technician;
 use App\Models\User;
@@ -273,6 +276,74 @@ test('tabel memuat kolom Status dengan lencana Done dan Continue', function () {
 
     // Lencana memakai tautan filter status yang sama dengan kartu ringkasan.
     expect($html)->toContain('status=continue')->toContain('status=completed');
+});
+
+test('filter lokasi hierarki PT departemen area memfilter laporan', function () {
+    $ptA = Company::create(['code' => 'PTA', 'name' => 'PT Alfa']);
+    $ptB = Company::create(['code' => 'PTB', 'name' => 'PT Beta']);
+
+    $deptA = Department::create(['company_id' => $ptA->id, 'code' => 'DA', 'name' => 'Dept Alfa']);
+    $deptB = Department::create(['company_id' => $ptB->id, 'code' => 'DB', 'name' => 'Dept Beta']);
+
+    $areaA1 = Area::create(['department_id' => $deptA->id, 'code' => 'AA1', 'name' => 'Area Alfa Satu']);
+    $areaA2 = Area::create(['department_id' => $deptA->id, 'code' => 'AA2', 'name' => 'Area Alfa Dua']);
+    $areaB1 = Area::create(['department_id' => $deptB->id, 'code' => 'AB1', 'name' => 'Area Beta Satu']);
+
+    laporanRingkasanUji($this->teknisiReguler->id, $this->tanggal, [
+        'report_code'      => 'LOK-A1',
+        'work_description' => 'Pekerjaan area alfa satu',
+        'area_id'          => $areaA1->id,
+        'jenis_pekerjaan'  => 'CM',
+    ]);
+    laporanRingkasanUji($this->teknisiReguler->id, $this->tanggal, [
+        'report_code'      => 'LOK-A2',
+        'work_description' => 'Pekerjaan area alfa dua',
+        'area_id'          => $areaA2->id,
+        'jenis_pekerjaan'  => 'CM',
+    ]);
+    laporanRingkasanUji($this->teknisiReguler->id, $this->tanggal, [
+        'report_code'      => 'LOK-B1',
+        'work_description' => 'Pekerjaan area beta satu',
+        'area_id'          => $areaB1->id,
+        'jenis_pekerjaan'  => 'CM',
+    ]);
+
+    $this->actingAs($this->admin)
+        ->get('/reports?tanggal=' . $this->tanggal)
+        ->assertOk()
+        ->assertSee('>Lokasi</p>', false)
+        ->assertSee('data-lokasi-pt="' . $ptA->id . '"', false)
+        ->assertSee('data-lokasi-dept="' . $deptA->id . '"', false)
+        ->assertSee('data-lokasi-area="' . $areaA1->id . '"', false)
+        ->assertSee('name="pt_id"', false)
+        ->assertSee('name="department_id"', false)
+        ->assertSee('name="area_id"', false)
+        ->assertSee('Semua Lokasi')
+        ->assertSee('Pekerjaan area alfa satu')
+        ->assertSee('Pekerjaan area beta satu');
+
+    $this->actingAs($this->admin)
+        ->get('/reports?tanggal=' . $this->tanggal . '&pt_id=' . $ptA->id)
+        ->assertOk()
+        ->assertSee('PT PTA - PT Alfa')
+        ->assertSee('Pekerjaan area alfa satu')
+        ->assertSee('Pekerjaan area alfa dua')
+        ->assertDontSee('Pekerjaan area beta satu');
+
+    $this->actingAs($this->admin)
+        ->get('/reports?tanggal=' . $this->tanggal . '&department_id=' . $deptA->id)
+        ->assertOk()
+        ->assertSee('PTA / DA - Dept Alfa')
+        ->assertSee('Pekerjaan area alfa satu')
+        ->assertDontSee('Pekerjaan area beta satu');
+
+    $this->actingAs($this->admin)
+        ->get('/reports?tanggal=' . $this->tanggal . '&area_id=' . $areaA1->id)
+        ->assertOk()
+        ->assertSee('PTA / DA / AA1 - Area Alfa Satu')
+        ->assertSee('Pekerjaan area alfa satu')
+        ->assertDontSee('Pekerjaan area alfa dua')
+        ->assertDontSee('Pekerjaan area beta satu');
 });
 
 
