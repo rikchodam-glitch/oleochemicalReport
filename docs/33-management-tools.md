@@ -633,3 +633,22 @@ penyerahan dan penerimaan, serta catatan.
   `app/Models/ToolLoan.php`, `resources/views/tools/history.blade.php`,
   `tests/Feature/AlatSayaTest.php`.
 - Uji: **944 test hijau, 5.052 assertion**; `php artisan view:cache` sukses.
+## EDITOR FOTO PADA MODAL TAMBAH/EDIT ALAT - 16/12/2026
+
+- Bagian foto pada modal Tambah/Edit Alat kini memiliki editor foto
+  (tanpa library tambahan):
+  - kotak pratinjau dengan latar kotak-kotak (transparansi terlihat) dan
+    garis bantu tengah + sepertiga sebagai acuan simetri;
+  - **zoom** 50%-300%, **kemiringan/rotasi** -180..180 derajat, tombol putar
+    -90/+90 derajat, **cermin horizontal/vertikal**, geser foto dengan seret
+    (drag), dan **Reset Transformasi**;
+  - centang **Panduan simetri** untuk menampilkan/menyembunyikan garis bantu.
+- Saat menyimpan, kanvas hasil edit diekspor menjadi berkas WebP (fallback PNG)
+  dan dikirim melalui input `photo`; `ToolPhotoService` tetap mengompres ke
+  WebP transparan q85. Bila foto lama tidak diubah, tidak ada unggahan baru.
+- Tombol **Edit Alat** di halaman detail membawa `data-foto-url` sehingga foto
+  lama dapat dimuat ke editor dan disesuaikan kembali; `hapus_foto` tetap
+  berjalan seperti sebelumnya.
+- Berkas: `resources/views/tools/partials/_modal-alat.blade.php`,
+  `resources/views/alat/show.blade.php`, `tests/Feature/ManagementToolsTest.php`.
+- Uji: **946 test hijau, 5.092 assertion**; `php artisan view:cache` sukses.
