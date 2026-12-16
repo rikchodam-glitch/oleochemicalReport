@@ -10,7 +10,6 @@ use App\Models\ToolLoan;
 use App\Models\ToolLocation;
 use App\Models\ToolRack;
 use App\Services\LocationHierarchyService;
-use App\Services\PencarianToolService;
 use App\Services\ToolLendingService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -19,71 +18,18 @@ use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
 /**
- * Halaman peminjaman alat untuk akun teknisi dan tool keeper.
+ * Halaman detail alat dan aksi web peminjaman untuk keeper/administrator.
  *
- * Berada di luar middleware modul/hanya-baca karena dipakai semua teknisi yang
- * punya akun. Hak aksi diperiksa di controller:
- * - meminjam untuk diri sendiri: semua teknisi aktif;
- * - meminjamkan: administrator atau teknisi yang masih tool keeper;
- * - mengembalikan: pemilik pinjaman (mengajukan), keeper/admin (menerima).
+ * Berada di luar middleware modul/hanya-baca karena halaman detail alat dipakai
+ * semua akun. Hak aksi diperiksa di controller:
+ * - meminjam/meminjamkan: administrator atau teknisi yang masih tool keeper;
+ * - mengembalikan: keeper/administrator.
  */
 class AlatSayaController extends Controller
 {
     public function __construct(
-        private ToolLendingService $peminjaman,
-        private PencarianToolService $pencarian
+        private ToolLendingService $peminjaman
     ) {
-    }
-
-    /**
-     * Dashboard alat untuk teknisi/keeper.
-     */
-    public function index(Request $request): View
-    {
-        $teknisi          = $this->teknisiAktif();
-        $bolehMeminjamkan = $this->bolehMeminjamkan($teknisi);
-        $admin            = (bool) auth()->user()?->isAdmin();
-        $kataKunci        = trim((string) $request->query('search', $request->query('q', '')));
-        $filter           = $this->filterDariRequest($request);
-
-        $query = Tool::query()->with([
-            'group',
-            'rack.location',
-            'pinjamanAktif.technician',
-            'pinjamanAktif.borrowerDepartment',
-            'pinjamanTerakhir.technician',
-            'pinjamanTerakhir.borrowerDepartment',
-        ]);
-
-        // Unit yang sudah masuk Tools Box dikelola lewat box, bukan unit lepas.
-        $query->whereDoesntHave('boxes');
-        $this->pencarian->terapkan($query, $kataKunci);
-        $this->terapkanFilter($query, $filter);
-
-        if ($kataKunci !== '') {
-            $this->pencarian->terapkanUrutan($query, $kataKunci);
-        } else {
-            $query->orderBy('name')->orderBy('code');
-        }
-
-        $daftar = $query->paginate(36)->withQueryString();
-
-        return view('alat.index', [
-            'teknisi'          => $teknisi,
-            'grup'             => $this->grupDariKoleksi($daftar->getCollection(), $teknisi, $bolehMeminjamkan, $admin),
-            'daftar'           => $daftar,
-            'kataKunci'        => $kataKunci,
-            'filter'           => $filter,
-            'pinjamanSaya'     => $teknisi !== null ? $this->pinjamanAktifTeknisi($teknisi->id) : collect(),
-            'pinjamanAktif'    => $bolehMeminjamkan ? $this->semuaPinjamanAktif() : collect(),
-            'jumlahKembali'    => $bolehMeminjamkan ? ToolLoan::query()->menungguKembali()->count() : 0,
-            'bolehMeminjamkan' => $bolehMeminjamkan,
-            'daftarTeknisi'    => $bolehMeminjamkan ? $this->teknisiPerBagian() : [],
-            'daftarDepartemen' => $bolehMeminjamkan ? app(LocationHierarchyService::class)->semuaDepartemen() : collect(),
-            'daftarLokasi'     => ToolLocation::query()->orderBy('name')->get(['id', 'name']),
-            'daftarRak'        => ToolRack::query()->with('location')->orderBy('name')->get(),
-            'daftarKelompok'   => ToolGroup::query()->orderBy('name')->get(),
-        ]);
     }
 
     /**
@@ -371,19 +317,6 @@ class AlatSayaController extends Controller
     }
 
     /**
-     * @param  \Illuminate\Database\Eloquent\Builder<Tool> $query
-     * @param  array<string,mixed> $filter
-     */
-    private function terapkanFilter($query, array $filter): void
-    {
-        $query->when($filter['lokasi'] !== null, fn ($q) => $q->whereHas('rack', fn ($rak) => $rak->where('tool_location_id', $filter['lokasi'])))
-            ->when($filter['rak'] !== null, fn ($q) => $q->where('tool_rack_id', $filter['rak']))
-            ->when($filter['jenis'] !== null, fn ($q) => $q->whereHas('group', fn ($grup) => $grup->where('tool_type_id', $filter['jenis'])))
-            ->when($filter['grup'] !== null, fn ($q) => $q->where('tool_group_id', $filter['grup']))
-            ->when($filter['status'] !== null, fn ($q) => $q->where('status', $filter['status']));
-    }
-
-    /**
      * @param  \Illuminate\Database\Eloquent\Builder<ToolLoan> $query
      * @param  array<string,mixed> $filter
      */
@@ -393,56 +326,6 @@ class AlatSayaController extends Controller
             ->when($filter['rak'] !== null, fn ($q) => $q->whereHas('tool', fn ($alat) => $alat->where('tool_rack_id', $filter['rak'])))
             ->when($filter['jenis'] !== null, fn ($q) => $q->whereHas('tool.group', fn ($grup) => $grup->where('tool_type_id', $filter['jenis'])))
             ->when($filter['grup'] !== null, fn ($q) => $q->whereHas('tool', fn ($alat) => $alat->where('tool_group_id', $filter['grup'])));
-    }
-
-    /**
-     * Bentuk grup dari koleksi alat.
-     *
-     * @param  Collection<int,Tool> $alat
-     * @return array<int,array<string,mixed>>
-     */
-    private function grupDariKoleksi(Collection $alat, ?Technician $teknisi, bool $bolehMeminjamkan, bool $admin): array
-    {
-        $hasil = [];
-
-        foreach ($alat as $unit) {
-            $rak    = $unit->rack;
-            $lokasi = $rak?->location;
-            $idLokasi = $lokasi?->id ?? 0;
-            $idRak    = $rak?->id ?? 0;
-
-            $aktif   = $unit->pinjamanAktif;
-            $menunggu = $aktif?->menungguPenerimaan() ?? false;
-
-            $hasil[$idLokasi] ??= ['id' => $idLokasi, 'name' => $lokasi?->name ?? 'Tanpa Lokasi', 'rak' => []];
-            $hasil[$idLokasi]['rak'][$idRak] ??= ['id' => $idRak, 'name' => $rak?->name ?? 'Tanpa Rak', 'tools' => []];
-            $hasil[$idLokasi]['rak'][$idRak]['tools'][] = [
-                'id'                => $unit->id,
-                'name'              => $unit->name,
-                'group_name'        => $unit->group?->name ?? $unit->name,
-                'code'              => $unit->code,
-                'status'            => $unit->status,
-                'status_label'      => $menunggu ? 'Menunggu diterima' : $unit->statusLabel(),
-                'menunggu_kembali'  => $menunggu,
-                'kondisi'           => $unit->kondisi,
-                'foto_url'          => $unit->foto_url,
-                'note'              => $unit->note,
-                'peminjam'          => $aktif?->peminjamLabel(),
-                'peminjam_terakhir' => $aktif === null && $unit->pinjamanTerakhir !== null
-                    ? $unit->pinjamanTerakhir->peminjamLabel()
-                    : null,
-                'pinjaman_aktif_id' => $aktif?->id,
-                'boleh_pinjam'      => $bolehMeminjamkan && $teknisi !== null && $aktif === null && $unit->status === Tool::STATUS_TERSEDIA,
-                'boleh_pinjamkan'   => $bolehMeminjamkan && $aktif === null && $unit->status === Tool::STATUS_TERSEDIA,
-                'boleh_kembalikan'  => $aktif !== null && ! $menunggu && ($admin || $bolehMeminjamkan),
-            ];
-        }
-
-        return array_values(array_map(function (array $lokasi): array {
-            $lokasi['rak'] = array_values($lokasi['rak']);
-
-            return $lokasi;
-        }, $hasil));
     }
 
     /**
@@ -483,36 +366,6 @@ class AlatSayaController extends Controller
 
             return $lokasi;
         }, $hasil));
-    }
-
-    /**
-     * Pinjaman aktif satu teknisi.
-     *
-     * @return \Illuminate\Support\Collection<int,ToolLoan>
-     */
-    private function pinjamanAktifTeknisi(int $teknisiId)
-    {
-        return ToolLoan::query()
-            ->with(['tool.rack.location'])
-            ->where('technician_id', $teknisiId)
-            ->aktif()
-            ->orderByDesc('borrowed_at')
-            ->get();
-    }
-
-    /**
-     * Semua pinjaman aktif (untuk keeper/administrator).
-     *
-     * @return \Illuminate\Support\Collection<int,ToolLoan>
-     */
-    private function semuaPinjamanAktif()
-    {
-        return ToolLoan::query()
-            ->with(['tool.rack.location', 'technician', 'borrowerDepartment'])
-            ->aktif()
-            ->orderByDesc('borrowed_at')
-            ->limit(100)
-            ->get();
     }
 
     /**

@@ -7,7 +7,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
 /**
- * Endpoint saran pencarian halaman Management Tools dan /alat.
+ * Endpoint saran pencarian halaman Management Tools.
  */
 class ToolSearchController extends Controller
 {
@@ -22,8 +22,6 @@ class ToolSearchController extends Controller
             return response()->json(['kata_kunci' => $kataKunci, 'total' => 0, 'kelompok' => []]);
         }
 
-        $basis = $request->routeIs('alat.*') ? 'alat' : 'tools';
-
-        return response()->json($pencarian->saran($kataKunci, $basis));
+        return response()->json($pencarian->saran($kataKunci, 'tools'));
     }
 }

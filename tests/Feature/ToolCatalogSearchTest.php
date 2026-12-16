@@ -94,7 +94,7 @@ test('pencarian dan saran menemukan kelompok, lokasi, rak, dan unit', function (
         ->assertJsonFragment(['subjudul' => 'BRBT001']);
 });
 
-test('teknisi dapat memakai endpoint saran /alat', function () {
+test('teknisi dapat memakai endpoint saran management tools', function () {
     $teknisi = Technician::create([
         'name'        => 'Teknisi Cari',
         'nik'         => 'CRI001',
@@ -111,7 +111,7 @@ test('teknisi dapat memakai endpoint saran /alat', function () {
     ]);
 
     $this->actingAs($akun)
-        ->getJson(route('alat.cari', ['q' => 'rak a']))
+        ->getJson(route('tools.cari', ['q' => 'rak a']))
         ->assertOk()
         ->assertJsonFragment(['judul' => 'Rak A']);
 });

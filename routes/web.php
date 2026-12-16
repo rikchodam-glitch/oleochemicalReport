@@ -96,12 +96,10 @@ Route::middleware('admin')->group(function () {
     Route::delete('/cuti-kelola/{cuti}', [CutiAdminController::class, 'destroy'])->name('cuti.kelola.destroy');
 });
 
-// Peminjaman alat untuk akun teknisi/keeper. Sengaja di luar middleware modul
-// dan hanya-baca: hak aksi diperiksa controller (pinjam = teknisi aktif,
-// pinjamkan = keeper/administrator, kembalikan = pemilik/keeper/admin).
+// Detail alat dan aksi peminjaman untuk keeper/administrator. Sengaja di luar
+// middleware modul dan hanya-baca: hak aksi diperiksa controller
+// (pinjamkan = keeper/administrator, kembalikan = admin/keeper).
 Route::middleware('admin')->prefix('alat')->name('alat.')->group(function () {
-    Route::get('/', [AlatSayaController::class, 'index'])->name('index');
-    Route::get('/cari', ToolSearchController::class)->middleware('throttle:120,1')->name('cari');
     Route::get('/kembali', [AlatSayaController::class, 'returns'])->name('returns.index');
     Route::post('/kembali/{toolLoan}/terima', [AlatSayaController::class, 'terimaKembali'])->name('returns.terima');
     Route::post('/pinjamkan', [AlatSayaController::class, 'pinjamkan'])->name('pinjamkan');

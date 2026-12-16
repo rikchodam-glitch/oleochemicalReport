@@ -82,16 +82,10 @@ beforeEach(function () {
     ]);
 });
 
-test('teknisi hanya dapat melihat halaman peminjaman alat (read only)', function () {
+test('halaman peminjaman alat lama dihapus dan detail alat read only untuk teknisi', function () {
     $this->actingAs($this->akunTeknisi)
-        ->get(route('alat.index'))
-        ->assertOk()
-        ->assertSee('Peminjaman Alat')
-        ->assertSee('Pinjaman Saya')
-        ->assertSee('BRBT001')
-        ->assertDontSee('Mode lihat saja')
-        ->assertDontSee('Mode hanya baca')
-        ->assertDontSee('action="' . route('alat.pinjam', $this->alat->id) . '"', false);
+        ->get('/alat')
+        ->assertNotFound();
 
     $this->actingAs($this->akunTeknisi)
         ->post(route('alat.pinjam', $this->alat->id))
@@ -142,10 +136,12 @@ test('teknisi dapat membuka dashboard management tools read only tanpa aksi tuli
     $this->actingAs($akunTeknisi)
         ->get(route('tools.index'))
         ->assertOk()
-        ->assertSee('Management Tools')
+        ->assertSee('Peminjaman Alat')
+        ->assertDontSee('Management Tools')
         ->assertSee('BRBT001')
         ->assertSee('History')
         ->assertSee('href="' . route('tools.history') . '"', false)
+        ->assertDontSee('href="' . url('alat') . '"', false)
         ->assertSee('data-href-card="' . route('alat.show', $this->alat->id) . '"', false)
         ->assertDontSee('Dashboard Tools')
         ->assertDontSee('Ketik minimal 2 huruf')
@@ -474,12 +470,12 @@ test('durasi pinjaman aktif dihitung sampai sekarang', function () {
 
 test('card alat dapat diklik dan rak dapat di-collapse', function () {
     $this->actingAs($this->akunTeknisi)
-        ->get(route('alat.index'))
+        ->get(route('tools.index'))
         ->assertOk()
         ->assertSee('data-href-card="' . route('alat.show', $this->alat->id) . '"', false)
         ->assertSee('data-buka-tab="' . route('alat.show', $this->alat->id) . '"', false)
         ->assertSee('window.__bukaTabTengahTerpasang', false)
-        ->assertSee('aria-controls="akun-rak-' . $this->rak->id . '"', false)
+        ->assertSee('aria-controls="rak-' . $this->rak->id . '"', false)
         ->assertSee('data-collapse-toggle', false)
         ->assertSee('Tutup semua');
 });
@@ -512,7 +508,7 @@ test('riwayat peminjaman admin punya tombol menuju log alat', function () {
         ->assertSee(route('alat.show', $this->alat->id), false);
 });
 
-test('akun tanpa teknisi hanya bisa melihat halaman alat', function () {
+test('akun tanpa teknisi tidak dapat meminjam alat lewat web', function () {
     $akun = User::create([
         'name'     => 'Akun Tanpa Teknisi',
         'email'    => 'tanpa-teknisi@oleochemical.pro',
@@ -520,9 +516,25 @@ test('akun tanpa teknisi hanya bisa melihat halaman alat', function () {
         'role'     => 'mekanik',
     ]);
 
-    $this->actingAs($akun)->get(route('alat.index'))->assertOk();
+    $this->actingAs($akun)->get('/alat')->assertNotFound();
     $this->actingAs($akun)->post(route('alat.pinjam', $this->alat->id))
         ->assertForbidden();
 
     expect(ToolLoan::query()->count())->toBe(0);
+});
+
+test('sidebar teknisi memakai label Peminjaman Alat dan admin tetap Management Tools', function () {
+    $akunTeknisi = $this->akunTeknisi->fresh();
+
+    $this->actingAs($akunTeknisi)
+        ->get(route('tools.index'))
+        ->assertOk()
+        ->assertSee('Peminjaman Alat')
+        ->assertDontSee('Management Tools')
+        ->assertDontSee('href="' . url('alat') . '"', false);
+
+    $this->actingAs($this->admin)
+        ->get(route('tools.index'))
+        ->assertOk()
+        ->assertSee('Management Tools');
 });

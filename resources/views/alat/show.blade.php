@@ -2,7 +2,7 @@
 
 @section('title', 'Detail Alat - ' . $alat->name)
 @section('breadcrumb')
-    <a href="{{ route('tools.index') }}" class="hover:text-slate-700">Management</a>
+    <a href="{{ route('tools.index') }}" class="hover:text-slate-700">{{ auth()->user()?->hanyaBacaTools() ? 'Peminjaman Alat' : 'Management Tools' }}</a>
     <span class="text-slate-300">/</span>
     <span class="text-slate-900 font-medium">Detail</span>
 @endsection
