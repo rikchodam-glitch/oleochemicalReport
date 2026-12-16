@@ -652,3 +652,27 @@ penyerahan dan penerimaan, serta catatan.
 - Berkas: `resources/views/tools/partials/_modal-alat.blade.php`,
   `resources/views/alat/show.blade.php`, `tests/Feature/ManagementToolsTest.php`.
 - Uji: **946 test hijau, 5.092 assertion**; `php artisan view:cache` sukses.
+## HAPUS HALAMAN PEMINJAMAN ALAT LAMA DAN GANTI NAMA MENU TEKNISI - 16/12/2026
+
+- Halaman lama **Peminjaman Alat** (`/alat`, `alat/index.blade.php`, route
+  `alat.index`, dan endpoint saran `alat.cari`) dihapus.
+- Pada sidebar teknisi (bukan admin/supervisor/tool keeper), menu **Management
+  Tools** kini berlabel **Peminjaman Alat** dan tetap mengarah ke `/tools`
+  (dashboard read-only + History). Judul halaman `/tools` dan `/tools/history`
+  untuk teknisi menjadi "Peminjaman Alat"; breadcrumb detail alat menyesuaikan.
+- Admin/keeper tetap melihat label **Management Tools**. Menu lama Peminjaman
+  Alat dihapus dari sidebar; halaman detail alat (`/alat/{tool}`), aksi keeper
+  (pinjamkan/kembali), dan halaman Barang Kembali (`/alat/kembali`) tetap ada.
+- Tautan halaman Barang Kembali yang menunjuk halaman lama diarahkan ke
+  `tools.index`; menu Management Tools tetap tersorot saat membuka detail alat.
+- Berkas: `resources/views/layouts/app.blade.php`,
+  `resources/views/tools/index.blade.php`,
+  `resources/views/tools/history.blade.php`,
+  `resources/views/alat/show.blade.php`,
+  `resources/views/tools/returns.blade.php`,
+  `resources/views/alat/index.blade.php` (dihapus), `routes/web.php`,
+  `config/akses.php`, `app/Http/Controllers/AlatSayaController.php`,
+  `app/Http/Controllers/ToolSearchController.php`,
+  `tests/Feature/AlatSayaTest.php`, `tests/Feature/ToolCatalogSearchTest.php`.
+- Uji: **947 test hijau, 5.094 assertion**; `php artisan view:clear` dan
+  `php artisan view:cache` sukses.
