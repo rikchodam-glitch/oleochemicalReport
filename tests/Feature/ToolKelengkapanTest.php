@@ -2,11 +2,14 @@
 
 use App\Models\Technician;
 use App\Models\Tool;
-use App\Models\ToolKelengkapan;
+use App\Models\ToolKeterangan;
+use App\Models\ToolLoan;
 use App\Models\ToolLocation;
 use App\Models\ToolRack;
 use App\Models\User;
+use App\Services\ToolLendingService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Http;
 
 uses(RefreshDatabase::class);
 
@@ -15,111 +18,217 @@ beforeEach(function () {
 
     $this->admin = User::where('email', 'admin@oleochemical.pro')->firstOrFail();
 
-    $lokasi = ToolLocation::create(['name' => 'Lemari Kelengkapan']);
-    $rak    = ToolRack::create(['tool_location_id' => $lokasi->id, 'name' => 'Rak 1']);
+    $this->lokasi = ToolLocation::create(['name' => 'Lemari Kelengkapan']);
+    $this->rak    = ToolRack::create(['tool_location_id' => $this->lokasi->id, 'name' => 'Rak 1']);
 
     $this->alat = Tool::create([
-        'tool_rack_id' => $rak->id,
+        'tool_rack_id' => $this->rak->id,
         'name'         => 'Bor Kelengkapan',
         'code'         => 'KLG001',
         'status'       => Tool::STATUS_TERSEDIA,
+        'note'         => 'Bor listrik untuk baut kayu',
     ]);
-});
 
-test('administrator dapat menambah, mengedit, dan menghapus kelengkapan alat', function () {
-    $this->actingAs($this->admin)
-        ->post(route('tools.kelengkapan.store', $this->alat), [
-            'nama'       => 'Mata Bor',
-            'keterangan' => 'Ukuran 8 mm',
-        ])
-        ->assertRedirect();
-
-    $item = ToolKelengkapan::firstOrFail();
-
-    expect($item->tool_id)->toBe($this->alat->id)
-        ->and($item->nama)->toBe('Mata Bor')
-        ->and($item->keterangan)->toBe('Ukuran 8 mm');
-
-    $this->actingAs($this->admin)
-        ->get(route('alat.show', $this->alat))
-        ->assertOk()
-        ->assertSee('Kelengkapan')
-        ->assertSee('Mata Bor')
-        ->assertSee('Ukuran 8 mm')
-        ->assertSee('Tambah Kelengkapan')
-        ->assertSee('tombol-edit-kelengkapan', false);
-
-    $this->actingAs($this->admin)
-        ->put(route('tools.kelengkapan.update', $item), [
-            'nama'       => 'Mata Bor Set',
-            'keterangan' => 'Ukuran 8-10 mm',
-        ])
-        ->assertRedirect();
-
-    expect($item->fresh()->nama)->toBe('Mata Bor Set')
-        ->and($item->fresh()->keterangan)->toBe('Ukuran 8-10 mm');
-
-    $this->actingAs($this->admin)
-        ->delete(route('tools.kelengkapan.destroy', $item))
-        ->assertRedirect();
-
-    expect(ToolKelengkapan::query()->count())->toBe(0);
-
-    $this->actingAs($this->admin)
-        ->get(route('alat.show', $this->alat))
-        ->assertOk()
-        ->assertSee('Belum ada data kelengkapan.');
-});
-
-test('nama kelengkapan wajib diisi', function () {
-    $this->actingAs($this->admin)
-        ->post(route('tools.kelengkapan.store', $this->alat), [
-            'nama'       => '',
-            'keterangan' => 'Tanpa nama',
-        ])
-        ->assertSessionHasErrors('nama');
-
-    expect(ToolKelengkapan::query()->count())->toBe(0);
-});
-
-test('teknisi dapat melihat kelengkapan tetapi tidak dapat mengubahnya', function () {
-    $teknisi = Technician::create([
+    $this->teknisi = Technician::create([
         'name'   => 'Teknisi Kelengkapan',
         'nik'    => 'KLG-TK-1',
         'status' => 'active',
     ]);
 
+    config(['services.telegram.bot_token' => 'token-uji-kelengkapan']);
+    Http::preventStrayRequests();
+    Http::fake([
+        'api.telegram.org/*' => Http::response(['ok' => true, 'result' => []], 200),
+    ]);
+});
+
+test('form tambah dan edit alat menyimpan daftar kelengkapan dinamis', function () {
+    $grup = \App\Models\ToolGroup::create(['name' => 'Bor']);
+
+    $this->actingAs($this->admin)
+        ->post(route('tools.items.store'), [
+            'tool_rack_id'  => $this->rak->id,
+            'tool_group_id' => $grup->id,
+            'name'          => 'Bor Baru',
+            'code'          => 'BRU001',
+            'status'        => Tool::STATUS_TERSEDIA,
+            'note'          => 'Deskripsi bor baru',
+            'kelengkapan'   => ['Mata Bor', 'Charger', ''],
+        ])
+        ->assertRedirect();
+
+    $alat = Tool::where('code', 'BRU001')->firstOrFail();
+
+    expect($alat->kelengkapans()->pluck('nama')->all())->toBe(['Mata Bor', 'Charger']);
+
+    $this->actingAs($this->admin)
+        ->put(route('tools.items.update', $alat->id), [
+            'tool_rack_id'  => $this->rak->id,
+            'tool_group_id' => $grup->id,
+            'name'          => 'Bor Baru',
+            'code'          => 'BRU001',
+            'status'        => Tool::STATUS_TIDAK_LENGKAP,
+            'note'          => 'Deskripsi bor baru diperbarui',
+            'kelengkapan'   => ['Mata Bor', 'Chuck', 'Kunci'],
+        ])
+        ->assertRedirect();
+
+    $alat->refresh();
+
+    expect($alat->status)->toBe(Tool::STATUS_TIDAK_LENGKAP)
+        ->and($alat->kondisi)->toBe(Tool::KONDISI_TIDAK_LENGKAP)
+        ->and($alat->note)->toBe('Deskripsi bor baru diperbarui')
+        ->and($alat->kelengkapans()->pluck('nama')->all())->toBe(['Mata Bor', 'Chuck', 'Kunci']);
+
+    $this->actingAs($this->admin)
+        ->get(route('alat.show', $alat))
+        ->assertOk()
+        ->assertSee('id="tombol-tambah-kelengkapan"', false)
+        ->assertSee('name="kelengkapan[]"', false)
+        ->assertSee('data-kelengkapan=', false)
+        ->assertSee('data-buka-popup-kelengkapan', false)
+        ->assertSee('data-buka-popup-keterangan', false)
+        ->assertSee('Chuck')
+        ->assertSee('Kunci');
+});
+
+test('detail alat menampilkan tombol popup kelengkapan dan keterangan yang redup saat kosong', function () {
+    $this->actingAs($this->admin)
+        ->get(route('alat.show', $this->alat))
+        ->assertOk()
+        ->assertSee('Kelengkapan')
+        ->assertSee('Keterangan')
+        ->assertSee('Deskripsi:')
+        ->assertSee('Bor listrik untuk baut kayu')
+        ->assertSee('modal-kelengkapan-alat', false)
+        ->assertSee('modal-keterangan-alat', false)
+        ->assertSee('opacity-60', false)
+        ->assertSee('Belum ada data kelengkapan.')
+        ->assertSee('Belum ada keterangan kondisi.');
+
+    $this->alat->kelengkapans()->create(['nama' => 'Mata Bor']);
+    $this->alat->keterangans()->create([
+        'kondisi'    => ToolLoan::KONDISI_TIDAK_LENGKAP,
+        'keterangan' => 'Kurang satu mata bor',
+    ]);
+
+    $response = $this->actingAs($this->admin)->get(route('alat.show', $this->alat))->assertOk();
+    $html = (string) $response->getContent();
+
+    expect($html)
+        ->toContain('Mata Bor')
+        ->toContain('Kurang satu mata bor')
+        ->not->toContain('border-slate-200 bg-slate-50 text-slate-400 opacity-60');
+});
+
+test('pengembalian tidak lengkap menambah keterangan otomatis dan hapus keterangan mengubah status tersedia', function () {
+    $layanan = app(ToolLendingService::class);
+    $loan    = $layanan->pinjamkan(
+        $this->alat,
+        $layanan->dataPeminjamTeknisi($this->teknisi),
+        ToolLoan::HANDLED_ADMIN,
+        null,
+        $this->admin
+    );
+
+    $this->actingAs($this->admin)->post(route('tools.loans.kembalikan-banyak'), [
+        'loan_ids'   => [$loan->id],
+        'conditions' => [$loan->id => ToolLoan::KONDISI_TIDAK_LENGKAP],
+        'notes'      => [$loan->id => 'Kurang satu mata bor'],
+    ])->assertRedirect()->assertSessionHasNoErrors();
+
+    $keterangan = ToolKeterangan::firstOrFail();
+
+    expect($this->alat->fresh()->status)->toBe(Tool::STATUS_TIDAK_LENGKAP)
+        ->and($this->alat->fresh()->kondisi)->toBe(Tool::KONDISI_TIDAK_LENGKAP)
+        ->and($this->alat->fresh()->note)->toBe('Bor listrik untuk baut kayu')
+        ->and($keterangan->tool_id)->toBe($this->alat->id)
+        ->and($keterangan->tool_loan_id)->toBe($loan->id)
+        ->and($keterangan->kondisi)->toBe(ToolLoan::KONDISI_TIDAK_LENGKAP)
+        ->and($keterangan->keterangan)->toBe('Kurang satu mata bor');
+
+    $this->actingAs($this->admin)
+        ->get(route('alat.show', $this->alat))
+        ->assertOk()
+        ->assertSee('Tidak Lengkap')
+        ->assertSee('Kurang satu mata bor')
+        ->assertSee('bg-amber-100 text-amber-700', false)
+        ->assertSee('action="' . route('tools.keterangan.destroy', $keterangan) . '"', false);
+
+    $this->actingAs($this->admin)
+        ->delete(route('tools.keterangan.destroy', $keterangan))
+        ->assertRedirect();
+
+    expect(ToolKeterangan::query()->count())->toBe(0)
+        ->and($this->alat->fresh()->status)->toBe(Tool::STATUS_TERSEDIA)
+        ->and($this->alat->fresh()->kondisi)->toBe(Tool::KONDISI_LENGKAP)
+        ->and($this->alat->fresh()->note)->toBe('Bor listrik untuk baut kayu');
+});
+
+test('pengembalian rusak menyimpan keterangan rusak dan status rusak', function () {
+    $layanan = app(ToolLendingService::class);
+    $loan    = $layanan->pinjamkan(
+        $this->alat,
+        $layanan->dataPeminjamTeknisi($this->teknisi),
+        ToolLoan::HANDLED_ADMIN,
+        null,
+        $this->admin
+    );
+
+    $this->actingAs($this->admin)->post(route('tools.loans.kembalikan-banyak'), [
+        'loan_ids'   => [$loan->id],
+        'conditions' => [$loan->id => ToolLoan::KONDISI_RUSAK],
+        'notes'      => [$loan->id => 'Housing retak'],
+    ])->assertRedirect();
+
+    $keterangan = ToolKeterangan::firstOrFail();
+
+    expect($this->alat->fresh()->status)->toBe(Tool::STATUS_RUSAK)
+        ->and($keterangan->kondisi)->toBe(ToolLoan::KONDISI_RUSAK)
+        ->and($keterangan->keterangan)->toBe('Housing retak');
+
+    $this->actingAs($this->admin)
+        ->get(route('alat.show', $this->alat))
+        ->assertOk()
+        ->assertSee('Rusak')
+        ->assertSee('Housing retak');
+
+    $this->actingAs($this->admin)
+        ->delete(route('tools.keterangan.destroy', $keterangan))
+        ->assertRedirect();
+
+    expect($this->alat->fresh()->status)->toBe(Tool::STATUS_TERSEDIA)
+        ->and($this->alat->fresh()->kondisi)->toBe(Tool::KONDISI_LENGKAP);
+});
+
+test('teknisi dapat melihat keterangan tetapi tidak dapat menghapusnya', function () {
     $akun = User::create([
         'name'          => 'Akun Teknisi Kelengkapan',
         'email'         => 'teknisi-kelengkapan@oleochemical.pro',
         'password'      => bcrypt('rahasia'),
         'role'          => 'mekanik',
-        'technician_id' => $teknisi->id,
+        'technician_id' => $this->teknisi->id,
     ]);
 
-    $item = $this->alat->kelengkapans()->create([
-        'nama'       => 'Charger',
-        'keterangan' => '20V',
+    $this->alat->update(['status' => Tool::STATUS_TIDAK_LENGKAP]);
+
+    $item = $this->alat->keterangans()->create([
+        'kondisi'    => ToolLoan::KONDISI_TIDAK_LENGKAP,
+        'keterangan' => 'Kurang charger',
     ]);
 
     $this->actingAs($akun)
         ->get(route('alat.show', $this->alat))
         ->assertOk()
         ->assertSee('Kelengkapan')
-        ->assertSee('Charger')
-        ->assertSee('20V')
-        ->assertDontSee('Tambah Kelengkapan')
-        ->assertDontSee('tombol-edit-kelengkapan', false);
+        ->assertSee('Keterangan')
+        ->assertSee('Kurang charger')
+        ->assertDontSee('action="' . route('tools.keterangan.destroy', $item) . '"', false);
 
     $this->actingAs($akun)
-        ->post(route('tools.kelengkapan.store', $this->alat), [
-            'nama' => 'Tidak Boleh',
-        ])
+        ->delete(route('tools.keterangan.destroy', $item))
         ->assertForbidden();
 
-    $this->actingAs($akun)
-        ->delete(route('tools.kelengkapan.destroy', $item))
-        ->assertForbidden();
-
-    expect(ToolKelengkapan::query()->count())->toBe(1);
+    expect(ToolKeterangan::query()->count())->toBe(1)
+        ->and($this->alat->fresh()->status)->toBe(Tool::STATUS_TIDAK_LENGKAP);
 });

@@ -111,8 +111,7 @@ class ToolLoanController extends Controller
             'daftarRak'          => ToolRack::query()->orderBy('name')->get(['id', 'tool_location_id', 'name']),
             'bolehTulis'         => (bool) auth()->user()?->bolehMenulisTools(),
             'jumlahTidakLengkap' => Tool::query()
-                ->where('status', Tool::STATUS_TERSEDIA)
-                ->where('kondisi', Tool::KONDISI_TIDAK_LENGKAP)
+                ->where('status', Tool::STATUS_TIDAK_LENGKAP)
                 ->count(),
             'jumlahRusak'        => Tool::query()->where('status', Tool::STATUS_RUSAK)->count(),
         ]);

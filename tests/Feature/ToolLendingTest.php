@@ -103,6 +103,26 @@ test('alat rusak tidak bisa dipinjam', function () {
         ->and(ToolLoan::query()->count())->toBe(0);
 });
 
+test('alat tidak lengkap masih bisa dipinjam', function () {
+    $this->alat->update([
+        'status'  => Tool::STATUS_TIDAK_LENGKAP,
+        'kondisi' => Tool::KONDISI_TIDAK_LENGKAP,
+    ]);
+
+    $layanan = app(ToolLendingService::class);
+    $pinjaman = $layanan->pinjamkan(
+        $this->alat,
+        $layanan->dataPeminjamTeknisi($this->teknisi),
+        ToolLoan::HANDLED_ADMIN,
+        null,
+        $this->admin
+    );
+
+    expect($pinjaman->tool_id)->toBe($this->alat->id)
+        ->and($this->alat->fresh()->status)->toBe(Tool::STATUS_DIPAKAI)
+        ->and(ToolLoan::query()->count())->toBe(1);
+});
+
 test('pengembalian mengembalikan status tersedia dan mengirim notifikasi', function () {
     $layanan = app(ToolLendingService::class);
 

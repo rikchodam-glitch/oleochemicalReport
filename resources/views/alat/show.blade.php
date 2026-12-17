@@ -10,17 +10,17 @@
 @section('content')
 @php
     $warna = [
-        'tersedia' => 'bg-green-100 text-green-700',
-        'dipakai'  => 'bg-amber-100 text-amber-700',
-        'rusak'    => 'bg-red-100 text-red-700',
+        'tersedia'      => 'bg-green-100 text-green-700',
+        'tidak_lengkap' => 'bg-amber-100 text-amber-700',
+        'dipakai'       => 'bg-amber-100 text-amber-700',
+        'rusak'         => 'bg-red-100 text-red-700',
     ][$alat->status] ?? 'bg-slate-100 text-slate-600';
 
     $statusTeks  = $menungguKembali ? 'Menunggu diterima' : $alat->statusLabel();
-
-    $tidakLengkap = $alat->status === \App\Models\Tool::STATUS_TERSEDIA
-        && $alat->kondisi === \App\Models\Tool::KONDISI_TIDAK_LENGKAP;
-
+    $tidakLengkap = $alat->tidakLengkap();
     $statusWarna = $menungguKembali || $tidakLengkap ? 'bg-amber-100 text-amber-700' : $warna;
+    $adaKelengkapan = $alat->kelengkapans->isNotEmpty();
+    $adaKeterangan = $alat->keterangans->isNotEmpty();
 @endphp
 
 <div class="space-y-4">
@@ -75,19 +75,10 @@
                     </div>
                 </dl>
 
-                @if($alat->note)
-                    <div class="rounded-lg border px-3 py-2 text-sm
-                        {{ $tidakLengkap
-                            ? 'border-amber-200 bg-amber-50 text-amber-900'
-                            : ($alat->status === \App\Models\Tool::STATUS_RUSAK
-                                ? 'border-red-200 bg-red-50 text-red-800'
-                                : 'border-slate-200 bg-slate-50 text-slate-600') }}">
-                        @if($tidakLengkap || $alat->status === \App\Models\Tool::STATUS_RUSAK)
-                            <span class="font-semibold">Catatan kondisi:</span>
-                        @endif
-                        {{ $alat->note }}
-                    </div>
-                @endif
+                <div class="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-600">
+                    <span class="font-semibold text-slate-700">Deskripsi:</span>
+                    {{ $alat->note ?: '-' }}
+                </div>
 
                 @if($aktif)
                     <div class="rounded-lg bg-amber-50 border border-amber-200 px-3 py-2 text-sm text-amber-900">
@@ -112,9 +103,29 @@
                     </p>
                 @endif
 
-                @if($bolehPinjam || $bolehMeminjamkan || $bolehKembalikan || $bolehTulis)
-                    <div class="flex flex-wrap items-center gap-2 pt-2 border-t border-slate-100">
-                        @if($bolehPinjam)
+                <div class="flex flex-wrap items-center gap-2 pt-2 border-t border-slate-100">
+                    <button type="button" data-buka-popup-kelengkapan
+                            class="inline-flex items-center gap-1.5 rounded-lg border px-3 py-2 text-sm font-semibold transition
+                                   {{ $adaKelengkapan
+                                       ? 'border-teal-300 bg-teal-50 text-teal-700 hover:bg-teal-100'
+                                       : 'border-slate-200 bg-slate-50 text-slate-400 opacity-60 hover:bg-slate-100' }}">
+                        Kelengkapan
+                        <span class="rounded-full px-1.5 py-0.5 text-[10px] {{ $adaKelengkapan ? 'bg-teal-600 text-white' : 'bg-slate-200 text-slate-500' }}">
+                            {{ $alat->kelengkapans->count() }}
+                        </span>
+                    </button>
+                    <button type="button" data-buka-popup-keterangan
+                            class="inline-flex items-center gap-1.5 rounded-lg border px-3 py-2 text-sm font-semibold transition
+                                   {{ $adaKeterangan
+                                       ? 'border-amber-300 bg-amber-50 text-amber-700 hover:bg-amber-100'
+                                       : 'border-slate-200 bg-slate-50 text-slate-400 opacity-60 hover:bg-slate-100' }}">
+                        Keterangan
+                        <span class="rounded-full px-1.5 py-0.5 text-[10px] {{ $adaKeterangan ? 'bg-amber-500 text-white' : 'bg-slate-200 text-slate-500' }}">
+                            {{ $alat->keterangans->count() }}
+                        </span>
+                    </button>
+
+                    @if($bolehPinjam)
                         <form method="POST" action="{{ route('alat.pinjam', $alat->id) }}"
                               onsubmit="return confirm('Pinjam {{ $alat->name }} ({{ $alat->code }}) untuk diri sendiri?')">
                             @csrf
@@ -124,7 +135,7 @@
                         </form>
                     @endif
 
-                    @if($bolehMeminjamkan && $alat->status === \App\Models\Tool::STATUS_TERSEDIA)
+                    @if($bolehMeminjamkan && $alat->bisaDipinjam())
                         <button type="button"
                                 class="tombol-pinjamkan px-3 py-2 rounded-lg border border-teal-300 text-teal-700 text-sm font-semibold hover:bg-teal-50"
                                 data-id="{{ $alat->id }}"
@@ -154,6 +165,7 @@
                                 data-rak="{{ $alat->tool_rack_id }}"
                                 data-status="{{ $alat->status }}"
                                 data-catatan="{{ $alat->note }}"
+                                data-kelengkapan="{{ json_encode($alat->kelengkapans->pluck('nama')->values()) }}"
                                 data-ada-foto="{{ $alat->foto_url ? '1' : '0' }}"
                                 data-foto-url="{{ $alat->foto_url }}">
                             Edit Alat
@@ -170,92 +182,9 @@
                             </form>
                         @endif
                     @endif
-                    </div>
-                @endif
+                </div>
             </div>
         </div>
-    </div>
-
-    <div class="bg-white rounded-xl border border-slate-200 overflow-hidden" id="kelengkapan">
-        <div class="px-4 py-3 border-b border-slate-200 flex flex-wrap items-center justify-between gap-3">
-            <div>
-                <h3 class="text-sm font-semibold text-slate-900">Kelengkapan</h3>
-                <p class="text-xs text-slate-500">Daftar kelengkapan unit alat.</p>
-            </div>
-            <span class="text-xs text-slate-500">{{ $alat->kelengkapans->count() }} item</span>
-        </div>
-
-        <div class="overflow-x-auto">
-            <table class="min-w-full text-sm">
-                <thead class="bg-slate-50 text-slate-600">
-                    <tr>
-                        <th class="w-12 text-left px-4 py-2 font-medium">No</th>
-                        <th class="text-left px-4 py-2 font-medium">Nama Kelengkapan</th>
-                        <th class="text-left px-4 py-2 font-medium">Keterangan</th>
-                        @if($bolehKelolaKelengkapan)
-                            <th class="text-right px-4 py-2 font-medium">Aksi</th>
-                        @endif
-                    </tr>
-                </thead>
-                <tbody class="divide-y divide-slate-100">
-                    @forelse($alat->kelengkapans as $item)
-                        <tr>
-                            <td class="px-4 py-2.5 text-slate-500">{{ $loop->iteration }}</td>
-                            <td class="px-4 py-2.5 font-medium text-slate-800">{{ $item->nama }}</td>
-                            <td class="px-4 py-2.5 text-slate-600">{{ $item->keterangan ?: '-' }}</td>
-                            @if($bolehKelolaKelengkapan)
-                                <td class="px-4 py-2.5 text-right">
-                                    <div class="inline-flex items-center gap-2">
-                                        <button type="button"
-                                                class="tombol-edit-kelengkapan rounded-lg border border-blue-300 px-2.5 py-1 text-xs font-semibold text-blue-700 hover:bg-blue-50"
-                                                data-aksi="{{ route('tools.kelengkapan.update', $item) }}"
-                                                data-nama="{{ $item->nama }}"
-                                                data-keterangan="{{ $item->keterangan }}">
-                                            Edit
-                                        </button>
-                                        <form method="POST" action="{{ route('tools.kelengkapan.destroy', $item) }}"
-                                              class="inline"
-                                              onsubmit="return confirm('Hapus kelengkapan {{ $item->nama }}?')">
-                                            @csrf
-                                            @method('DELETE')
-                                            <button type="submit" class="rounded-lg border border-rose-300 px-2.5 py-1 text-xs font-semibold text-rose-700 hover:bg-rose-50">
-                                                Hapus
-                                            </button>
-                                        </form>
-                                    </div>
-                                </td>
-                            @endif
-                        </tr>
-                    @empty
-                        <tr>
-                            <td colspan="{{ $bolehKelolaKelengkapan ? 4 : 3 }}" class="px-4 py-6 text-center text-sm text-slate-500">
-                                Belum ada data kelengkapan.
-                            </td>
-                        </tr>
-                    @endforelse
-                </tbody>
-            </table>
-        </div>
-
-        @if($bolehKelolaKelengkapan)
-            <form method="POST" action="{{ route('tools.kelengkapan.store', $alat) }}"
-                  class="border-t border-slate-100 p-3 flex flex-wrap items-end gap-2">
-                @csrf
-                <div class="min-w-[12rem] flex-1">
-                    <label class="block text-xs font-medium text-slate-600 mb-1">Nama kelengkapan</label>
-                    <input type="text" name="nama" required maxlength="150" placeholder="Contoh: Mata bor, charger"
-                           class="w-full rounded-lg border-slate-300 text-sm focus:border-teal-500 focus:ring-teal-500">
-                </div>
-                <div class="min-w-[12rem] flex-1">
-                    <label class="block text-xs font-medium text-slate-600 mb-1">Keterangan (opsional)</label>
-                    <input type="text" name="keterangan" maxlength="500" placeholder="Keterangan tambahan"
-                           class="w-full rounded-lg border-slate-300 text-sm focus:border-teal-500 focus:ring-teal-500">
-                </div>
-                <button type="submit" class="rounded-lg bg-teal-600 px-3 py-2 text-xs font-semibold text-white hover:bg-teal-700">
-                    Tambah Kelengkapan
-                </button>
-            </form>
-        @endif
     </div>
 
     <div class="bg-white rounded-xl border border-slate-200 overflow-hidden">
@@ -370,34 +299,84 @@
     @include('tools.partials._modal-alat', ['daftarRak' => $daftarRak, 'daftarKelompok' => $daftarKelompok])
 @endif
 
-@if($bolehKelolaKelengkapan)
-    <div id="modal-edit-kelengkapan" class="hidden fixed inset-0 z-50">
-        <div class="absolute inset-0 bg-slate-900/50" data-tutup-edit-kelengkapan></div>
-        <div class="relative mx-auto mt-16 w-[calc(100%-2rem)] max-w-md rounded-xl border border-slate-200 bg-white p-4 shadow-xl">
-            <div class="mb-3 flex items-center justify-between">
-                <h3 class="text-sm font-semibold text-slate-900">Edit Kelengkapan</h3>
-                <button type="button" class="text-slate-400 hover:text-slate-600" data-tutup-edit-kelengkapan>&times;</button>
+<div id="modal-kelengkapan-alat" class="hidden fixed inset-0 z-50 overflow-y-auto" role="dialog" aria-modal="true" aria-labelledby="judul-kelengkapan-alat">
+    <div class="fixed inset-0 bg-slate-900/50" data-tutup-popup-kelengkapan></div>
+    <div class="relative flex min-h-full items-center justify-center p-3 sm:p-6">
+        <div class="w-full max-w-md overflow-hidden rounded-xl border border-slate-200 bg-white shadow-xl">
+            <div class="flex items-start justify-between gap-3 border-b border-slate-200 px-4 py-3">
+                <div class="min-w-0">
+                    <h3 id="judul-kelengkapan-alat" class="text-sm font-semibold text-slate-900">Kelengkapan</h3>
+                    <p class="truncate text-xs text-slate-500">{{ $alat->name }} ({{ $alat->code }})</p>
+                </div>
+                <button type="button" class="rounded-lg p-1.5 text-xl leading-none text-slate-400 hover:bg-slate-100 hover:text-slate-600"
+                        aria-label="Tutup" data-tutup-popup-kelengkapan>&times;</button>
             </div>
-            <form method="POST" id="form-edit-kelengkapan" class="space-y-3">
-                @csrf
-                @method('PUT')
-                <div>
-                    <label class="block text-xs font-medium text-slate-600 mb-1">Nama kelengkapan</label>
-                    <input type="text" name="nama" required maxlength="150"
-                           class="w-full rounded-lg border-slate-300 text-sm focus:border-teal-500 focus:ring-teal-500">
-                </div>
-                <div>
-                    <label class="block text-xs font-medium text-slate-600 mb-1">Keterangan (opsional)</label>
-                    <input type="text" name="keterangan" maxlength="500"
-                           class="w-full rounded-lg border-slate-300 text-sm focus:border-teal-500 focus:ring-teal-500">
-                </div>
-                <button type="submit" class="w-full rounded-lg bg-teal-600 px-3 py-2 text-xs font-semibold text-white hover:bg-teal-700">
-                    Simpan Perubahan
-                </button>
-            </form>
+            <div class="max-h-[70vh] overflow-y-auto px-4 py-3">
+                @forelse($alat->kelengkapans as $item)
+                    <div class="flex items-start gap-2 border-b border-slate-100 py-2 text-sm last:border-0">
+                        <span class="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-teal-50 text-[10px] font-semibold text-teal-700">{{ $loop->iteration }}</span>
+                        <p class="min-w-0 flex-1 text-slate-800">{{ $item->nama }}</p>
+                    </div>
+                @empty
+                    <p class="py-4 text-center text-sm text-slate-500">Belum ada data kelengkapan.</p>
+                @endforelse
+            </div>
+            <div class="flex justify-end border-t border-slate-100 px-4 py-3">
+                <button type="button" class="rounded-lg bg-teal-600 px-3 py-2 text-xs font-semibold text-white hover:bg-teal-700" data-tutup-popup-kelengkapan>Tutup</button>
+            </div>
         </div>
     </div>
-@endif
+</div>
+
+<div id="modal-keterangan-alat" class="hidden fixed inset-0 z-50 overflow-y-auto" role="dialog" aria-modal="true" aria-labelledby="judul-keterangan-alat">
+    <div class="fixed inset-0 bg-slate-900/50" data-tutup-popup-keterangan></div>
+    <div class="relative flex min-h-full items-center justify-center p-3 sm:p-6">
+        <div class="w-full max-w-md overflow-hidden rounded-xl border border-slate-200 bg-white shadow-xl">
+            <div class="flex items-start justify-between gap-3 border-b border-slate-200 px-4 py-3">
+                <div class="min-w-0">
+                    <h3 id="judul-keterangan-alat" class="text-sm font-semibold text-slate-900">Keterangan</h3>
+                    <p class="truncate text-xs text-slate-500">{{ $alat->name }} ({{ $alat->code }})</p>
+                </div>
+                <button type="button" class="rounded-lg p-1.5 text-xl leading-none text-slate-400 hover:bg-slate-100 hover:text-slate-600"
+                        aria-label="Tutup" data-tutup-popup-keterangan>&times;</button>
+            </div>
+            <div class="max-h-[70vh] overflow-y-auto px-4 py-3">
+                @forelse($alat->keterangans as $item)
+                    <div class="flex items-start justify-between gap-2 border-b border-slate-100 py-2.5 last:border-0">
+                        <div class="min-w-0 flex-1">
+                            <div class="flex flex-wrap items-center gap-1.5">
+                                <span class="rounded-full px-2 py-0.5 text-[10px] font-semibold {{ $item->kondisi === \App\Models\ToolLoan::KONDISI_RUSAK ? 'bg-red-100 text-red-700' : 'bg-amber-100 text-amber-700' }}">
+                                    {{ $item->kondisiLabel() }}
+                                </span>
+                                @if($item->created_at)
+                                    <span class="text-[10px] text-slate-400">{{ $item->created_at->format('d/m/Y H:i') }}</span>
+                                @endif
+                            </div>
+                            <p class="mt-1 whitespace-pre-line text-sm text-slate-800">{{ $item->keterangan }}</p>
+                        </div>
+                        @if($bolehKelolaKelengkapan)
+                            <form method="POST" action="{{ route('tools.keterangan.destroy', $item) }}"
+                                  class="shrink-0"
+                                  onsubmit="return confirm('Hapus keterangan ini?')">
+                                @csrf
+                                @method('DELETE')
+                                <button type="submit" title="Hapus keterangan" aria-label="Hapus keterangan"
+                                        class="rounded-lg p-1.5 text-base leading-none text-slate-400 hover:bg-rose-50 hover:text-rose-600">
+                                    &times;
+                                </button>
+                            </form>
+                        @endif
+                    </div>
+                @empty
+                    <p class="py-4 text-center text-sm text-slate-500">Belum ada keterangan kondisi.</p>
+                @endforelse
+            </div>
+            <div class="flex justify-end border-t border-slate-100 px-4 py-3">
+                <button type="button" class="rounded-lg bg-teal-600 px-3 py-2 text-xs font-semibold text-white hover:bg-teal-700" data-tutup-popup-keterangan>Tutup</button>
+            </div>
+        </div>
+    </div>
+</div>
 @endsection
 
 @push('scripts')
@@ -428,40 +407,41 @@ document.addEventListener('keydown', function (event) {
     });
 });
 
-@if($bolehKelolaKelengkapan)
 (function () {
-    const modal = document.getElementById('modal-edit-kelengkapan');
-    const form = document.getElementById('form-edit-kelengkapan');
+    function pasangPopup(idModal, atributBuka, atributTutup) {
+        const modal = document.getElementById(idModal);
 
-    if (! modal || ! form) {
-        return;
-    }
+        if (! modal) {
+            return;
+        }
 
-    function tutup() {
-        modal.classList.add('hidden');
-        document.body.classList.remove('overflow-hidden');
-    }
-
-    document.querySelectorAll('[data-tutup-edit-kelengkapan]').forEach(function (tombol) {
-        tombol.addEventListener('click', tutup);
-    });
-
-    document.querySelectorAll('.tombol-edit-kelengkapan').forEach(function (tombol) {
-        tombol.addEventListener('click', function () {
-            form.action = tombol.dataset.aksi;
-            form.querySelector('[name="nama"]').value = tombol.dataset.nama || '';
-            form.querySelector('[name="keterangan"]').value = tombol.dataset.keterangan || '';
+        function buka() {
             modal.classList.remove('hidden');
             document.body.classList.add('overflow-hidden');
-        });
-    });
-
-    document.addEventListener('keydown', function (event) {
-        if (event.key === 'Escape' && ! modal.classList.contains('hidden')) {
-            tutup();
         }
-    });
+
+        function tutup() {
+            modal.classList.add('hidden');
+            document.body.classList.remove('overflow-hidden');
+        }
+
+        document.querySelectorAll('[data-buka-' + atributBuka + ']').forEach(function (tombol) {
+            tombol.addEventListener('click', buka);
+        });
+
+        modal.querySelectorAll('[' + atributTutup + ']').forEach(function (tombol) {
+            tombol.addEventListener('click', tutup);
+        });
+
+        document.addEventListener('keydown', function (event) {
+            if (event.key === 'Escape' && ! modal.classList.contains('hidden')) {
+                tutup();
+            }
+        });
+    }
+
+    pasangPopup('modal-kelengkapan-alat', 'popup-kelengkapan', 'data-tutup-popup-kelengkapan');
+    pasangPopup('modal-keterangan-alat', 'popup-keterangan', 'data-tutup-popup-keterangan');
 })();
-@endif
 </script>
 @endpush

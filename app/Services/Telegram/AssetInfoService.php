@@ -169,7 +169,6 @@ class AssetInfoService
             'group.type',
             'pinjamanAktif.technician',
             'pinjamanAktif.borrowerDepartment',
-            'boxes',
         ]);
 
         $aktif   = $unit->pinjamanAktif;
@@ -184,6 +183,10 @@ class AssetInfoService
 
         if ($unit->group?->type?->name) {
             $baris[] = 'Jenis: ' . $this->escape((string) $unit->group->type->name);
+        }
+
+        if (trim((string) $unit->note) !== '') {
+            $baris[] = 'Deskripsi: ' . $this->escape((string) $unit->note);
         }
 
         $baris[] = 'Ketersediaan: ' . $this->escape($this->statusKetersediaan($unit));
@@ -201,14 +204,6 @@ class AssetInfoService
 
         $lokasi = trim(($unit->rack?->location?->name ?? '-') . ' / ' . ($unit->rack?->name ?? '-'));
         $baris[] = 'Lokasi: ' . $this->escape($lokasi);
-
-        if ($unit->boxes->isNotEmpty()) {
-            $baris[] = 'Tools Box: ' . $this->escape($unit->boxes->pluck('name')->implode(', '));
-        }
-
-        if (trim((string) $unit->note) !== '') {
-            $baris[] = 'Catatan: ' . $this->escape((string) $unit->note);
-        }
 
         $koreksi = $hasil['koreksi'] ?? null;
 
@@ -289,6 +284,8 @@ class AssetInfoService
                 if (strcasecmp($label, $kata) !== 0) {
                     $pesan .= ' Tebakan: *' . $this->escape($label) . '*' . $keterangan . '.';
                 }
+            } elseif (($hasil['jenis'] ?? null) === 'deskripsi') {
+                $pesan .= ' Cocok dengan deskripsi alat.';
             } else {
                 $pesan .= ' Kategori: *' . $this->escape($label) . '*' . $keterangan . '.';
             }
@@ -324,9 +321,11 @@ class AssetInfoService
                 : 'Dipakai oleh ' . $aktif->peminjamLabel();
         }
 
-        return $unit->status === Tool::STATUS_TERSEDIA
-            ? 'Tersedia'
-            : $unit->statusLabel();
+        return match ($unit->status) {
+            Tool::STATUS_TERSEDIA      => 'Tersedia',
+            Tool::STATUS_TIDAK_LENGKAP => 'Tidak Lengkap (bisa dipinjam)',
+            default                    => $unit->statusLabel(),
+        };
     }
 
     /**

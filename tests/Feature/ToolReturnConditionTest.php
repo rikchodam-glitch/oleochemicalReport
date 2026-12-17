@@ -1,9 +1,9 @@
 <?php
 
 use App\Models\Technician;
-use App\Models\Tool;
 use App\Models\ToolGroup;
 use App\Models\ToolLoan;
+use App\Models\Tool;
 use App\Models\ToolLocation;
 use App\Models\ToolRack;
 use App\Models\User;
@@ -15,8 +15,7 @@ uses(RefreshDatabase::class);
 
 /**
  * Kondisi pengembalian alat: per barang, catatan wajib untuk tidak lengkap
- * atau rusak, warna status, catatan di detail alat, dan reset kondisi lewat
- * Edit Alat.
+ * atau rusak, Keterangan otomatis, status Tidak Lengkap/Rusak, dan Deskripsi.
  */
 beforeEach(function () {
     $this->seed();
@@ -40,6 +39,7 @@ beforeEach(function () {
         'name'          => 'Bor Kondisi Satu',
         'code'          => 'KND-T01',
         'status'        => Tool::STATUS_TERSEDIA,
+        'note'          => 'Deskripsi alat satu',
     ]);
 
     $this->alat2 = Tool::create([
@@ -48,6 +48,7 @@ beforeEach(function () {
         'name'          => 'Bor Kondisi Dua',
         'code'          => 'KND-T02',
         'status'        => Tool::STATUS_TERSEDIA,
+        'note'          => 'Deskripsi alat dua',
     ]);
 
     config(['services.telegram.bot_token' => 'token-uji-kondisi']);
@@ -58,7 +59,7 @@ beforeEach(function () {
     ]);
 });
 
-test('pengembalian terpilih memakai kondisi per barang dan menyimpan catatan', function () {
+test('pengembalian terpilih memakai kondisi per barang dan menambah keterangan otomatis', function () {
     $layanan = app(ToolLendingService::class);
     $loan1   = $layanan->pinjamkan($this->alat1, $layanan->dataPeminjamTeknisi($this->teknisi), ToolLoan::HANDLED_ADMIN, null, $this->admin);
     $loan2   = $layanan->pinjamkan($this->alat2, $layanan->dataPeminjamTeknisi($this->teknisi), ToolLoan::HANDLED_ADMIN, null, $this->admin);
@@ -80,13 +81,17 @@ test('pengembalian terpilih memakai kondisi per barang dan menyimpan catatan', f
 
     expect($loan1->fresh()->return_condition)->toBe(ToolLoan::KONDISI_TIDAK_LENGKAP)
         ->and($loan1->fresh()->return_note)->toBe('Kurang satu mata bor')
-        ->and($this->alat1->fresh()->status)->toBe(Tool::STATUS_TERSEDIA)
+        ->and($this->alat1->fresh()->status)->toBe(Tool::STATUS_TIDAK_LENGKAP)
         ->and($this->alat1->fresh()->kondisi)->toBe(Tool::KONDISI_TIDAK_LENGKAP)
-        ->and($this->alat1->fresh()->note)->toBe('Kurang satu mata bor')
+        ->and($this->alat1->fresh()->note)->toBe('Deskripsi alat satu')
+        ->and($this->alat1->fresh()->keterangans()->firstOrFail()->keterangan)->toBe('Kurang satu mata bor')
+        ->and($this->alat1->fresh()->keterangans()->firstOrFail()->kondisi)->toBe(ToolLoan::KONDISI_TIDAK_LENGKAP)
         ->and($loan2->fresh()->return_condition)->toBe(ToolLoan::KONDISI_RUSAK)
         ->and($loan2->fresh()->return_note)->toBe('Housing retak')
         ->and($this->alat2->fresh()->status)->toBe(Tool::STATUS_RUSAK)
-        ->and($this->alat2->fresh()->note)->toBe('Housing retak');
+        ->and($this->alat2->fresh()->note)->toBe('Deskripsi alat dua')
+        ->and($this->alat2->fresh()->keterangans()->firstOrFail()->keterangan)->toBe('Housing retak')
+        ->and($this->alat2->fresh()->keterangans()->firstOrFail()->kondisi)->toBe(ToolLoan::KONDISI_RUSAK);
 });
 
 test('kondisi tidak lengkap dan rusak wajib menulis catatan', function () {
@@ -118,19 +123,27 @@ test('card alat yang dipinjam menampilkan tombol kembalikan dan modal kondisi', 
         ->assertSee('window.__modalKembaliTerpasang', false);
 });
 
-test('detail alat menampilkan tersedia berwarna kuning, catatan kondisi, dan edit mereset kondisi', function () {
+test('detail alat menampilkan deskripsi, tombol kelengkapan, keterangan, dan status tidak lengkap', function () {
     $this->alat1->update([
+        'status'  => Tool::STATUS_TIDAK_LENGKAP,
         'kondisi' => Tool::KONDISI_TIDAK_LENGKAP,
-        'note'    => 'Kurang baut pengunci',
+    ]);
+
+    $this->alat1->keterangans()->create([
+        'kondisi'    => ToolLoan::KONDISI_TIDAK_LENGKAP,
+        'keterangan' => 'Kurang baut pengunci',
     ]);
 
     $this->actingAs($this->admin)
         ->get(route('alat.show', $this->alat1->id))
         ->assertOk()
-        ->assertSee('Tersedia')
+        ->assertSee('Tidak Lengkap')
         ->assertSee('bg-amber-100 text-amber-700', false)
+        ->assertSee('Deskripsi:')
+        ->assertSee('Deskripsi alat satu')
         ->assertSee('Kurang baut pengunci')
-        ->assertSee('Catatan kondisi');
+        ->assertSee('data-buka-popup-kelengkapan', false)
+        ->assertSee('data-buka-popup-keterangan', false);
 
     $this->actingAs($this->admin)
         ->put(route('tools.items.update', $this->alat1->id), [
@@ -143,7 +156,8 @@ test('detail alat menampilkan tersedia berwarna kuning, catatan kondisi, dan edi
         ])
         ->assertRedirect();
 
-    expect($this->alat1->fresh()->kondisi)->toBe(Tool::KONDISI_LENGKAP)
+    expect($this->alat1->fresh()->status)->toBe(Tool::STATUS_TERSEDIA)
+        ->and($this->alat1->fresh()->kondisi)->toBe(Tool::KONDISI_LENGKAP)
         ->and($this->alat1->fresh()->note)->toBe('Sudah diperbaiki keeper');
 });
 
@@ -168,15 +182,23 @@ test('riwayat menampilkan status kuning dan catatan pengembalian', function () {
         ->assertSee('id="modal-kembali"', false);
 });
 
-test('pengembalian lengkap setelah tidak lengkap membersihkan catatan kondisi lama', function () {
+test('pengembalian lengkap tidak menghapus deskripsi dan status mengikuti daftar keterangan', function () {
     $layanan = app(ToolLendingService::class);
 
     $this->alat1->update([
+        'status'  => Tool::STATUS_TIDAK_LENGKAP,
         'kondisi' => Tool::KONDISI_TIDAK_LENGKAP,
-        'note'    => 'Catatan kondisi lama',
+    ]);
+
+    $keterangan = $this->alat1->keterangans()->create([
+        'kondisi'    => ToolLoan::KONDISI_TIDAK_LENGKAP,
+        'keterangan' => 'Catatan kondisi lama',
     ]);
 
     $loan = $layanan->pinjamkan($this->alat1, $layanan->dataPeminjamTeknisi($this->teknisi), ToolLoan::HANDLED_ADMIN, null, $this->admin);
+
+    expect($loan->tool_id)->toBe($this->alat1->id)
+        ->and($this->alat1->fresh()->status)->toBe(Tool::STATUS_DIPAKAI);
 
     $this->actingAs($this->admin)
         ->post(route('tools.loans.kembalikan-banyak'), [
@@ -185,6 +207,15 @@ test('pengembalian lengkap setelah tidak lengkap membersihkan catatan kondisi la
         ])
         ->assertRedirect();
 
-    expect($this->alat1->fresh()->kondisi)->toBe(Tool::KONDISI_LENGKAP)
-        ->and($this->alat1->fresh()->note)->toBeNull();
+    expect($this->alat1->fresh()->note)->toBe('Deskripsi alat satu')
+        ->and($this->alat1->fresh()->status)->toBe(Tool::STATUS_TIDAK_LENGKAP)
+        ->and($this->alat1->fresh()->keterangans()->count())->toBe(1);
+
+    $this->actingAs($this->admin)
+        ->delete(route('tools.keterangan.destroy', $keterangan))
+        ->assertRedirect();
+
+    expect($this->alat1->fresh()->status)->toBe(Tool::STATUS_TERSEDIA)
+        ->and($this->alat1->fresh()->kondisi)->toBe(Tool::KONDISI_LENGKAP)
+        ->and($this->alat1->fresh()->note)->toBe('Deskripsi alat satu');
 });
