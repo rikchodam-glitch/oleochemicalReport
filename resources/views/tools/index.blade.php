@@ -32,7 +32,7 @@
                 <p class="hidden text-xs text-slate-500 sm:block">Card ringkas per unit, dikelompokkan menurut Lemari dan Nomor Rak.</p>
             </div>
             @if($bolehTulis)
-                <div class="grid w-full grid-cols-2 gap-1.5 sm:flex sm:w-auto sm:items-center sm:gap-2">
+                <div class="grid w-full grid-cols-3 gap-1.5 sm:flex sm:w-auto sm:items-center sm:gap-2">
                     <a href="{{ route('tools.checkout.index') }}"
                        class="inline-flex min-w-0 items-center justify-center gap-1.5 rounded-lg border border-teal-300 bg-teal-50 px-2 py-1.5 text-[11px] font-semibold text-teal-700 hover:bg-teal-100 sm:gap-2 sm:px-3 sm:py-2 sm:text-sm">
                         <svg class="h-3.5 w-3.5 shrink-0 sm:h-4 sm:w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -44,6 +44,14 @@
                     <button type="button" id="tombol-tambah-alat"
                             class="whitespace-nowrap rounded-lg bg-teal-600 px-2 py-1.5 text-[11px] font-semibold text-white hover:bg-teal-700 sm:px-4 sm:py-2 sm:text-sm">
                         Tambah Alat
+                    </button>
+                    <button type="button" id="tombol-export-tools" data-buka-export-tools
+                            class="inline-flex items-center justify-center gap-1.5 rounded-lg border border-slate-300 bg-white px-2 py-1.5 text-[11px] font-semibold text-slate-700 hover:bg-slate-50 sm:gap-2 sm:px-3 sm:py-2 sm:text-sm">
+                        <svg class="h-3.5 w-3.5 shrink-0 sm:h-4 sm:w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/>
+                        </svg>
+                        <span class="sm:hidden">Export</span>
+                        <span class="hidden sm:inline">Export Excel</span>
                     </button>
                 </div>
             @endif
@@ -232,6 +240,7 @@
         'daftarDepartemen' => $daftarDepartemen,
     ])
     @include('tools.partials._modal-kembali')
+    @include('tools.partials._popup-export')
 @endif
 @endsection
 
