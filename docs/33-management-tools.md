@@ -717,3 +717,54 @@ penyerahan dan penerimaan, serta catatan.
   `ToolFormTest.php`.
 - Uji: **953 test hijau, 5.211 assertion**; `php artisan view:cache` sukses.
   Migrasi baru wajib dijalankan saat deploy.
+## KELENGKAPAN DINAMIS, KETERANGAN, STATUS TIDAK LENGKAP, DESKRIPSI, DAN /INFO TELEGRAM - 17/12/2026
+
+- **Kelengkapan di modal Tambah/Edit Alat**: form alat memiliki daftar komponen
+  dinamis (`kelengkapan[]`) yang dapat ditambah/dihapus barisnya tanpa batas;
+  `ToolController::simpanTool/ubahTool` menyimpan daftar ke `tool_kelengkapans`.
+  Endpoint lama `tools.kelengkapan.*` dan controller-nya dihapus; model/tabel
+  kelengkapan tetap dipakai.
+- **Detail alat**: diganti menjadi dua tombol **Kelengkapan** dan **Keterangan**
+  yang membuka popup daftar. Saat daftar kosong tombol diberi warna lebih pudar
+  (`opacity-60`); popup Keterangan menyediakan tombol `×` untuk menghapus item
+  (admin/tool keeper).
+- **Keterangan otomatis**: tabel baru `tool_keterangans` (`tool_id`,
+  `tool_loan_id`, `kondisi`, `keterangan`) diisi otomatis saat pengembalian
+  berkondisi Tidak Lengkap atau Rusak; `Tool::keterangans()` dan
+  `ToolKeteranganController::destroy` (`DELETE /tools/keterangan/{id}`). Status
+  alat disinkronkan dari daftar keterangan: ada keterangan Rusak → Rusak, ada
+  keterangan lain → Tidak Lengkap, 0 keterangan → Tersedia (bila tidak sedang
+  dipinjam). Menghapus item terakhir otomatis mengembalikan status Tersedia.
+- **Status Tidak Lengkap**: `Tool::STATUS_TIDAK_LENGKAP` ditambahkan pada peta
+  status, modal, filter dashboard/form, kartu, detail, dan Telegram. Status
+  Tidak Lengkap **tetap bisa dipinjam** (`Tool::bisaDipinjam()`), berbeda dengan
+  Rusak yang ditolak. Migrasi `2026_12_17_000003_ubah_status_tidak_lengkap_tools.php`
+  memindahkan data lama (status tersedia + kondisi tidak_lengkap) menjadi status
+  Tidak Lengkap.
+- **Catatan → Deskripsi**: field `note` alat diberi label **Deskripsi** di modal
+  dan detail; nilai lama tidak lagi ditimpa oleh pengembalian (catatan kembali
+  masuk ke Keterangan). Pencarian Management Tools sudah mencakup `tools.note`
+  (`PencarianToolService`) dan ditambah di `Tool::scopeCari()`; sudah diuji
+  mencari alat dari deskripsi.
+- **Telegram `/info`**: pencarian alat kini juga mencakup **Deskripsi** (entitas
+  deskripsi + skor kandidat AI), detail menampilkan nama, Kelompok, Jenis, dan
+  Deskripsi (label "Catatan" diganti "Deskripsi"), ketersediaan Tidak Lengkap
+  ditandai bisa dipinjam; referensi Tools Box lama di detail dihapus.
+- Berkas: `app/Http/Controllers/ToolController.php`,
+  `app/Http/Controllers/ToolKeteranganController.php` (baru),
+  `app/Http/Controllers/ToolKelengkapanController.php` (dihapus),
+  `app/Models/Tool.php`, `app/Models/ToolKeterangan.php` (baru),
+  `app/Services/ToolLendingService.php`,
+  `app/Services/Telegram/ToolInfoSearchService.php`,
+  `app/Services/Telegram/AssetInfoService.php`,
+  `database/migrations/2026_12_17_000002_create_tool_keterangans_table.php`,
+  `database/migrations/2026_12_17_000003_ubah_status_tidak_lengkap_tools.php`,
+  `routes/web.php`, `resources/views/alat/show.blade.php`,
+  `resources/views/tools/partials/_modal-alat.blade.php`,
+  `resources/views/tools/partials/_kartu-ringkas.blade.php`,
+  `resources/views/tools/partials/_form-pinjam.blade.php`,
+  `resources/views/tools/index.blade.php`,
+  `tests/Feature/ToolKelengkapanTest.php`, `ToolReturnConditionTest.php`,
+  `ToolLendingTest.php`, `ToolCatalogSearchTest.php`, `TelegramToolInfoTest.php`.
+- Uji: **958 test hijau, 5.279 assertion**; `php artisan view:cache` sukses.
+  Dua migrasi baru wajib dijalankan saat deploy.
