@@ -3,15 +3,15 @@
         ['route' => 'tools.index', 'label' => 'Dashboard Tools', 'pendek' => 'Dashboard', 'aktif' => 'tools.index'],
         [
             'route' => 'tools.checkout.index',
-            'label' => 'Tools Box',
-            'pendek' => 'Tools Box',
+            'label' => 'Checkout',
+            'pendek' => 'Checkout',
             'aktif' => 'tools.checkout.*',
         ],
         [
             'route' => 'tools.catalog.index',
             'label' => 'Setting',
             'pendek' => 'Setting',
-            'aktif' => ['tools.catalog.*', 'tools.locations.*', 'tools.boxes.*', 'tools.keepers.*'],
+            'aktif' => ['tools.catalog.*', 'tools.locations.*', 'tools.keepers.*'],
         ],
         [
             'route' => 'tools.loans.index',

@@ -2,15 +2,14 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\Department;
 use App\Models\Technician;
 use App\Models\Tool;
 use App\Models\ToolGroup;
 use App\Models\ToolLoan;
 use App\Models\ToolLocation;
 use App\Models\ToolRack;
-use App\Services\LocationHierarchyService;
 use App\Services\ToolLendingService;
+use App\Support\DepartemenNonTeknisi;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
@@ -48,7 +47,7 @@ class AlatSayaController extends Controller
 
         $filter = $request->validate($aturanFilter);
 
-        $tool->load(['rack.location', 'group']);
+        $tool->load(['rack.location', 'group', 'kelengkapans']);
 
         $dari   = $filter['dari'] ?? null;
         $sampai = $filter['sampai'] ?? null;
@@ -98,9 +97,10 @@ class AlatSayaController extends Controller
                 && ($admin || $bolehMeminjamkan),
             'menungguKembali'   => $aktif?->menungguPenerimaan() ?? false,
             'daftarTeknisi'     => $bolehMeminjamkan ? $this->teknisiPerBagian() : [],
-            'daftarDepartemen'  => $bolehMeminjamkan ? app(LocationHierarchyService::class)->semuaDepartemen() : collect(),
+            'daftarDepartemen'  => $bolehMeminjamkan ? DepartemenNonTeknisi::DAFTAR : [],
             'daftarKelompok'    => $bolehTulis ? ToolGroup::query()->orderBy('name')->get() : collect(),
             'daftarRak'         => $bolehTulis ? ToolRack::query()->with('location')->orderBy('name')->get() : collect(),
+            'bolehKelolaKelengkapan' => (bool) auth()->user()?->bolehMenulisTools(),
         ]);
     }
 
@@ -219,7 +219,7 @@ class AlatSayaController extends Controller
                 Rule::exists('technicians', 'id')->where('status', 'active'),
             ],
             'borrower_name'          => ['required_if:borrower_type,non_teknisi', 'nullable', 'string', 'max:150'],
-            'borrower_department_id' => ['nullable', 'exists:departments,id'],
+            'borrower_department_nama' => ['nullable', Rule::in(DepartemenNonTeknisi::DAFTAR)],
             'catatan'                => ['nullable', 'string', 'max:1000'],
         ]);
 
@@ -230,14 +230,10 @@ class AlatSayaController extends Controller
                 Technician::query()->active()->with('department')->findOrFail($data['technician_id'])
             );
         } else {
-            $departemen = isset($data['borrower_department_id'])
-                ? Department::query()->find($data['borrower_department_id'])
-                : null;
-
             $peminjam = $this->peminjaman->dataPeminjamNonTeknisi(
                 trim($data['borrower_name']),
-                $departemen?->id,
-                $departemen?->name
+                null,
+                trim((string) ($data['borrower_department_nama'] ?? ''))
             );
         }
 

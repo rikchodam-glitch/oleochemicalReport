@@ -34,9 +34,31 @@
         </x-alert>
     @endif
 
-    <div>
-        <h2 class="text-lg font-semibold text-slate-900">Riwayat Peminjaman</h2>
-        <p class="text-xs text-slate-500">Dikelompokkan berdasarkan Tools Box; pengembalian diperiksa tool keeper.</p>
+    @php
+        $adaRiwayatSelesai = $bolehTulis && $grup->flatten()->contains(fn ($pinjaman) => $pinjaman->returned_at !== null);
+    @endphp
+
+    <div class="flex flex-wrap items-start justify-between gap-2">
+        <div>
+            <h2 class="text-lg font-semibold text-slate-900">Riwayat Peminjaman</h2>
+            <p class="text-xs text-slate-500">Dikelompokkan berdasarkan transaksi checkout; pengembalian diperiksa tool keeper.</p>
+        </div>
+        @if($adaRiwayatSelesai)
+            <div class="flex items-center gap-2">
+                <button type="button" id="toggle-hapus-riwayat"
+                        class="inline-flex items-center gap-1.5 rounded-lg border border-rose-200 bg-white px-3 py-1.5 text-xs font-semibold text-rose-600 hover:bg-rose-50"
+                        title="Hapus riwayat">
+                    <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6M9 7V4a1 1 0 011-1h4a1 1 0 011 1v3M4 7h16"/>
+                    </svg>
+                    <span data-label-hapus>Hapus Riwayat</span>
+                </button>
+                <button type="button" id="batal-hapus-riwayat"
+                        class="hidden rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-semibold text-slate-600 hover:bg-slate-50">
+                    Batal
+                </button>
+            </div>
+        @endif
     </div>
 
     <div class="grid grid-cols-2 gap-2 sm:max-w-xs">
@@ -54,11 +76,11 @@
         'aksi'              => route('tools.loans.index'),
         'saranUrl'          => route('tools.loans.cari'),
         'idInput'           => 'riwayatSearch',
-        'placeholder'       => 'Cari kode pinjaman, alat, peminjam, atau Tools Box...',
+        'placeholder'       => 'Cari kode pinjaman, alat, peminjam, atau departemen...',
         'kataKunci'         => $cari,
         'total'             => $daftar->total(),
         'satuan'            => 'transaksi',
-        'petunjuk'          => 'Pencarian mencakup kode pinjaman, nama/kode alat, peminjam, departemen, lemari/rak, dan Tools Box.',
+        'petunjuk'          => 'Pencarian mencakup kode pinjaman, nama/kode alat, peminjam, departemen, dan lemari/rak.',
         'namaInput'         => 'q',
         'filterTersembunyi' => array_filter([
             'status' => $status,
@@ -137,20 +159,16 @@
                 $box = $pertama?->boxLoan ?? $pertama?->asalBoxLoan;
                 $bisaKembali = $pinjamanGrup->contains(fn ($pinjaman) => $pinjaman->returned_at === null);
                 $sudahSelesai = $box !== null && $box->returned_at !== null;
+                $peminjamGrup = $box?->peminjamLabel() ?? $pertama?->peminjamLabel();
+                $jenisPeminjam = ($box?->borrower_type ?? $pertama?->borrower_type) === \App\Models\ToolLoan::BORROWER_NON_TEKNISI
+                    ? 'Non Teknisi'
+                    : 'Teknisi';
             @endphp
             <section class="overflow-hidden rounded-xl border border-slate-200 bg-white" data-box-group>
                 <div class="flex flex-wrap items-start justify-between gap-2 border-b border-slate-200 bg-slate-50/70 px-3 py-2.5">
                     <div class="min-w-0">
-                        <p class="flex flex-wrap items-center gap-2 text-sm font-semibold text-slate-800">
-                            @if($box)
-                                {{ $box->name }}
-                                <span class="rounded-full bg-teal-100 px-2 py-0.5 text-[10px] font-semibold text-teal-700">Tools Box</span>
-                            @else
-                                Tanpa Tools Box
-                            @endif
-                        </p>
+                        <p class="truncate text-sm font-semibold text-slate-800">{{ $peminjamGrup }} - {{ $jenisPeminjam }}</p>
                         <p class="text-[11px] text-slate-500">
-                            {{ $box?->peminjamLabel() ?? $pertama?->peminjamLabel() }}
                             · {{ $box?->borrowed_at?->format('d/m/Y H:i') ?? $pertama?->borrowed_at?->format('d/m/Y H:i') }}
                             · {{ count($pinjamanGrup) }} alat
                         </p>
@@ -158,7 +176,7 @@
                     <div class="flex flex-wrap items-center gap-2">
                         @if($bolehTulis)
                             {{-- Bukti kembali dipertahankan khusus peminjaman
-                                 Non-Teknisi lewat Tools Box/checkout dan sudah
+                                 Non-Teknisi lewat Checkout dan sudah
                                  selesai; bukan per alat. --}}
                             @if($box && $sudahSelesai && $box->borrower_type === \App\Models\ToolLoan::BORROWER_NON_TEKNISI)
                                 <a href="{{ route('tools.loans.dokumen', $box) }}" target="_blank"
@@ -168,7 +186,7 @@
                             @endif
                         @endif
                         @if($bisaKembali)
-                            <label class="flex items-center gap-1.5 text-[11px] text-slate-500">
+                            <label data-kembali-box-label class="flex items-center gap-1.5 text-[11px] text-slate-500">
                                 <input type="checkbox" data-box-master class="rounded border-slate-300">
                                 Pilih box
                             </label>
@@ -197,7 +215,11 @@
                                        data-kode="{{ $pinjaman->tool_code }}"
                                        class="rounded border-slate-300">
                             @else
-                                <span class="w-4"></span>
+                                <span class="w-4" data-spacer-biasa></span>
+                                @if($bolehTulis)
+                                    <input type="checkbox" value="{{ $pinjaman->id }}" data-hapus-item
+                                           class="hidden rounded border-rose-300 text-rose-600">
+                                @endif
                             @endif
 
                             <div class="min-w-0 flex-1">
@@ -237,7 +259,7 @@
         @endforelse
 
         @if($bolehTulis && $grup->flatten()->contains(fn ($pinjaman) => $pinjaman->returned_at === null))
-            <div class="sticky bottom-2 z-20 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 bg-white/95 px-3 py-2 shadow-sm backdrop-blur">
+            <div data-kembali-bar class="sticky bottom-2 z-20 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 bg-white/95 px-3 py-2 shadow-sm backdrop-blur">
                 <label class="flex items-center gap-2 text-xs text-slate-600">
                     <input type="checkbox" id="pilih-semua-riwayat" class="rounded border-slate-300">
                     Pilih semua alat yang masih dipinjam
@@ -247,7 +269,34 @@
                 </button>
             </div>
         @endif
+
+        @if($bolehTulis)
+            <div data-hapus-bar class="hidden sticky bottom-2 z-30 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-rose-200 bg-rose-50/95 px-3 py-2 shadow-sm backdrop-blur">
+                <label class="flex items-center gap-2 text-xs text-rose-800">
+                    <input type="checkbox" id="pilih-semua-hapus" class="rounded border-rose-300 text-rose-600">
+                    Pilih semua riwayat selesai
+                </label>
+                <div class="flex flex-wrap items-center gap-2">
+                    <span class="text-xs font-semibold text-rose-700" data-hapus-jumlah>0 dipilih</span>
+                    <button type="button" id="eksekusi-hapus-riwayat"
+                            class="inline-flex items-center gap-1.5 rounded-lg bg-rose-600 px-4 py-2 text-xs font-semibold text-white hover:bg-rose-700">
+                        <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6M9 7V4a1 1 0 011-1h4a1 1 0 011 1v3M4 7h16"/>
+                        </svg>
+                        Hapus Terpilih
+                    </button>
+                </div>
+            </div>
+        @endif
     </div>
+
+    @if($bolehTulis)
+        <form id="form-hapus-riwayat" method="POST" action="{{ route('tools.loans.hapus-banyak') }}" class="hidden">
+            @csrf
+            @method('DELETE')
+            <div data-hapus-inputs></div>
+        </form>
+    @endif
 
     @if($daftar->hasPages())
         <div class="rounded-xl border border-slate-200 bg-white px-4 py-3">
@@ -320,6 +369,148 @@
 
 @push('scripts')
 <script>
+(function () {
+    const tombol = document.getElementById('toggle-hapus-riwayat');
+    const form = document.getElementById('form-hapus-riwayat');
+
+    if (! tombol || ! form) {
+        return;
+    }
+
+    const batal = document.getElementById('batal-hapus-riwayat');
+    const bar = document.querySelector('[data-hapus-bar]');
+    const barKembali = document.querySelector('[data-kembali-bar]');
+    const labelTombol = tombol.querySelector('[data-label-hapus]');
+    const wadahInput = form.querySelector('[data-hapus-inputs]');
+    const jumlah = document.querySelector('[data-hapus-jumlah]');
+    const pilihSemua = document.getElementById('pilih-semua-hapus');
+    const tombolEksekusi = document.getElementById('eksekusi-hapus-riwayat');
+    let modeHapus = false;
+
+    function itemHapus() {
+        return Array.from(document.querySelectorAll('[data-hapus-item]'));
+    }
+
+    function perbaruiJumlah() {
+        const terpilih = itemHapus().filter(function (item) {
+            return item.checked;
+        }).length;
+
+        if (jumlah) {
+            jumlah.textContent = terpilih + ' dipilih';
+        }
+
+        if (pilihSemua) {
+            pilihSemua.checked = itemHapus().length > 0 && terpilih === itemHapus().length;
+        }
+    }
+
+    function aturMode(nyala) {
+        modeHapus = nyala;
+
+        tombol.classList.toggle('bg-rose-600', nyala);
+        tombol.classList.toggle('bg-white', ! nyala);
+        tombol.classList.toggle('text-white', nyala);
+        tombol.classList.toggle('text-rose-600', ! nyala);
+        tombol.classList.toggle('border-rose-600', nyala);
+        tombol.classList.toggle('border-rose-200', ! nyala);
+        labelTombol.textContent = nyala ? 'Hapus Terpilih' : 'Hapus Riwayat';
+
+        if (batal) {
+            batal.classList.toggle('hidden', ! nyala);
+        }
+
+        if (bar) {
+            bar.classList.toggle('hidden', ! nyala);
+        }
+
+        if (barKembali) {
+            barKembali.classList.toggle('hidden', nyala);
+        }
+
+        itemHapus().forEach(function (item) {
+            item.checked = false;
+            item.classList.toggle('hidden', ! nyala);
+        });
+
+        document.querySelectorAll('[data-spacer-biasa]').forEach(function (el) {
+            el.classList.toggle('hidden', nyala);
+        });
+
+        document.querySelectorAll('[data-box-item]').forEach(function (el) {
+            el.classList.toggle('hidden', nyala);
+        });
+
+        document.querySelectorAll('[data-kembali-box-label]').forEach(function (el) {
+            el.classList.toggle('hidden', nyala);
+        });
+
+        if (pilihSemua) {
+            pilihSemua.checked = false;
+        }
+
+        perbaruiJumlah();
+    }
+
+    function eksekusiHapus() {
+        const dipilih = itemHapus().filter(function (item) {
+            return item.checked;
+        });
+
+        if (dipilih.length === 0) {
+            window.alert('Pilih minimal satu riwayat yang sudah dikembalikan.');
+            return;
+        }
+
+        if (! window.confirm('Hapus ' + dipilih.length + ' riwayat yang dipilih?')) {
+            return;
+        }
+
+        wadahInput.innerHTML = '';
+        dipilih.forEach(function (item) {
+            const input = document.createElement('input');
+            input.type = 'hidden';
+            input.name = 'loan_ids[]';
+            input.value = item.value;
+            wadahInput.appendChild(input);
+        });
+
+        form.submit();
+    }
+
+    tombol.addEventListener('click', function () {
+        if (! modeHapus) {
+            aturMode(true);
+            return;
+        }
+
+        eksekusiHapus();
+    });
+
+    if (batal) {
+        batal.addEventListener('click', function () {
+            aturMode(false);
+        });
+    }
+
+    if (tombolEksekusi) {
+        tombolEksekusi.addEventListener('click', eksekusiHapus);
+    }
+
+    itemHapus().forEach(function (item) {
+        item.addEventListener('change', perbaruiJumlah);
+    });
+
+    if (pilihSemua) {
+        pilihSemua.addEventListener('change', function () {
+            itemHapus().forEach(function (item) {
+                item.checked = pilihSemua.checked;
+            });
+            perbaruiJumlah();
+        });
+    }
+})();
+
 (function () {
     const semua = document.getElementById('pilih-semua-riwayat');
 

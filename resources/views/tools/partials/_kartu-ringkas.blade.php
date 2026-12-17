@@ -70,7 +70,7 @@
                     </button>
                     <form method="POST" action="{{ route('tools.checkout.tool', $alat['id']) }}">
                         @csrf
-                        <button type="submit" title="Tambahkan ke Checkout Tools Box"
+                        <button type="submit" title="Tambahkan ke Checkout"
                                 class="rounded-md border border-teal-300 px-2 py-1 text-teal-700 hover:bg-teal-50">
                             <svg class="h-3.5 w-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/>

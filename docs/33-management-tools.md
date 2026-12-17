@@ -676,3 +676,44 @@ penyerahan dan penerimaan, serta catatan.
   `tests/Feature/AlatSayaTest.php`, `tests/Feature/ToolCatalogSearchTest.php`.
 - Uji: **947 test hijau, 5.094 assertion**; `php artisan view:clear` dan
   `php artisan view:cache` sukses.
+## CHECKOUT, HAPUS TOOLS BOX, RIWAYAT, KELENGKAPAN, DAN DEPARTEMEN NON-TEKNISI - 17/12/2026
+
+- Keranjang **Tools Box** diganti penamaannya menjadi **Checkout** (tab, judul,
+  breadcrumb, tombol tambah di kartu alat). Fitur Tools Box di hapus: sub-tab
+  Tools Box di Setting, halaman `/tools/box`, route `tools.boxes.*`, pilihan
+  box/tambah box di Checkout, serta penyembunyian alat yang terdaftar di box
+  dari dashboard dihapus. Tabel/model box lama tetap ada untuk kebutuhan
+  riwayat/bukti transaksi lama.
+- **Riwayat**: judul box/Custom/Tanpa Tools Box dihapus; baris judul sekarang
+  nama peminjam (bold) dengan akhiran `- Teknisi` atau `- Non Teknisi`.
+- **Hapus Riwayat**: tombol bak sampah di header Riwayat mengaktifkan mode
+  hapus (checkbox pada riwayat selesai); memilih lalu menekan tombol bak sampah
+  kembali (atau tombol Hapus Terpilih di bar bawah) menghapus riwayat terpilih.
+  Hanya pinjaman yang sudah dikembalikan yang dapat dihapus; pinjaman aktif
+  dilewati; transaksi Checkout induk ikut dibersihkan bila tidak tersisa.
+  Route: `DELETE /tools/riwayat/hapus` (`tools.loans.hapus-banyak`).
+- **Kelengkapan alat**: tabel baru `tool_kelengkapans` (`tool_id`, `nama`,
+  `keterangan`) dengan model `ToolKelengkapan` dan relasi `Tool::kelengkapans()`.
+  Di halaman detail alat ada tabel Kelengkapan yang dapat ditambah, diedit, dan
+  dihapus oleh admin/tool keeper, serta tampil read-only untuk teknisi.
+  Route: `tools.kelengkapan.store/update/destroy`; migrasi
+  `2026_12_17_000001_create_tool_kelengkapans_table.php`.
+- **Departemen Non-Teknisi**: daftar tetap baru di
+  `App\Support\DepartemenNonTeknisi::DAFTAR` — Produksi CES, QC CES, Produksi
+  EPE, QC EPE, Logistik EPE, Office EPE, Produksi NPA, QC NPA, Logistik NPA.
+  Dipakai di Checkout, modal Pinjamkan dashboard/detail alat, dan form token
+  keeper; disimpan di `borrower_department_nama` (tanpa department_id).
+- Berkas: `app/Support/DepartemenNonTeknisi.php`,
+  `app/Http/Controllers/ToolCheckoutController.php`,
+  `app/Http/Controllers/ToolLoanController.php`,
+  `app/Http/Controllers/ToolKelengkapanController.php`,
+  `app/Http/Controllers/ToolController.php`, `app/Http/Controllers/AlatSayaController.php`,
+  `app/Http/Controllers/ToolFormController.php`, `app/Services/ToolCheckoutService.php`,
+  `app/Services/ToolLoanNotifier.php`, `app/Models/Tool.php`,
+  `app/Models/ToolKelengkapan.php`, `database/migrations/2026_12_17_000001_create_tool_kelengkapans_table.php`,
+  `routes/web.php`, `resources/views/tools/*`, `resources/views/alat/show.blade.php`,
+  `tests/Feature/ToolBoxTest.php`, `ToolKelengkapanTest.php`,
+  `ManagementToolsTest.php`, `AlatSayaTest.php`, `ToolLendingTest.php`,
+  `ToolFormTest.php`.
+- Uji: **953 test hijau, 5.211 assertion**; `php artisan view:cache` sukses.
+  Migrasi baru wajib dijalankan saat deploy.

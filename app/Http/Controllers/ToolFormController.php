@@ -2,16 +2,15 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\Department;
 use App\Models\Technician;
 use App\Models\Tool;
 use App\Models\ToolLoan;
 use App\Models\ToolLocation;
 use App\Models\ToolRack;
 use App\Models\ToolToken;
-use App\Services\LocationHierarchyService;
 use App\Services\ToolLendingService;
 use App\Services\ToolTokenService;
+use App\Support\DepartemenNonTeknisi;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -92,7 +91,7 @@ class ToolFormController extends Controller
                     Rule::exists('technicians', 'id')->where('status', 'active'),
                 ],
                 'borrower_name'          => ['required_if:borrower_type,non_teknisi', 'nullable', 'string', 'max:150'],
-                'borrower_department_id' => ['nullable', 'exists:departments,id'],
+                'borrower_department_nama' => ['nullable', Rule::in(DepartemenNonTeknisi::DAFTAR)],
             ]);
         }
 
@@ -104,14 +103,10 @@ class ToolFormController extends Controller
                 $teknisi  = Technician::query()->active()->with('department')->findOrFail($data['technician_id']);
                 $peminjam = $this->peminjaman->dataPeminjamTeknisi($teknisi);
             } else {
-                $departemen = isset($data['borrower_department_id'])
-                    ? Department::query()->find($data['borrower_department_id'])
-                    : null;
-
                 $peminjam = $this->peminjaman->dataPeminjamNonTeknisi(
                     trim($data['borrower_name']),
-                    $departemen?->id,
-                    $departemen?->name
+                    null,
+                    trim((string) ($data['borrower_department_nama'] ?? ''))
                 );
             }
 
@@ -250,7 +245,7 @@ class ToolFormController extends Controller
             $data['daftarTeknisi']     = $model->purpose === ToolToken::PURPOSE_KEEPER_PINJAM
                 ? $this->teknisiPerBagian()
                 : [];
-            $data['daftarDepartemen']  = app(LocationHierarchyService::class)->semuaDepartemen();
+            $data['daftarDepartemen']  = DepartemenNonTeknisi::DAFTAR;
 
             return $data;
         }

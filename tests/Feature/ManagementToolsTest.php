@@ -29,8 +29,25 @@ test('halaman management tools dapat dibuka administrator', function () {
     $this->actingAs($this->admin)->get(route('tools.index'))->assertOk()->assertSee('Management Tools');
     $this->actingAs($this->admin)->get(route('tools.locations.index'))->assertOk()->assertSee('Lemari & Rak');
     $this->actingAs($this->admin)->get(route('tools.loans.index'))->assertOk()->assertSee('Riwayat Peminjaman');
-    $this->actingAs($this->admin)->get(route('tools.boxes.index'))->assertOk()->assertSee('Tools Box');
+    $this->actingAs($this->admin)->get(route('tools.checkout.index'))->assertOk()->assertSee('Checkout');
     $this->actingAs($this->admin)->get(route('tools.keepers.index'))->assertOk()->assertSee('Tool Keeper')->assertSee('data-buka-keeper', false);
+});
+
+test('halaman tools box lama dan pilihan box di checkout sudah dihapus', function () {
+    $this->actingAs($this->admin)->get('/tools/box')->assertNotFound();
+
+    expect(\Illuminate\Support\Facades\Route::has('tools.boxes.index'))->toBeFalse()
+        ->and(\Illuminate\Support\Facades\Route::has('tools.boxes.store'))->toBeFalse()
+        ->and(\Illuminate\Support\Facades\Route::has('tools.boxes.pinjam'))->toBeFalse()
+        ->and(\Illuminate\Support\Facades\Route::has('tools.checkout.box'))->toBeFalse();
+
+    $this->actingAs($this->admin)
+        ->get(route('tools.checkout.index'))
+        ->assertOk()
+        ->assertSee('Isi Checkout')
+        ->assertDontSee('Tambah Box')
+        ->assertDontSee('Pilih Tools Box')
+        ->assertDontSee('Kelola Tools Box');
 });
 
 test('menu management tools menggabungkan setting dan riwayat', function () {
@@ -38,8 +55,10 @@ test('menu management tools menggabungkan setting dan riwayat', function () {
         ->get(route('tools.index'))
         ->assertOk()
         ->assertSee('Dashboard Tools')
+        ->assertSee('Checkout')
         ->assertSee('Setting')
-        ->assertSee('Riwayat');
+        ->assertSee('Riwayat')
+        ->assertDontSee('Tools Box');
 
     $this->actingAs($this->admin)
         ->get(route('tools.catalog.index'))
@@ -47,7 +66,8 @@ test('menu management tools menggabungkan setting dan riwayat', function () {
         ->assertSee('Kelompok & Lemari')
         ->assertSee('Kelompok')
         ->assertSee('Lemari & Rak')
-        ->assertSee('Tool Keeper');
+        ->assertSee('Tool Keeper')
+        ->assertDontSee('Tools Box');
 
     $this->actingAs($this->admin)
         ->get(route('tools.locations.index'))

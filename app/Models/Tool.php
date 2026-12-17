@@ -89,6 +89,14 @@ class Tool extends Model
     }
 
     /**
+     * Daftar kelengkapan milik unit alat ini.
+     */
+    public function kelengkapans(): HasMany
+    {
+        return $this->hasMany(ToolKelengkapan::class, 'tool_id');
+    }
+
+    /**
      * Tools Box yang memuat unit ini.
      */
     public function boxes(): BelongsToMany

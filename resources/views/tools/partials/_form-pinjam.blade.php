@@ -215,11 +215,11 @@
                 </div>
                 <div>
                     <label class="block text-xs font-medium text-slate-600 mb-1">Departemen</label>
-                    <select name="borrower_department_id"
+                    <select name="borrower_department_nama"
                             class="w-full rounded-lg border-slate-300 text-sm focus:border-teal-500 focus:ring-teal-500">
                         <option value="">- Pilih departemen -</option>
-                        @foreach($daftarDepartemen as $departemen)
-                            <option value="{{ $departemen->id }}">{{ $departemen->name }}</option>
+                        @foreach($daftarDepartemen as $namaDepartemen)
+                            <option value="{{ $namaDepartemen }}">{{ $namaDepartemen }}</option>
                         @endforeach
                     </select>
                 </div>

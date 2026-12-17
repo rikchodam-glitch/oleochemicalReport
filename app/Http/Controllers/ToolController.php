@@ -9,10 +9,10 @@ use App\Models\ToolLoan;
 use App\Models\ToolLocation;
 use App\Models\ToolRack;
 use App\Models\ToolType;
-use App\Services\LocationHierarchyService;
 use App\Services\PencarianToolService;
 use App\Services\ToolLendingService;
 use App\Services\ToolPhotoService;
+use App\Support\DepartemenNonTeknisi;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
@@ -58,9 +58,6 @@ class ToolController extends Controller
             'pinjamanTerakhir.borrowerDepartment',
         ]);
 
-        // Alat yang sudah menjadi isi Tools Box hanya dikelola lewat box,
-        // tidak ditampilkan lagi sebagai unit lepas di dashboard.
-        $query->whereDoesntHave('boxes');
         $this->pencarian->terapkan($query, $kataKunci);
         $this->terapkanFilter($query, $filter);
 
@@ -93,7 +90,7 @@ class ToolController extends Controller
             // Data modal Pinjamkan hanya diperlukan akun yang boleh menulis.
             'jumlahCheckout'   => $bolehTulis ? app(\App\Services\ToolCheckoutService::class)->jumlah() : 0,
             'daftarTeknisi'    => $bolehTulis ? $this->teknisiPerBagian() : [],
-            'daftarDepartemen' => $bolehTulis ? app(LocationHierarchyService::class)->semuaDepartemen() : collect(),
+            'daftarDepartemen' => $bolehTulis ? DepartemenNonTeknisi::DAFTAR : [],
             'bolehTulis'       => $bolehTulis,
             'modeTeknisi'      => $modeTeknisi,
         ]);

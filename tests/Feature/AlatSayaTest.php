@@ -391,10 +391,10 @@ test('keeper dapat meminjamkan alat lewat web dan mengembalikannya', function ()
 test('keeper dapat meminjamkan ke non-teknisi dengan departemen pilihan', function () {
     $this->actingAs($this->akunKeeper)
         ->post(route('alat.pinjamkan'), [
-            'tool_id'                => $this->alat->id,
-            'borrower_type'          => ToolLoan::BORROWER_NON_TEKNISI,
-            'borrower_name'          => 'Tamu Kontraktor',
-            'borrower_department_id' => $this->departemen->id,
+            'tool_id'                  => $this->alat->id,
+            'borrower_type'            => ToolLoan::BORROWER_NON_TEKNISI,
+            'borrower_name'            => 'Tamu Kontraktor',
+            'borrower_department_nama' => 'QC CES',
         ])
         ->assertRedirect();
 
@@ -402,7 +402,9 @@ test('keeper dapat meminjamkan ke non-teknisi dengan departemen pilihan', functi
 
     expect($pinjaman->borrower_type)->toBe(ToolLoan::BORROWER_NON_TEKNISI)
         ->and($pinjaman->borrower_name)->toBe('Tamu Kontraktor')
-        ->and($pinjaman->borrower_department_nama)->toBe('Produksi');
+        ->and($pinjaman->borrower_department_id)->toBeNull()
+        ->and($pinjaman->borrower_department_nama)->toBe('QC CES')
+        ->and($pinjaman->peminjamLabel())->toContain('QC CES');
 });
 
 test('teknisi tidak boleh mengembalikan pinjaman teknisi lain lewat web', function () {
