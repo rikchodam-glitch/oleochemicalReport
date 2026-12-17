@@ -94,6 +94,20 @@ test('pencarian dan saran menemukan kelompok, lokasi, rak, dan unit', function (
         ->assertJsonFragment(['subjudul' => 'BRBT001']);
 });
 
+test('pencarian menemukan alat melalui deskripsi', function () {
+    $this->alat->update(['note' => 'Dipakai untuk mengencangkan baut kayu']);
+
+    $this->actingAs($this->admin)
+        ->get(route('tools.index', ['search' => 'baut kayu']))
+        ->assertOk()
+        ->assertSee('BRBT001');
+
+    $this->actingAs($this->admin)
+        ->getJson(route('tools.cari', ['q' => 'baut kayu']))
+        ->assertOk()
+        ->assertJsonFragment(['subjudul' => 'BRBT001']);
+});
+
 test('teknisi dapat memakai endpoint saran management tools', function () {
     $teknisi = Technician::create([
         'name'        => 'Teknisi Cari',

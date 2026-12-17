@@ -19,9 +19,10 @@ use Illuminate\Support\Facades\Storage;
  */
 class Tool extends Model
 {
-    public const STATUS_TERSEDIA = 'tersedia';
-    public const STATUS_DIPAKAI  = 'dipakai';
-    public const STATUS_RUSAK    = 'rusak';
+    public const STATUS_TERSEDIA      = 'tersedia';
+    public const STATUS_TIDAK_LENGKAP = 'tidak_lengkap';
+    public const STATUS_DIPAKAI       = 'dipakai';
+    public const STATUS_RUSAK         = 'rusak';
 
     public const KONDISI_LENGKAP       = 'lengkap';
     public const KONDISI_TIDAK_LENGKAP = 'tidak_lengkap';
@@ -30,9 +31,10 @@ class Tool extends Model
      * Label status untuk tampilan.
      */
     public const STATUS = [
-        self::STATUS_TERSEDIA => 'Tersedia',
-        self::STATUS_DIPAKAI  => 'Dipakai',
-        self::STATUS_RUSAK    => 'Rusak',
+        self::STATUS_TERSEDIA      => 'Tersedia',
+        self::STATUS_TIDAK_LENGKAP => 'Tidak Lengkap',
+        self::STATUS_DIPAKAI       => 'Dipakai',
+        self::STATUS_RUSAK         => 'Rusak',
     ];
 
     protected $fillable = [
@@ -97,6 +99,14 @@ class Tool extends Model
     }
 
     /**
+     * Keterangan kondisi yang tercatat dari pengembalian tidak lengkap/rusak.
+     */
+    public function keterangans(): HasMany
+    {
+        return $this->hasMany(ToolKeterangan::class, 'tool_id');
+    }
+
+    /**
      * Tools Box yang memuat unit ini.
      */
     public function boxes(): BelongsToMany
@@ -126,12 +136,54 @@ class Tool extends Model
     }
 
     /**
-     * Apakah unit tersedia tetapi kondisinya tidak lengkap.
+     * Apakah unit bisa dipinjam (tersedia atau tidak lengkap).
+     */
+    public function bisaDipinjam(): bool
+    {
+        return in_array($this->status, [self::STATUS_TERSEDIA, self::STATUS_TIDAK_LENGKAP], true);
+    }
+
+    /**
+     * Apakah unit berstatus tidak lengkap.
      */
     public function tidakLengkap(): bool
     {
-        return $this->status === self::STATUS_TERSEDIA
-            && $this->kondisi === self::KONDISI_TIDAK_LENGKAP;
+        return $this->status === self::STATUS_TIDAK_LENGKAP;
+    }
+
+    /**
+     * Status non-pinjam yang sesuai dengan daftar keterangan saat ini.
+     */
+    public function statusDariKeterangan(): string
+    {
+        if ($this->keterangans()->where('kondisi', ToolLoan::KONDISI_RUSAK)->exists()) {
+            return self::STATUS_RUSAK;
+        }
+
+        return $this->keterangans()->exists()
+            ? self::STATUS_TIDAK_LENGKAP
+            : self::STATUS_TERSEDIA;
+    }
+
+    /**
+     * Sinkronkan status dari daftar keterangan bila unit tidak sedang dipinjam.
+     */
+    public function sinkronkanStatusDariKeterangan(): string
+    {
+        if ($this->loans()->whereNull('returned_at')->exists()) {
+            return $this->status;
+        }
+
+        $status = $this->statusDariKeterangan();
+
+        $this->update([
+            'status'  => $status,
+            'kondisi' => $status === self::STATUS_TIDAK_LENGKAP
+                ? self::KONDISI_TIDAK_LENGKAP
+                : self::KONDISI_LENGKAP,
+        ]);
+
+        return $status;
     }
 
     /**
@@ -147,16 +199,17 @@ class Tool extends Model
 
         return $query->where(function (Builder $sub) use ($teks): void {
             $sub->where('name', 'like', '%' . $teks . '%')
-                ->orWhere('code', 'like', '%' . $teks . '%');
+                ->orWhere('code', 'like', '%' . $teks . '%')
+                ->orWhere('note', 'like', '%' . $teks . '%');
         });
     }
 
     /**
-     * Batasi ke alat berstatus tersedia.
+     * Batasi ke alat yang bisa dipinjam (tersedia/tidak lengkap).
      */
-    public function scopeTersedia(Builder $query): Builder
+    public function scopeBisaDipinjam(Builder $query): Builder
     {
-        return $query->where('status', self::STATUS_TERSEDIA);
+        return $query->whereIn('status', [self::STATUS_TERSEDIA, self::STATUS_TIDAK_LENGKAP]);
     }
 
     /**

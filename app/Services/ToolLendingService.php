@@ -60,7 +60,7 @@ class ToolLendingService
                 ]);
             }
 
-            if ($terkunci->status !== Tool::STATUS_TERSEDIA
+            if (! $terkunci->bisaDipinjam()
                 || $terkunci->loans()->whereNull('returned_at')->exists()) {
                 throw ValidationException::withMessages([
                     'tool_id' => 'Alat ' . $terkunci->name . ' (' . $terkunci->code . ') sedang dipakai.',
@@ -138,7 +138,7 @@ class ToolLendingService
             }
 
             $tidakSiap = $alat->filter(
-                fn (Tool $unit): bool => $unit->status !== Tool::STATUS_TERSEDIA
+                fn (Tool $unit): bool => ! $unit->bisaDipinjam()
                     || $unit->loans()->whereNull('returned_at')->exists()
             );
 
@@ -397,9 +397,9 @@ class ToolLendingService
     /**
      * Terapkan kondisi pengembalian ke unit alat.
      *
-     * Tersedia untuk kembali lengkap/tidak lengkap, rusak untuk barang rusak.
-     * Khusus tidak lengkap, catatan kondisi disimpan pada alat agar tampil di
-     * halaman detail dan dapat diperbaiki keeper lewat Edit Alat.
+     * Pengembalian Tidak Lengkap/Rusak menambah baris Keterangan otomatis;
+     * status alat mengikuti daftar keterangan (Rusak > Tidak Lengkap >
+     * Tersedia) dan catatan (Deskripsi) alat tidak diubah.
      *
      * @return void
      */
@@ -415,27 +415,16 @@ class ToolLendingService
             return;
         }
 
-        $perubahan = [
-            'status' => $kondisi === ToolLoan::KONDISI_RUSAK
-                ? Tool::STATUS_RUSAK
-                : Tool::STATUS_TERSEDIA,
-        ];
-
-        if ($kondisi === ToolLoan::KONDISI_TIDAK_LENGKAP) {
-            $perubahan['kondisi'] = Tool::KONDISI_TIDAK_LENGKAP;
-            $perubahan['note']    = $catatan;
-        } elseif ($kondisi === ToolLoan::KONDISI_RUSAK) {
-            $perubahan['kondisi'] = Tool::KONDISI_LENGKAP;
-            $perubahan['note']    = $catatan;
-        } else {
-            $perubahan['kondisi'] = Tool::KONDISI_LENGKAP;
-
-            if ($alat->kondisi === Tool::KONDISI_TIDAK_LENGKAP) {
-                $perubahan['note'] = null;
-            }
+        if (in_array($kondisi, [ToolLoan::KONDISI_TIDAK_LENGKAP, ToolLoan::KONDISI_RUSAK], true)) {
+            $teks = trim((string) $catatan);
+            $alat->keterangans()->create([
+                'tool_loan_id' => $pinjaman->id,
+                'kondisi'      => $kondisi,
+                'keterangan'   => $teks !== '' ? $teks : (ToolLoan::KONDISI[$kondisi] ?? $kondisi),
+            ]);
         }
 
-        $alat->update($perubahan);
+        $alat->sinkronkanStatusDariKeterangan();
     }
 
     /**

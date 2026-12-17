@@ -315,7 +315,7 @@ class ToolFormController extends Controller
                                     'note'              => $alat->note,
                                     'peminjam'          => $aktif?->peminjamLabel(),
                                     'peminjam_terakhir' => $aktif === null && $terakhir !== null ? $terakhir->peminjamLabel() : null,
-                                    'bisa_dipinjam'     => $alat->status === Tool::STATUS_TERSEDIA,
+                                    'bisa_dipinjam'     => $alat->bisaDipinjam(),
                                 ];
                             })->values()->all(),
                         ];

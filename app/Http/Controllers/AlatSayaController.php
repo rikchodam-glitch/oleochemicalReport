@@ -47,7 +47,7 @@ class AlatSayaController extends Controller
 
         $filter = $request->validate($aturanFilter);
 
-        $tool->load(['rack.location', 'group', 'kelengkapans']);
+        $tool->load(['rack.location', 'group', 'kelengkapans', 'keterangans']);
 
         $dari   = $filter['dari'] ?? null;
         $sampai = $filter['sampai'] ?? null;
@@ -91,7 +91,7 @@ class AlatSayaController extends Controller
             'bolehPinjam'       => $bolehMeminjamkan
                 && $teknisi !== null
                 && $aktif === null
-                && $tool->status === Tool::STATUS_TERSEDIA,
+                && $tool->bisaDipinjam(),
             'bolehKembalikan'   => $aktif !== null
                 && ! $aktif->menungguPenerimaan()
                 && ($admin || $bolehMeminjamkan),
@@ -308,7 +308,7 @@ class AlatSayaController extends Controller
             'rak'    => (int) $request->query('rak', 0) ?: null,
             'jenis'  => (int) $request->query('jenis', 0) ?: null,
             'grup'   => (int) $request->query('grup', 0) ?: null,
-            'status' => in_array($status, ['tersedia', 'dipakai', 'rusak'], true) ? $status : null,
+            'status' => in_array($status, ['tersedia', 'tidak_lengkap', 'dipakai', 'rusak'], true) ? $status : null,
         ];
     }
 

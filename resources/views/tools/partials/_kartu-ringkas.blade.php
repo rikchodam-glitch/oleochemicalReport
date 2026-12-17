@@ -1,20 +1,18 @@
 @php
     $statusWarna = [
-        'tersedia' => 'bg-green-100 text-green-700',
-        'dipakai'  => 'bg-amber-100 text-amber-700',
-        'rusak'    => 'bg-red-100 text-red-700',
+        'tersedia'      => 'bg-green-100 text-green-700',
+        'tidak_lengkap' => 'bg-amber-100 text-amber-700',
+        'dipakai'       => 'bg-amber-100 text-amber-700',
+        'rusak'         => 'bg-red-100 text-red-700',
     ][$alat['status']] ?? 'bg-slate-100 text-slate-600';
 
     if (! empty($alat['menunggu_kembali'])) {
         $statusWarna = 'bg-amber-100 text-amber-700';
     }
 
-    $tidakLengkap = $alat['status'] === 'tersedia'
-        && ($alat['kondisi'] ?? null) === 'tidak_lengkap';
-
-    if ($tidakLengkap) {
-        $statusWarna = 'bg-amber-100 text-amber-700';
-    }
+    $bisaDipinjam = array_key_exists('bisa_dipinjam', $alat)
+        ? (bool) $alat['bisa_dipinjam']
+        : in_array($alat['status'], ['tersedia', 'tidak_lengkap'], true);
 @endphp
 
 <div class="group flex h-full cursor-pointer flex-col overflow-hidden rounded-xl border border-slate-200 bg-white transition-colors hover:border-teal-300 hover:shadow-sm"
@@ -61,7 +59,7 @@
 
         <div class="mt-auto flex flex-wrap items-center gap-1 pt-1.5">
             @if($mode === 'admin')
-                @if($bolehTulis && $alat['status'] === 'tersedia')
+                @if($bolehTulis && $bisaDipinjam && empty($alat['pinjaman_aktif_id']))
                     <button type="button"
                             class="tombol-pinjamkan flex-1 rounded-md bg-teal-600 px-2 py-1 text-[10px] font-semibold text-white hover:bg-teal-700"
                             data-id="{{ $alat['id'] }}"

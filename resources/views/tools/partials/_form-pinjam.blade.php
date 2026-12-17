@@ -33,6 +33,7 @@
             <select id="filter-status-form" class="rounded-lg border-slate-300 text-sm focus:border-teal-500 focus:ring-teal-500">
                 <option value="">Semua status</option>
                 <option value="tersedia">Tersedia</option>
+                <option value="tidak_lengkap">Tidak Lengkap</option>
                 <option value="dipakai">Dipakai</option>
                 <option value="rusak">Rusak</option>
             </select>
@@ -88,9 +89,10 @@
                                 @foreach($rak['tools'] as $alat)
                                     @php
                                         $warna = [
-                                            'tersedia' => 'bg-green-100 text-green-700',
-                                            'dipakai'  => 'bg-amber-100 text-amber-700',
-                                            'rusak'    => 'bg-red-100 text-red-700',
+                                            'tersedia'      => 'bg-green-100 text-green-700',
+                                            'tidak_lengkap' => 'bg-amber-100 text-amber-700',
+                                            'dipakai'       => 'bg-amber-100 text-amber-700',
+                                            'rusak'         => 'bg-red-100 text-red-700',
                                         ][$alat['status']] ?? 'bg-slate-100 text-slate-600';
                                     @endphp
 

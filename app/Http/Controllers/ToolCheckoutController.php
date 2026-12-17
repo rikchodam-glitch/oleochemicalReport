@@ -45,7 +45,7 @@ class ToolCheckoutController extends Controller
     {
         $this->pastikanBolehCheckout($request);
 
-        if ($tool->status !== Tool::STATUS_TERSEDIA || $tool->loans()->whereNull('returned_at')->exists()) {
+        if (! $tool->bisaDipinjam() || $tool->loans()->whereNull('returned_at')->exists()) {
             return back()->withErrors(['tool' => 'Alat ini sedang tidak tersedia.']);
         }
 

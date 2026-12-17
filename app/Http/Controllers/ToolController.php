@@ -18,6 +18,7 @@ use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
@@ -454,8 +455,10 @@ class ToolController extends Controller
             'tool_group_id' => ['required', 'exists:tool_groups,id'],
             'name'          => ['required', 'string', 'max:150'],
             'code'          => ['required', 'string', 'max:50', 'unique:tools,code'],
-            'status'        => ['nullable', Rule::in([Tool::STATUS_TERSEDIA, Tool::STATUS_RUSAK])],
+            'status'        => ['nullable', Rule::in([Tool::STATUS_TERSEDIA, Tool::STATUS_TIDAK_LENGKAP, Tool::STATUS_RUSAK])],
             'note'          => ['nullable', 'string', 'max:2000'],
+            'kelengkapan'   => ['nullable', 'array'],
+            'kelengkapan.*' => ['nullable', 'string', 'max:150'],
             'photo'         => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:10240'],
         ]);
 
@@ -467,15 +470,26 @@ class ToolController extends Controller
                 ?? $foto->store('tools/photos', 'public');
         }
 
-        Tool::create([
-            'tool_rack_id'  => $data['tool_rack_id'],
-            'tool_group_id' => $data['tool_group_id'],
-            'name'          => trim($data['name']),
-            'code'          => strtoupper(trim($data['code'])),
-            'photo_path'    => $path,
-            'status'        => $data['status'] ?? Tool::STATUS_TERSEDIA,
-            'note'          => $data['note'] ?? null,
-        ]);
+        $status = $data['status'] ?? Tool::STATUS_TERSEDIA;
+
+        $alat = DB::transaction(function () use ($data, $path, $status): Tool {
+            $alat = Tool::create([
+                'tool_rack_id'  => $data['tool_rack_id'],
+                'tool_group_id' => $data['tool_group_id'],
+                'name'          => trim($data['name']),
+                'code'          => strtoupper(trim($data['code'])),
+                'photo_path'    => $path,
+                'status'        => $status,
+                'kondisi'       => $status === Tool::STATUS_TIDAK_LENGKAP
+                    ? Tool::KONDISI_TIDAK_LENGKAP
+                    : Tool::KONDISI_LENGKAP,
+                'note'          => $data['note'] ?? null,
+            ]);
+
+            $this->simpanKelengkapan($alat, $data['kelengkapan'] ?? []);
+
+            return $alat;
+        });
 
         // Tombol "Tambah" menyimpan alat lalu membuka kembali form dengan rak,
         // kelompok, nama, dan status yang sama agar input beberapa unit
@@ -506,8 +520,10 @@ class ToolController extends Controller
             'tool_group_id' => ['required', 'exists:tool_groups,id'],
             'name'          => ['required', 'string', 'max:150'],
             'code'          => ['required', 'string', 'max:50', Rule::unique('tools', 'code')->ignore($tool->id)],
-            'status'        => ['nullable', Rule::in([Tool::STATUS_TERSEDIA, Tool::STATUS_RUSAK])],
+            'status'        => ['nullable', Rule::in([Tool::STATUS_TERSEDIA, Tool::STATUS_TIDAK_LENGKAP, Tool::STATUS_RUSAK])],
             'note'          => ['nullable', 'string', 'max:2000'],
+            'kelengkapan'   => ['nullable', 'array'],
+            'kelengkapan.*' => ['nullable', 'string', 'max:150'],
             'photo'         => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:10240'],
             'hapus_foto'    => ['nullable', 'boolean'],
         ]);
@@ -537,20 +553,48 @@ class ToolController extends Controller
                 ?? $foto->store('tools/photos', 'public');
         }
 
-        $tool->update([
-            'tool_rack_id'  => $data['tool_rack_id'],
-            'tool_group_id' => $data['tool_group_id'],
-            'name'          => trim($data['name']),
-            'code'          => strtoupper(trim($data['code'])),
-            'photo_path'    => $path,
-            'status'        => $sedangDipinjam ? Tool::STATUS_DIPAKAI : $statusBaru,
-            'kondisi'       => Tool::KONDISI_LENGKAP,
-            'note'          => $data['note'] ?? null,
-        ]);
+        DB::transaction(function () use ($tool, $data, $path, $statusBaru, $sedangDipinjam): void {
+            $tool->update([
+                'tool_rack_id'  => $data['tool_rack_id'],
+                'tool_group_id' => $data['tool_group_id'],
+                'name'          => trim($data['name']),
+                'code'          => strtoupper(trim($data['code'])),
+                'photo_path'    => $path,
+                'status'        => $sedangDipinjam ? Tool::STATUS_DIPAKAI : $statusBaru,
+                'kondisi'       => $sedangDipinjam
+                    ? $tool->kondisi
+                    : ($statusBaru === Tool::STATUS_TIDAK_LENGKAP
+                        ? Tool::KONDISI_TIDAK_LENGKAP
+                        : Tool::KONDISI_LENGKAP),
+                'note'          => $data['note'] ?? null,
+            ]);
+
+            $this->simpanKelengkapan($tool, $data['kelengkapan'] ?? []);
+        });
 
         return redirect()
             ->to($this->tujuanKembali($request))
             ->with('success', 'Alat berhasil diperbarui.');
+    }
+
+    /**
+     * Ganti daftar kelengkapan unit dengan isian terbaru dari form.
+     *
+     * @param  array<int,string|null> $daftarKelengkapan
+     */
+    private function simpanKelengkapan(Tool $alat, array $daftarKelengkapan): void
+    {
+        $alat->kelengkapans()->delete();
+
+        foreach ($daftarKelengkapan as $nama) {
+            $nama = trim((string) $nama);
+
+            if ($nama === '') {
+                continue;
+            }
+
+            $alat->kelengkapans()->create(['nama' => $nama]);
+        }
     }
 
     /**
@@ -594,7 +638,7 @@ class ToolController extends Controller
             'rak'    => (int) $request->query('rak', 0) ?: null,
             'jenis'  => (int) $request->query('jenis', 0) ?: null,
             'grup'   => (int) $request->query('grup', 0) ?: null,
-            'status' => in_array($status, ['tersedia', 'dipakai', 'rusak'], true) ? $status : null,
+            'status' => in_array($status, ['tersedia', 'tidak_lengkap', 'dipakai', 'rusak'], true) ? $status : null,
         ];
     }
 
@@ -726,6 +770,7 @@ class ToolController extends Controller
             'group_id'          => $alat->tool_group_id,
             'code'              => $alat->code,
             'status'            => $alat->status,
+            'bisa_dipinjam'     => $alat->bisaDipinjam(),
             'status_label'      => $menunggu ? 'Menunggu diterima' : $alat->statusLabel(),
             'menunggu_kembali'  => $menunggu,
             'kondisi'           => $alat->kondisi,

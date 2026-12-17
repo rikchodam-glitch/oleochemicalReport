@@ -90,6 +90,7 @@
                 <select name="status" id="alat-status"
                         class="w-full rounded-lg border-slate-300 text-sm focus:border-teal-500 focus:ring-teal-500">
                     <option value="tersedia" @selected(old('status', 'tersedia') === 'tersedia')>Tersedia</option>
+                    <option value="tidak_lengkap" @selected(old('status') === 'tidak_lengkap')>Tidak Lengkap</option>
                     <option value="rusak" @selected(old('status') === 'rusak')>Rusak</option>
                 </select>
                 <p id="alat-status-catatan" class="hidden text-[11px] text-amber-700 mt-1">
@@ -184,10 +185,37 @@
             </div>
 
             <div>
-                <label class="block text-xs font-medium text-slate-600 mb-1">Catatan (opsional)</label>
+                <label class="block text-xs font-medium text-slate-600 mb-1">Deskripsi</label>
                 <textarea name="note" id="alat-catatan" rows="2" maxlength="2000"
+                          placeholder="Deskripsi alat untuk memudahkan pencarian..."
                           class="w-full rounded-lg border-slate-300 text-sm focus:border-teal-500 focus:ring-teal-500">{{ old('note') }}</textarea>
             </div>
+
+            <div class="rounded-xl border border-slate-200 bg-slate-50/60 p-3">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                        <label class="block text-xs font-medium text-slate-600">Kelengkapan</label>
+                        <p class="text-[11px] text-slate-400">Daftar komponen alat; bisa ditambah atau dikurangi tanpa batas.</p>
+                    </div>
+                    <button type="button" id="tombol-tambah-kelengkapan"
+                            class="rounded-lg border border-teal-300 bg-white px-2.5 py-1.5 text-[11px] font-semibold text-teal-700 hover:bg-teal-50">
+                        + Tambah Komponen
+                    </button>
+                </div>
+                <div id="daftar-kelengkapan-alat" class="mt-2 space-y-2"></div>
+                <p id="kelengkapan-kosong" class="mt-2 text-[11px] text-slate-400">Belum ada kelengkapan.</p>
+            </div>
+
+            <template id="template-kelengkapan-alat">
+                <div class="flex items-center gap-2" data-baris-kelengkapan>
+                    <input type="text" name="kelengkapan[]" maxlength="150" placeholder="Nama komponen, contoh: Mata bor"
+                           class="min-w-0 flex-1 rounded-lg border-slate-300 text-sm focus:border-teal-500 focus:ring-teal-500">
+                    <button type="button" data-hapus-kelengkapan
+                            class="rounded-lg border border-rose-300 px-2.5 py-1.5 text-xs font-semibold text-rose-700 hover:bg-rose-50">
+                        Hapus
+                    </button>
+                </div>
+            </template>
 
             <label id="bungkus-hapus-foto" class="hidden items-center gap-2 text-xs text-rose-700">
                 <input type="checkbox" name="hapus_foto" value="1" class="rounded border-slate-300">
@@ -229,10 +257,67 @@
     const hapusFoto = document.getElementById('bungkus-hapus-foto');
     const catatanStatus = document.getElementById('alat-status-catatan');
     const tombolTambah = document.getElementById('tombol-simpan-tambah');
+    const wadahKelengkapan = document.getElementById('daftar-kelengkapan-alat');
+    const templateKelengkapan = document.getElementById('template-kelengkapan-alat');
+    const tombolTambahKelengkapan = document.getElementById('tombol-tambah-kelengkapan');
+    const pesanKelengkapanKosong = document.getElementById('kelengkapan-kosong');
     const PREFIX_KODE = 'EPE-MTC-';
     let mode = 'create';
 
     if (!modal || !form) return;
+
+    function perbaruiKelengkapanKosong() {
+        if (!wadahKelengkapan || !pesanKelengkapanKosong) return;
+        pesanKelengkapanKosong.classList.toggle(
+            'hidden',
+            wadahKelengkapan.querySelectorAll('[data-baris-kelengkapan]').length > 0
+        );
+    }
+
+    function tambahBarisKelengkapan(nilai) {
+        if (!wadahKelengkapan || !templateKelengkapan) return;
+
+        const baris = templateKelengkapan.content.firstElementChild.cloneNode(true);
+        const input = baris.querySelector('input[name="kelengkapan[]"]');
+
+        if (input) {
+            input.value = typeof nilai === 'string' ? nilai : '';
+        }
+
+        const hapus = baris.querySelector('[data-hapus-kelengkapan]');
+
+        if (hapus) {
+            hapus.addEventListener('click', function () {
+                baris.remove();
+                perbaruiKelengkapanKosong();
+            });
+        }
+
+        wadahKelengkapan.appendChild(baris);
+        perbaruiKelengkapanKosong();
+    }
+
+    function aturKelengkapan(daftar) {
+        if (!wadahKelengkapan) return;
+
+        wadahKelengkapan.innerHTML = '';
+        (Array.isArray(daftar) ? daftar : []).forEach(function (nilai) {
+            tambahBarisKelengkapan(nilai);
+        });
+        perbaruiKelengkapanKosong();
+    }
+
+    if (tombolTambahKelengkapan) {
+        tombolTambahKelengkapan.addEventListener('click', function () {
+            tambahBarisKelengkapan('');
+
+            const inputs = wadahKelengkapan ? wadahKelengkapan.querySelectorAll('input[name="kelengkapan[]"]') : [];
+
+            if (inputs.length > 0) {
+                inputs[inputs.length - 1].focus();
+            }
+        });
+    }
 
     const fileFoto = document.getElementById('alat-foto-input');
     const editorFoto = document.getElementById('alat-foto-editor');
@@ -438,6 +523,7 @@
         status.disabled = false;
         hapusFoto.classList.add('hidden');
         hapusFoto.classList.remove('flex');
+        aturKelengkapan([]);
 
         if (cekHapusFoto) cekHapusFoto.checked = false;
 
@@ -701,6 +787,16 @@
             nama.value = tombol.dataset.nama || '';
             kode.value = tombol.dataset.kode;
             catatan.value = tombol.dataset.catatan || '';
+
+            let daftarKelengkapan = [];
+
+            try {
+                daftarKelengkapan = JSON.parse(tombol.dataset.kelengkapan || '[]');
+            } catch (galat) {
+                daftarKelengkapan = [];
+            }
+
+            aturKelengkapan(daftarKelengkapan);
 
             const sedangDipinjam = tombol.dataset.status === 'dipakai';
             status.value = sedangDipinjam ? 'tersedia' : tombol.dataset.status;

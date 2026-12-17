@@ -96,6 +96,47 @@ test('/info mengoreksi typo ejaan dan menampilkan pilihan alat', function () {
         ->toContain('Cutting Wheel');
 });
 
+test('/info mencari berdasarkan nama, kelompok, dan deskripsi alat', function () {
+    $lokasi = ToolLocation::create(['name' => 'Lemari Deskripsi']);
+    $rak    = ToolRack::create(['tool_location_id' => $lokasi->id, 'name' => 'Rak Deskripsi']);
+    $jenis  = ToolType::create(['name' => 'Power Tool', 'is_active' => true]);
+    $grup   = ToolGroup::create(['tool_type_id' => $jenis->id, 'name' => 'Bor Kayu']);
+
+    $alat = Tool::create([
+        'tool_rack_id'  => $rak->id,
+        'tool_group_id' => $grup->id,
+        'name'          => 'Bor Kayu 18V',
+        'code'          => 'DSK001',
+        'status'        => Tool::STATUS_TERSEDIA,
+        'note'          => 'Alat untuk mengencangkan baut kayu',
+    ]);
+
+    $berdasarkanNama = app(AssetInfoService::class)->search('bor kayu 18v');
+
+    expect($berdasarkanNama['message'])
+        ->toContain('Bor Kayu 18V')
+        ->toContain('Kelompok: Bor Kayu')
+        ->toContain('Deskripsi: Alat untuk mengencangkan baut kayu');
+
+    $berdasarkanKelompok = app(AssetInfoService::class)->search('kategori Bor Kayu');
+
+    expect($berdasarkanKelompok['message'])
+        ->toContain('Bor Kayu 18V')
+        ->toContain('Kelompok: Bor Kayu');
+
+    $berdasarkanDeskripsi = app(AssetInfoService::class)->search('mengencangkan baut kayu');
+
+    expect($berdasarkanDeskripsi['message'])
+        ->toContain('Bor Kayu 18V')
+        ->toContain('Deskripsi: Alat untuk mengencangkan baut kayu');
+
+    $detail = app(AssetInfoService::class)->handleCallback('info:tool:' . $alat->id);
+
+    expect($detail['message'])
+        ->toContain('Kelompok: Bor Kayu')
+        ->toContain('Deskripsi: Alat untuk mengencangkan baut kayu');
+});
+
 test('/info dapat mencari berdasarkan kategori jenis alat', function () {
     $lokasi = ToolLocation::create(['name' => 'Lemari Kategori']);
     $rak    = ToolRack::create(['tool_location_id' => $lokasi->id, 'name' => 'Rak Kategori']);

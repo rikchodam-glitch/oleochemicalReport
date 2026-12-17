@@ -111,9 +111,14 @@ class ToolInfoSearchService
         $kategori = $this->entitasKategori($alat);
         $nama     = $this->entitasNama($alat);
 
-        $pilihKategori = $this->pilihTerbaik($kategori, $inti);
-        $pilihNama     = $this->pilihTerbaik($nama, $inti);
-        $pilih         = $this->pilihEntitas($pilihKategori, $pilihNama, $intentKategori);
+        $pilihKategori  = $this->pilihTerbaik($kategori, $inti);
+        $pilihNama      = $this->pilihTerbaik($nama, $inti);
+        $pilih          = $this->pilihEntitas($pilihKategori, $pilihNama, $intentKategori);
+        $pilihDeskripsi = $this->pilihTerbaik($this->entitasDeskripsi($alat), $inti);
+
+        if ($pilihDeskripsi !== null && ($pilih === null || $pilihDeskripsi['skor'] > $pilih['skor'])) {
+            $pilih = $pilihDeskripsi;
+        }
 
         if ($pilih !== null && $pilih['skor'] >= self::AMBANG_MIRIP) {
             $sumber = $pilih['skor'] >= 0.97
@@ -124,7 +129,7 @@ class ToolInfoSearchService
                 'tebakan' => $pilih['label'],
                 'jenis'   => $pilih['jenis'],
                 'sumber'  => $sumber,
-                'koreksi' => $sumber === 'mirip'
+                'koreksi' => $sumber === 'mirip' && $pilih['jenis'] !== 'deskripsi'
                     ? ['dari' => $mentah, 'ke' => $pilih['label']]
                     : null,
             ]);
@@ -191,7 +196,6 @@ class ToolInfoSearchService
                 'group.type',
                 'pinjamanAktif.technician',
                 'pinjamanAktif.borrowerDepartment',
-                'boxes',
             ])
             ->get();
     }
@@ -266,6 +270,43 @@ class ToolInfoSearchService
                 $hasil[$kunci] = [
                     'label' => $nama,
                     'jenis' => 'nama',
+                    'tools' => collect(),
+                ];
+            }
+
+            $hasil[$kunci]['tools']->push($unit);
+        }
+
+        return collect($hasil);
+    }
+
+    /**
+     * Entitas deskripsi alat; pencarian juga mencakup kolom Deskripsi (note).
+     *
+     * @param  Collection<int, Tool>  $alat
+     * @return Collection<int, array{label: string, jenis: string, tools: Collection<int, Tool>}>
+     */
+    private function entitasDeskripsi(Collection $alat): Collection
+    {
+        $hasil = [];
+
+        foreach ($alat as $unit) {
+            $teks = trim((string) $unit->note);
+
+            if ($teks === '') {
+                continue;
+            }
+
+            $kunci = $this->normalisasi($teks);
+
+            if ($kunci === '') {
+                continue;
+            }
+
+            if (! isset($hasil[$kunci])) {
+                $hasil[$kunci] = [
+                    'label' => $teks,
+                    'jenis' => 'deskripsi',
                     'tools' => collect(),
                 ];
             }
@@ -431,7 +472,8 @@ class ToolInfoSearchService
                     $this->skorTeks($inti, (string) $unit->name),
                     $this->skorTeks($inti, (string) ($unit->group?->name ?? '')),
                     $this->skorTeks($inti, (string) ($unit->group?->type?->name ?? '')),
-                    $this->skorTeks($inti, (string) $unit->code)
+                    $this->skorTeks($inti, (string) $unit->code),
+                    $this->skorTeks($inti, (string) $unit->note)
                 );
             })
             ->take(60)

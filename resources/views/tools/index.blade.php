@@ -54,7 +54,7 @@
         'aksi'              => route('tools.index'),
         'saranUrl'          => route('tools.cari'),
         'idInput'           => 'toolsSearch',
-        'placeholder'       => 'Cari kelompok, kode unit, lemari, atau nomor rak...',
+        'placeholder'       => 'Cari kelompok, nama/kode, deskripsi, lemari, atau rak...',
         'kataKunci'         => $kataKunci,
         'total'             => $daftar->total(),
         'satuan'            => 'alat',
@@ -128,6 +128,7 @@
                         class="w-full rounded-lg border-slate-300 text-xs focus:border-teal-500 focus:ring-teal-500">
                     <option value="">Semua status</option>
                     <option value="tersedia" @selected($filter['status'] === 'tersedia')>Tersedia</option>
+                    <option value="tidak_lengkap" @selected($filter['status'] === 'tidak_lengkap')>Tidak Lengkap</option>
                     <option value="dipakai" @selected($filter['status'] === 'dipakai')>Dipakai</option>
                     <option value="rusak" @selected($filter['status'] === 'rusak')>Rusak</option>
                 </select>
