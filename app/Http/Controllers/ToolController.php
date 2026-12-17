@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Exports\ToolsExport;
 use App\Models\Technician;
 use App\Models\Tool;
 use App\Models\ToolGroup;
@@ -13,6 +14,7 @@ use App\Services\PencarianToolService;
 use App\Services\ToolLendingService;
 use App\Services\ToolPhotoService;
 use App\Support\DepartemenNonTeknisi;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
@@ -22,6 +24,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
  * Halaman Management Tools untuk administrator.
@@ -50,27 +53,9 @@ class ToolController extends Controller
         $bolehTulis = (bool) $pengguna?->bolehMenulisTools();
         $modeTeknisi = (bool) $pengguna?->hanyaBacaTools();
 
-        $query = Tool::query()->with([
-            'group',
-            'rack.location',
-            'pinjamanAktif.technician',
-            'pinjamanAktif.borrowerDepartment',
-            'pinjamanTerakhir.technician',
-            'pinjamanTerakhir.borrowerDepartment',
-        ]);
-
-        $this->pencarian->terapkan($query, $kataKunci);
-        $this->terapkanFilter($query, $filter);
-
-        if ($kataKunci !== '') {
-            $this->pencarian->terapkanUrutan($query, $kataKunci);
-        } else {
-            $query->orderBy('name')->orderBy('code');
-        }
-
         // Tampilkan semua unit pada satu halaman supaya satu rak tidak
         // terpecah ke halaman berikutnya.
-        $semua  = $query->get();
+        $semua  = $this->queryAlat($request)->get();
         $daftar = new LengthAwarePaginator(
             $semua,
             $semua->count(),
@@ -94,7 +79,94 @@ class ToolController extends Controller
             'daftarDepartemen' => $bolehTulis ? DepartemenNonTeknisi::DAFTAR : [],
             'bolehTulis'       => $bolehTulis,
             'modeTeknisi'      => $modeTeknisi,
+            'opsiKolom'        => ToolsExport::OPSIONAL,
         ]);
+    }
+
+    /**
+     * Export Excel A4 daftar alat sesuai filter aktif dan pengaturan popup.
+     */
+    public function exportExcel(Request $request): StreamedResponse
+    {
+        $data = $request->validate([
+            'group_by' => ['nullable', Rule::in(['kelompok', 'lokasi'])],
+            'kolom'    => ['nullable', 'array'],
+            'kolom.*'  => ['nullable', Rule::in(array_keys(ToolsExport::OPSIONAL))],
+        ]);
+
+        $groupBy = ($data['group_by'] ?? 'kelompok') === 'lokasi' ? 'lokasi' : 'kelompok';
+        $kolom   = array_values(array_unique($data['kolom'] ?? []));
+        $daftar  = $this->queryAlat($request)->with(['kelengkapans', 'keterangans'])->get();
+
+        return app(ToolsExport::class)->export(
+            $daftar,
+            $groupBy,
+            $kolom,
+            $this->ringkasanFilterExport($request)
+        );
+    }
+
+    /**
+     * Query daftar alat dengan pencarian dan filter dashboard yang sama.
+     *
+     * @return Builder<Tool>
+     */
+    private function queryAlat(Request $request): Builder
+    {
+        $kataKunci = trim((string) $request->query('search', $request->query('q', '')));
+        $filter    = $this->filterDariRequest($request);
+
+        $query = Tool::query()->with([
+            'group',
+            'rack.location',
+            'pinjamanAktif.technician',
+            'pinjamanAktif.borrowerDepartment',
+            'pinjamanTerakhir.technician',
+            'pinjamanTerakhir.borrowerDepartment',
+        ]);
+
+        $this->pencarian->terapkan($query, $kataKunci);
+        $this->terapkanFilter($query, $filter);
+
+        if ($kataKunci !== '') {
+            $this->pencarian->terapkanUrutan($query, $kataKunci);
+        } else {
+            $query->orderBy('name')->orderBy('code');
+        }
+
+        return $query;
+    }
+
+    /**
+     * Ringkasan filter untuk baris keterangan berkas export.
+     */
+    private function ringkasanFilterExport(Request $request): string
+    {
+        $bagian = [];
+        $cari   = trim((string) $request->query('search', $request->query('q', '')));
+        $filter = $this->filterDariRequest($request);
+
+        if ($cari !== '') {
+            $bagian[] = 'Cari: ' . $cari;
+        }
+
+        if ($filter['lokasi'] !== null) {
+            $bagian[] = 'Lemari/Lokasi: ' . (ToolLocation::query()->find($filter['lokasi'])?->name ?? $filter['lokasi']);
+        }
+
+        if ($filter['rak'] !== null) {
+            $bagian[] = 'Rak: ' . (ToolRack::query()->find($filter['rak'])?->name ?? $filter['rak']);
+        }
+
+        if ($filter['grup'] !== null) {
+            $bagian[] = 'Kelompok: ' . (ToolGroup::query()->find($filter['grup'])?->name ?? $filter['grup']);
+        }
+
+        if ($filter['status'] !== null) {
+            $bagian[] = 'Status: ' . (Tool::STATUS[$filter['status']] ?? $filter['status']);
+        }
+
+        return $bagian === [] ? 'Semua alat' : implode(', ', $bagian);
     }
 
     /**

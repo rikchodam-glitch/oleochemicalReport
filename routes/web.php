@@ -357,6 +357,7 @@ Route::post('/assets/unlinked-funcloc/run-sync', [AssetController::class, 'runAu
     // publik di atas.
     Route::prefix('tools')->name('tools.')->group(function () {
         Route::get('/', [ToolController::class, 'index'])->name('index');
+        Route::get('/export', [ToolController::class, 'exportExcel'])->name('export');
         Route::get('/cari', ToolSearchController::class)->middleware('throttle:120,1')->name('cari');
         Route::get('/history', [ToolLoanController::class, 'historySaya'])->name('history');
         Route::get('/lokasi-rak', [ToolController::class, 'lokasiRak'])->name('locations.index');

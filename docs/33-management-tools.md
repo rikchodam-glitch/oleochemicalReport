@@ -768,3 +768,29 @@ penyerahan dan penerimaan, serta catatan.
   `ToolLendingTest.php`, `ToolCatalogSearchTest.php`, `TelegramToolInfoTest.php`.
 - Uji: **958 test hijau, 5.279 assertion**; `php artisan view:cache` sukses.
   Dua migrasi baru wajib dijalankan saat deploy.
+## EXPORT EXCEL A4 TOOLS DENGAN POPUP PENGATURAN - 17/12/2026
+
+- Tombol **Export Excel** di dashboard Management Tools membuka popup
+  pengaturan export (`resources/views/tools/partials/_popup-export.blade.php`).
+- **Kolom wajib** selalu diekspor: **Kelompok**, **Tagging** (kode unit),
+  **Nama Alat**, dan **Lokasi**. **Variabel opsional** dapat dicentang: Status,
+  Rak, Deskripsi, Kelengkapan, Keterangan, Peminjam Aktif, Peminjam Terakhir,
+  Tanggal Pinjam Aktif, dan Terakhir Diperbarui.
+- **Pilihan pengelompokan**:
+  - **Kelompok**: baris diurutkan per Kelompok lalu Lokasi; urutan kolom
+    Kelompok, Tagging, Nama Alat, Lokasi, lalu kolom opsional.
+  - **Lokasi**: baris diurutkan per Lokasi lalu Kelompok; urutan kolom
+    Lokasi pertama, Tagging, Nama Alat, kolom opsional, dan **Kelompok di
+    kolom terakhir**.
+- Export mengikuti pencarian dan filter dashboard yang sedang aktif
+  (search/q, lokasi, rak, grup, status). Berkas Excel memakai kertas **A4**,
+  orientasi **landscape**, fit lebar 1 halaman, baris judul/header diulang tiap
+  halaman cetak, autofilter, freeze pane, dan print area.
+- Route: `GET /tools/export` (`tools.export`) →
+  `ToolController::exportExcel()` memakai `App\Exports\ToolsExport`.
+- Berkas: `app/Exports/ToolsExport.php`,
+  `app/Http/Controllers/ToolController.php`, `routes/web.php`,
+  `resources/views/tools/index.blade.php`,
+  `resources/views/tools/partials/_popup-export.blade.php`,
+  `tests/Feature/ToolExportTest.php`.
+- Uji: **962 test hijau, 5.334 assertion**; `php artisan view:cache` sukses.
