@@ -134,15 +134,15 @@ test('token keeper bisa dipakai beberapa peminjaman sampai kedaluwarsa', functio
     ])->assertRedirect(route('tools.form', ['token' => $asli]));
 
     $this->post(route('tools.form.pinjam', ['token' => $asli]), [
-        'tool_id'                => $this->alatKedua->id,
-        'borrower_type'          => ToolLoan::BORROWER_NON_TEKNISI,
-        'borrower_name'          => 'Tamu Pabrik',
-        'borrower_department_id' => $this->departemen->id,
+        'tool_id'                  => $this->alatKedua->id,
+        'borrower_type'            => ToolLoan::BORROWER_NON_TEKNISI,
+        'borrower_name'            => 'Tamu Pabrik',
+        'borrower_department_nama' => 'Office EPE',
     ])->assertRedirect(route('tools.form', ['token' => $asli]));
 
     expect(ToolLoan::query()->count())->toBe(2)
         ->and($token->fresh()->used_at)->toBeNull()
-        ->and(ToolLoan::query()->where('borrower_type', ToolLoan::BORROWER_NON_TEKNISI)->firstOrFail()->borrower_department_nama)->toBe('Produksi');
+        ->and(ToolLoan::query()->where('borrower_type', ToolLoan::BORROWER_NON_TEKNISI)->firstOrFail()->borrower_department_nama)->toBe('Office EPE');
 
     $this->get(route('tools.form', ['token' => $asli]))->assertOk();
 

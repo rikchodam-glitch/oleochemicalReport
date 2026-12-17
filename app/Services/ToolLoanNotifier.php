@@ -41,7 +41,7 @@ class ToolLoanNotifier
     }
 
     /**
-     * Kabari peminjam teknisi bahwa isi Tools Box sudah tercatat dipinjam.
+     * Kabari peminjam teknisi bahwa isi Checkout sudah tercatat dipinjam.
      */
     public function kirimDipinjamKumpulan(ToolBoxLoan $boxLoan): void
     {
@@ -57,7 +57,7 @@ class ToolLoanNotifier
 
         $pesan = 'Alat berikut tercatat dipinjam atas nama <b>' . e($boxLoan->peminjamLabel()) . "</b>:\n"
             . $baris
-            . "\nTools Box: " . e($boxLoan->name);
+            . "\nCheckout: " . e($boxLoan->name);
 
         $this->kirim((string) $teknisi->telegram_id, $pesan, (int) ($boxLoan->loans->first()?->id ?? 0));
     }

@@ -1,7 +1,5 @@
 <?php
 
-use App\Models\Company;
-use App\Models\Department;
 use App\Models\Technician;
 use App\Models\Tool;
 use App\Models\ToolLoan;
@@ -160,29 +158,33 @@ test('kembalikan semua menutup seluruh pinjaman aktif teknisi', function () {
 });
 
 test('peminjaman non-teknisi menyimpan nama dan departemen pilihan', function () {
-    $perusahaan = Company::create(['code' => 'TLS', 'name' => 'PT Tools Uji']);
-    $departemen = Department::create([
-        'company_id' => $perusahaan->id,
-        'code'       => 'PRD',
-        'name'       => 'Produksi',
-    ]);
-
     $this->actingAs($this->admin)->post(route('tools.loans.store'), [
-        'tool_id'                => $this->alat->id,
-        'borrower_type'          => ToolLoan::BORROWER_NON_TEKNISI,
-        'borrower_name'          => 'Tamu Kontraktor',
-        'borrower_department_id' => $departemen->id,
-        'catatan'                => 'Dipinjam untuk pekerjaan harian',
+        'tool_id'                  => $this->alat->id,
+        'borrower_type'            => ToolLoan::BORROWER_NON_TEKNISI,
+        'borrower_name'            => 'Tamu Kontraktor',
+        'borrower_department_nama' => 'Logistik EPE',
+        'catatan'                  => 'Dipinjam untuk pekerjaan harian',
     ])->assertRedirect();
 
     $pinjaman = ToolLoan::firstOrFail();
 
     expect($pinjaman->borrower_name)->toBe('Tamu Kontraktor')
-        ->and($pinjaman->borrower_department_id)->toBe($departemen->id)
-        ->and($pinjaman->borrower_department_nama)->toBe('Produksi')
-        ->and($pinjaman->peminjamLabel())->toContain('Produksi')
+        ->and($pinjaman->borrower_department_id)->toBeNull()
+        ->and($pinjaman->borrower_department_nama)->toBe('Logistik EPE')
+        ->and($pinjaman->peminjamLabel())->toContain('Logistik EPE')
         ->and($pinjaman->handled_by_user_id)->toBe($this->admin->id)
         ->and($this->alat->fresh()->status)->toBe(Tool::STATUS_DIPAKAI);
+});
+
+test('departemen non-teknisi di luar daftar ditolak', function () {
+    $this->actingAs($this->admin)->post(route('tools.loans.store'), [
+        'tool_id'                  => $this->alat->id,
+        'borrower_type'            => ToolLoan::BORROWER_NON_TEKNISI,
+        'borrower_name'            => 'Tamu Kontraktor',
+        'borrower_department_nama' => 'HRGA EPE',
+    ])->assertSessionHasErrors('borrower_department_nama');
+
+    expect(ToolLoan::query()->count())->toBe(0);
 });
 
 test('admin dapat meminjamkan dan mengembalikan dari halaman web', function () {

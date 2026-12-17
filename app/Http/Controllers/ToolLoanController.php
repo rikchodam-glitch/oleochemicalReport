@@ -2,7 +2,6 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\Department;
 use App\Models\Technician;
 use App\Models\Tool;
 use App\Models\ToolBoxLoan;
@@ -10,6 +9,7 @@ use App\Models\ToolLoan;
 use App\Models\ToolRack;
 use App\Services\PencarianRiwayatToolService;
 use App\Services\ToolLendingService;
+use App\Support\DepartemenNonTeknisi;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -248,7 +248,7 @@ class ToolLoanController extends Controller
                 Rule::exists('technicians', 'id')->where('status', 'active'),
             ],
             'borrower_name'           => ['required_if:borrower_type,non_teknisi', 'nullable', 'string', 'max:150'],
-            'borrower_department_id'  => ['nullable', 'exists:departments,id'],
+            'borrower_department_nama' => ['nullable', Rule::in(DepartemenNonTeknisi::DAFTAR)],
             'catatan'                 => ['nullable', 'string', 'max:1000'],
         ]);
 
@@ -258,14 +258,10 @@ class ToolLoanController extends Controller
             $teknisi = Technician::query()->active()->with('department')->findOrFail($data['technician_id']);
             $peminjam = $this->peminjaman->dataPeminjamTeknisi($teknisi);
         } else {
-            $departemen = isset($data['borrower_department_id'])
-                ? Department::query()->find($data['borrower_department_id'])
-                : null;
-
             $peminjam = $this->peminjaman->dataPeminjamNonTeknisi(
                 trim($data['borrower_name']),
-                $departemen?->id,
-                $departemen?->name
+                null,
+                trim((string) ($data['borrower_department_nama'] ?? ''))
             );
         }
 
@@ -354,7 +350,60 @@ class ToolLoanController extends Controller
     }
 
     /**
-     * Bukti pengembalian satu peminjaman Tools Box khusus Non-Teknisi.
+     * Hapus beberapa riwayat peminjaman yang sudah dikembalikan.
+     */
+    public function hapusBanyak(Request $request): RedirectResponse
+    {
+        abort_unless(
+            $request->user()?->isAdmin() || $request->user()?->adalahToolKeeper(),
+            403,
+            'Hanya tool keeper atau administrator yang boleh menghapus riwayat.'
+        );
+
+        $data = $request->validate([
+            'loan_ids'   => ['required', 'array', 'min:1'],
+            'loan_ids.*' => ['integer', 'exists:tool_loans,id'],
+        ]);
+
+        $daftar  = ToolLoan::query()->whereIn('id', $data['loan_ids'])->get();
+        $dihapus = 0;
+        $boxIds  = [];
+
+        foreach ($daftar as $pinjaman) {
+            if ($pinjaman->returned_at === null) {
+                continue;
+            }
+
+            foreach (array_filter([$pinjaman->tool_box_loan_id, $pinjaman->tool_box_loan_id_asal]) as $boxId) {
+                $boxIds[$boxId] = true;
+            }
+
+            $pinjaman->delete();
+            $dihapus++;
+        }
+
+        foreach (array_keys($boxIds) as $boxId) {
+            $masihAda = ToolLoan::query()
+                ->where(function ($query) use ($boxId): void {
+                    $query->where('tool_box_loan_id', $boxId)
+                        ->orWhere('tool_box_loan_id_asal', $boxId);
+                })
+                ->exists();
+
+            if (! $masihAda) {
+                ToolBoxLoan::query()->whereKey($boxId)->delete();
+            }
+        }
+
+        if ($dihapus === 0) {
+            return back()->withErrors(['riwayat' => 'Hanya riwayat yang sudah dikembalikan yang dapat dihapus.']);
+        }
+
+        return back()->with('success', $dihapus . ' riwayat berhasil dihapus.');
+    }
+
+    /**
+     * Bukti pengembalian satu transaksi Checkout khusus Non-Teknisi.
      *
      * Daftar alat memakai penaut box asal supaya alat yang sudah dilepas dari
      * grup saat dikembalikan bertahap tetap tercantum di bukti.
@@ -372,7 +421,7 @@ class ToolLoanController extends Controller
         abort_if(
             $toolBoxLoan->returned_at === null,
             403,
-            'Bukti kembali tersedia setelah seluruh isi Tools Box dikembalikan.'
+            'Bukti kembali tersedia setelah seluruh isi Checkout dikembalikan.'
         );
 
         $toolBoxLoan->load([

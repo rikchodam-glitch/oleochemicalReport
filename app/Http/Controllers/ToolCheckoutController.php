@@ -4,31 +4,22 @@ namespace App\Http\Controllers;
 
 use App\Models\Technician;
 use App\Models\Tool;
-use App\Models\ToolBox;
 use App\Models\ToolLoan;
 use App\Services\ToolCheckoutService;
 use App\Services\ToolLendingService;
+use App\Support\DepartemenNonTeknisi;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
 /**
- * Checkout Tools Box: keranjang alat/box lalu isi form peminjam.
+ * Checkout alat: keranjang alat lalu isi form peminjam.
  */
 class ToolCheckoutController extends Controller
 {
     /** Departemen non-teknisi yang boleh dipilih pada checkout. */
-    public const DEPARTEMEN_NON_TEKNISI = [
-        'PRODUKSI CES',
-        'HRGA EPE',
-        'LOGISTIK EPE',
-        'PRODUKSI EPE',
-        'QC EPE',
-        'PRODUKSI NPA',
-        'LOGISTIK NPA',
-        'QC NPA',
-    ];
+    public const DEPARTEMEN_NON_TEKNISI = DepartemenNonTeknisi::DAFTAR;
 
     public function __construct(
         private ToolCheckoutService $keranjang,
@@ -38,17 +29,8 @@ class ToolCheckoutController extends Controller
 
     public function index(): View
     {
-        $box = $this->keranjang->box();
-        $extras = $this->keranjang->extras();
-
         return view('tools.checkout', [
-            'box'            => $box,
-            'extras'         => $extras,
-            'daftarBox'      => ToolBox::query()
-                ->with('tools.rack.location')
-                ->withCount('tools')
-                ->orderBy('name')
-                ->get(),
+            'extras'         => $this->keranjang->extras(),
             'daftarTeknisi'  => Technician::query()
                 ->active()
                 ->with('department')
@@ -63,10 +45,6 @@ class ToolCheckoutController extends Controller
     {
         $this->pastikanBolehCheckout($request);
 
-        if ($tool->boxes()->exists()) {
-            return back()->withErrors(['tool' => 'Alat ini sudah menjadi bagian Tools Box.']);
-        }
-
         if ($tool->status !== Tool::STATUS_TERSEDIA || $tool->loans()->whereNull('returned_at')->exists()) {
             return back()->withErrors(['tool' => 'Alat ini sedang tidak tersedia.']);
         }
@@ -74,20 +52,6 @@ class ToolCheckoutController extends Controller
         $this->keranjang->tambahTool($tool->id);
 
         return back()->with('success', $tool->name . ' berhasil ditambahkan ke checkout.');
-    }
-
-    public function pilihBox(Request $request): RedirectResponse
-    {
-        $this->pastikanBolehCheckout($request);
-
-        $data = $request->validate([
-            'tool_box_id' => ['nullable', 'exists:tool_boxes,id'],
-        ]);
-
-        $this->keranjang->pilihBox(isset($data['tool_box_id']) ? (int) $data['tool_box_id'] : null);
-
-        return redirect()->route('tools.checkout.index')
-            ->with('success', 'Tools Box diperbarui.');
     }
 
     public function hapusTool(Request $request, Tool $tool): RedirectResponse
@@ -118,11 +82,7 @@ class ToolCheckoutController extends Controller
             'catatan'                => ['nullable', 'string', 'max:1000'],
         ]);
 
-        $box     = $this->keranjang->box();
-        $extras  = $this->keranjang->extras();
-        $toolIds = $box !== null
-            ? $box->tools->pluck('id')->merge($extras->pluck('id'))->unique()->values()->all()
-            : $extras->pluck('id')->all();
+        $toolIds = $this->keranjang->extras()->pluck('id')->all();
 
         if ($toolIds === []) {
             return back()->withErrors(['checkout' => 'Checkout masih kosong.'])->withInput();
@@ -139,7 +99,7 @@ class ToolCheckoutController extends Controller
             );
         }
 
-        $nama = $box?->name ?? 'Custom ' . now()->format('d/m/Y H:i');
+        $nama = 'Checkout ' . now()->format('d/m/Y H:i');
         $user = $request->user();
         $jenis = $user?->isAdmin() ? ToolLoan::HANDLED_ADMIN : ToolLoan::HANDLED_KEEPER;
 
@@ -149,7 +109,7 @@ class ToolCheckoutController extends Controller
             $jenis,
             $jenis === ToolLoan::HANDLED_KEEPER ? $user?->technician : null,
             $jenis === ToolLoan::HANDLED_ADMIN ? $user : null,
-            $box,
+            null,
             $nama,
             $data['catatan'] ?? null
         );
@@ -157,7 +117,7 @@ class ToolCheckoutController extends Controller
         $this->keranjang->kosongkan();
 
         return redirect()->route('tools.loans.index')
-            ->with('success', 'Tools Box "' . $nama . '" berhasil dipinjamkan.');
+            ->with('success', 'Checkout berhasil dipinjamkan.');
     }
 
     private function pastikanBolehCheckout(Request $request): void

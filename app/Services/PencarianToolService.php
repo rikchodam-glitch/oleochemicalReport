@@ -165,7 +165,7 @@ SQL;
      */
     private function saranAlat(string $kunci): array
     {
-        $dasar = Tool::query()->whereDoesntHave('boxes');
+        $dasar = Tool::query();
         $this->terapkan($dasar, $kunci);
         $jumlah = (clone $dasar)->count();
 
