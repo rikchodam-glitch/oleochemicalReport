@@ -73,13 +73,21 @@
         </svg>
         Import Excel
     </a>
-    <a href="{{ route('assets.create') }}"
-       class="inline-flex items-center gap-2 px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium rounded-lg transition-colors">
+    <button type="button" data-buka-bank-equipment-type
+            class="inline-flex items-center gap-2 px-4 py-2 border border-indigo-300 hover:bg-indigo-50 text-indigo-700 text-sm font-medium rounded-lg transition-colors"
+            title="Kelola daftar Equipment Type">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h7"/>
+        </svg>
+        Equipment Type
+    </button>
+    <button type="button" data-buka-modal-tambah-asset
+            class="inline-flex items-center gap-2 px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium rounded-lg transition-colors">
         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/>
         </svg>
         Tambah Asset
-    </a>
+    </button>
 @endsection
 
 @php
@@ -326,6 +334,9 @@
             </div>
         @endif
     </div>
+
+    @include('assets.partials._modal-tambah-asset')
+    @include('assets.partials._modal-bank-equipment-type')
 @endsection
 
 @push('scripts')
