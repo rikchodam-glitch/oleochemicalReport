@@ -13,7 +13,8 @@ use Illuminate\Database\Eloquent\Builder;
  * Satu sumber aturan pencarian Management Tools.
  *
  * Kata kunci dipecah menjadi token; SEMUA token harus cocok (AND), satu token
- * boleh cocok pada kode, nama unit, kelompok, lokasi, atau rak (OR).
+ * boleh cocok pada kode, nama unit, deskripsi, kelompok, lokasi, rak, atau
+ * daftar kelengkapan alat (OR).
  */
 class PencarianToolService
 {
@@ -51,6 +52,9 @@ class PencarianToolService
                     $sub->orWhere('tools.code', 'like', $pola)
                         ->orWhere('tools.name', 'like', $pola)
                         ->orWhere('tools.note', 'like', $pola)
+                        ->orWhereHas('kelengkapans', function (Builder $kelengkapan) use ($pola): void {
+                            $kelengkapan->where('nama', 'like', $pola);
+                        })
                         ->orWhereHas('group', function (Builder $grup) use ($pola): void {
                             $grup->where(function (Builder $kolom) use ($pola): void {
                                 $kolom->where('name', 'like', $pola)
@@ -103,6 +107,10 @@ CASE
         JOIN tool_locations tl ON tl.id = tr.tool_location_id
         WHERE tr.id = tools.tool_rack_id AND (tr.name LIKE ? OR tl.name LIKE ?)
     ) THEN 400
+    WHEN EXISTS (
+        SELECT 1 FROM tool_kelengkapans tk
+        WHERE tk.tool_id = tools.id AND tk.nama LIKE ?
+    ) THEN 300
     ELSE 100
 END as relevansi
 SQL;
@@ -114,6 +122,7 @@ SQL;
                 $kunci,
                 $awalan,
                 $pola,
+                $polaUtama,
                 $polaUtama,
                 $polaUtama,
                 $polaUtama,

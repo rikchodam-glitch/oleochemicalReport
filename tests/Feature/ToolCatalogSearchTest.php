@@ -108,6 +108,63 @@ test('pencarian menemukan alat melalui deskripsi', function () {
         ->assertJsonFragment(['subjudul' => 'BRBT001']);
 });
 
+test('pencarian menemukan alat melalui daftar kelengkapan', function () {
+    $alatLain = Tool::create([
+        'tool_rack_id'  => $this->rak->id,
+        'tool_group_id' => $this->grup->id,
+        'name'          => 'Bor Batrai Cadangan',
+        'code'          => 'BRBT002',
+        'status'        => Tool::STATUS_TERSEDIA,
+    ]);
+
+    $this->alat->kelengkapans()->createMany([
+        ['nama' => 'Mata Bor'],
+        ['nama' => 'Charger 20V'],
+    ]);
+    $alatLain->kelengkapans()->create(['nama' => 'Kunci Pas']);
+
+    $this->actingAs($this->admin)
+        ->get(route('tools.index', ['search' => 'mata bor']))
+        ->assertOk()
+        ->assertSee('BRBT001')
+        ->assertDontSee('BRBT002');
+
+    $this->actingAs($this->admin)
+        ->get(route('tools.index', ['search' => 'charger']))
+        ->assertOk()
+        ->assertSee('BRBT001')
+        ->assertDontSee('BRBT002');
+
+    $this->actingAs($this->admin)
+        ->get(route('tools.index', ['search' => 'kunci pas']))
+        ->assertOk()
+        ->assertSee('BRBT002')
+        ->assertDontSee('BRBT001');
+
+    // Multi-kata boleh cocok di item kelengkapan yang berbeda pada alat yang sama.
+    $this->actingAs($this->admin)
+        ->get(route('tools.index', ['search' => 'mata charger']))
+        ->assertOk()
+        ->assertSee('BRBT001')
+        ->assertDontSee('BRBT002');
+
+    $this->actingAs($this->admin)
+        ->getJson(route('tools.cari', ['q' => 'mata bor']))
+        ->assertOk()
+        ->assertJsonPath('total', 1)
+        ->assertJsonFragment(['subjudul' => 'BRBT001'])
+        ->assertJsonFragment(['url' => route('alat.show', $this->alat)]);
+
+    $this->actingAs($this->admin)
+        ->getJson(route('tools.cari', ['q' => 'kunci pas']))
+        ->assertOk()
+        ->assertJsonPath('total', 1)
+        ->assertJsonFragment(['subjudul' => 'BRBT002'])
+        ->assertJsonFragment(['url' => route('alat.show', $alatLain)]);
+
+    expect(Tool::query()->cari('mata bor')->pluck('id')->all())->toBe([$this->alat->id]);
+});
+
 test('teknisi dapat memakai endpoint saran management tools', function () {
     $teknisi = Technician::create([
         'name'        => 'Teknisi Cari',

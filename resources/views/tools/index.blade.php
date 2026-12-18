@@ -62,7 +62,7 @@
         'aksi'              => route('tools.index'),
         'saranUrl'          => route('tools.cari'),
         'idInput'           => 'toolsSearch',
-        'placeholder'       => 'Cari kelompok, nama/kode, deskripsi, lemari, atau rak...',
+        'placeholder'       => 'Cari kelompok, nama/kode, deskripsi, kelengkapan, lemari, atau rak...',
         'kataKunci'         => $kataKunci,
         'total'             => $daftar->total(),
         'satuan'            => 'alat',
