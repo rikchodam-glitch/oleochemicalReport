@@ -290,3 +290,17 @@ docs/35-pencarian-asset-dan-it.md.
   `tests/Feature/EquipmentTypeBankTest.php`.
 - Uji: **971 test hijau, 5.492 assertion**; `php artisan view:cache` sukses.
   Migrasi baru wajib dijalankan saat deploy.
+## RAPIKAN TOMBOL HEADER ASSETS DENGAN MENU COLLAPSE (18/12/2026)
+
+- Tombol non-prioritas pada header halaman Asset Management dikelompokkan ke
+  dropdown **Lainnya** (`data-menu-lainnya`, `#menu-aksi-lainnya`):
+  **Filter**, **Belum Punya Lokasi**, **Sinkronisasi CM**, **Export Excel
+  (Import)**, **Export Excel Lengkap**, **Export CSV**, dan **Import Excel**.
+- Dropdown dapat dibuka/ditutup lewat tombol `Lainnya` (aria-expanded),
+  tertutup saat klik di luar atau menekan Escape, dan menutup otomatis saat
+  memilih item. Badge jumlah filter/asset/sinkronisasi tetap tampil di menu.
+- Tombol **Equipment Type** (Bank Equipment Type) dan **Tambah Asset** tetap
+  berada langsung di header (tidak masuk menu collapse).
+- Berkas: `resources/views/assets/index.blade.php`,
+  `tests/Feature/AssetHeaderMenuTest.php`.
+- Uji: **972 test hijau, 5.534 assertion**; `php artisan view:cache` sukses.
