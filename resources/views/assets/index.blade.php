@@ -8,71 +8,99 @@
 @endsection
 
 @section('header-actions')
-    <button onclick="toggleFilter()"
-            class="inline-flex items-center gap-2 px-4 py-2 border border-blue-300 hover:bg-blue-50 text-blue-700 text-sm font-medium rounded-lg transition-colors">
-        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 4a1 1 0 011-1h16a1 1 0 011 1v2.586a1 1 0 01-.293.707l-6.414 6.414a1 1 0 00-.293.707V17l-4 4v-6.586a1 1 0 00-.293-.707L3.293 7.293A1 1 0 013 6.586V4z"/>
-        </svg>
-        Filter
-        @if(request()->hasAny(['status', 'company_id', 'department_id', 'area_id', 'sub_area_id', 'equipment_type']))
-            <span class="inline-flex items-center justify-center w-5 h-5 text-xs font-bold text-white bg-blue-500 rounded-full">{{ collect([request('company_id'), request('department_id'), request('area_id'), request('sub_area_id'), request('equipment_type')])->filter()->count() }}</span>
-        @endif
-    </button>
-    <a href="{{ route('assets.unlinked-funcloc') }}"
-       class="inline-flex items-center gap-2 px-4 py-2 border border-amber-300 hover:bg-amber-50 text-amber-700 text-sm font-medium rounded-lg transition-colors">
-        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"/>
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"/>
-        </svg>
-        Belum Punya Lokasi
-        @if($unlinkedFuncLocCount > 0)
-            <span class="inline-flex items-center justify-center w-5 h-5 text-xs font-bold text-white bg-amber-500 rounded-full">{{ $unlinkedFuncLocCount }}</span>
-        @endif
-    </a>
-    <form method="POST" action="{{ route('assets.sync-cm') }}" class="inline">
-        @csrf
-        <button type="submit"
-                class="inline-flex items-center gap-2 px-4 py-2 border border-teal-300 hover:bg-teal-50 text-teal-700 text-sm font-medium rounded-lg transition-colors"
-                title="Buat asset dari equipment CM yang belum ada di Asset Management">
+    <div class="relative" data-menu-lainnya>
+        <button type="button" data-toggle-menu-lainnya aria-expanded="false" aria-controls="menu-aksi-lainnya"
+                class="inline-flex items-center gap-2 rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-50">
             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/>
             </svg>
-            Sinkronisasi CM
-            @if($cmTanpaAsset > 0)
-                <span class="inline-flex items-center justify-center w-5 h-5 text-xs font-bold text-white bg-teal-500 rounded-full">{{ $cmTanpaAsset }}</span>
-            @endif
+            <span class="sm:hidden">Menu</span>
+            <span class="hidden sm:inline">Lainnya</span>
+            <svg data-chevron-menu-lainnya class="w-4 h-4 text-slate-400 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/>
+            </svg>
         </button>
-    </form>
-    <a href="{{ route('assets.export-excel', request()->query()) }}"
-       class="inline-flex items-center gap-2 px-4 py-2 border border-green-300 hover:bg-green-50 text-green-700 text-sm font-medium rounded-lg transition-colors"
-       title="Export format import (tanpa baris cermin IT)">
-        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/>
-        </svg>
-        Export Excel (Import)
-    </a>
-    <a href="{{ route('assets.export-excel-lengkap', request()->query()) }}"
-       class="inline-flex items-center gap-2 px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-medium rounded-lg transition-colors"
-       title="Export semua data yang cocok dengan filter aktif, termasuk snapshot/foto dan perangkat IT">
-        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/>
-        </svg>
-        Export Excel Lengkap
-    </a>
-    <a href="{{ route('assets.export-csv', request()->query()) }}"
-       class="inline-flex items-center gap-2 px-4 py-2 border border-slate-300 hover:bg-slate-50 text-slate-700 text-sm font-medium rounded-lg transition-colors">
-        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/>
-        </svg>
-        Export CSV
-    </a>
-    <a href="{{ route('assets.import') }}"
-       class="inline-flex items-center gap-2 px-4 py-2 border border-slate-300 hover:bg-slate-50 text-slate-700 text-sm font-medium rounded-lg transition-colors">
-        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/>
-        </svg>
-        Import Excel
-    </a>
+
+        <div id="menu-aksi-lainnya" class="hidden absolute right-0 z-40 mt-2 w-72 max-w-[calc(100vw-2rem)] rounded-xl border border-slate-200 bg-white p-1.5 shadow-xl">
+            <p class="px-2.5 pb-1 pt-1.5 text-[10px] font-semibold uppercase tracking-wide text-slate-400">Filter &amp; Lokasi</p>
+
+            <button type="button" onclick="toggleFilter()"
+                    class="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-sm text-slate-700 transition-colors hover:bg-slate-50">
+                <svg class="w-4 h-4 shrink-0 text-blue-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 4a1 1 0 011-1h16a1 1 0 011 1v2.586a1 1 0 01-.293.707l-6.414 6.414a1 1 0 00-.293.707V17l-4 4v-6.586a1 1 0 00-.293-.707L3.293 7.293A1 1 0 013 6.586V4z"/>
+                </svg>
+                <span class="flex-1">Filter</span>
+                @if(request()->hasAny(['status', 'company_id', 'department_id', 'area_id', 'sub_area_id', 'equipment_type']))
+                    <span class="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-blue-500 px-1.5 text-[10px] font-bold text-white">{{ collect([request('company_id'), request('department_id'), request('area_id'), request('sub_area_id'), request('equipment_type')])->filter()->count() }}</span>
+                @endif
+            </button>
+
+            <a href="{{ route('assets.unlinked-funcloc') }}"
+               class="flex items-center gap-2 rounded-lg px-2.5 py-2 text-sm text-slate-700 transition-colors hover:bg-slate-50">
+                <svg class="w-4 h-4 shrink-0 text-amber-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"/>
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"/>
+                </svg>
+                <span class="flex-1">Belum Punya Lokasi</span>
+                @if($unlinkedFuncLocCount > 0)
+                    <span class="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-amber-500 px-1.5 text-[10px] font-bold text-white">{{ $unlinkedFuncLocCount }}</span>
+                @endif
+            </a>
+
+            <div class="my-1 h-px bg-slate-100"></div>
+            <p class="px-2.5 pb-1 pt-1.5 text-[10px] font-semibold uppercase tracking-wide text-slate-400">Sinkronisasi, Export &amp; Import</p>
+
+            <form method="POST" action="{{ route('assets.sync-cm') }}">
+                @csrf
+                <button type="submit"
+                        class="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-sm text-slate-700 transition-colors hover:bg-slate-50"
+                        title="Buat asset dari equipment CM yang belum ada di Asset Management">
+                    <svg class="w-4 h-4 shrink-0 text-teal-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
+                    </svg>
+                    <span class="flex-1">Sinkronisasi CM</span>
+                    @if($cmTanpaAsset > 0)
+                        <span class="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-teal-500 px-1.5 text-[10px] font-bold text-white">{{ $cmTanpaAsset }}</span>
+                    @endif
+                </button>
+            </form>
+
+            <a href="{{ route('assets.export-excel', request()->query()) }}"
+               class="flex items-center gap-2 rounded-lg px-2.5 py-2 text-sm text-slate-700 transition-colors hover:bg-slate-50"
+               title="Export format import (tanpa baris cermin IT)">
+                <svg class="w-4 h-4 shrink-0 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/>
+                </svg>
+                Export Excel (Import)
+            </a>
+
+            <a href="{{ route('assets.export-excel-lengkap', request()->query()) }}"
+               class="flex items-center gap-2 rounded-lg px-2.5 py-2 text-sm text-slate-700 transition-colors hover:bg-slate-50"
+               title="Export semua data yang cocok dengan filter aktif, termasuk snapshot/foto dan perangkat IT">
+                <svg class="w-4 h-4 shrink-0 text-emerald-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/>
+                </svg>
+                Export Excel Lengkap
+            </a>
+
+            <a href="{{ route('assets.export-csv', request()->query()) }}"
+               class="flex items-center gap-2 rounded-lg px-2.5 py-2 text-sm text-slate-700 transition-colors hover:bg-slate-50">
+                <svg class="w-4 h-4 shrink-0 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/>
+                </svg>
+                Export CSV
+            </a>
+
+            <a href="{{ route('assets.import') }}"
+               class="flex items-center gap-2 rounded-lg px-2.5 py-2 text-sm text-slate-700 transition-colors hover:bg-slate-50">
+                <svg class="w-4 h-4 shrink-0 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/>
+                </svg>
+                Import Excel
+            </a>
+        </div>
+    </div>
+
     <button type="button" data-buka-bank-equipment-type
             class="inline-flex items-center gap-2 px-4 py-2 border border-indigo-300 hover:bg-indigo-50 text-indigo-700 text-sm font-medium rounded-lg transition-colors"
             title="Kelola daftar Equipment Type">
@@ -370,6 +398,54 @@ document.addEventListener('DOMContentLoaded', function() {
     }, 100);
     @endif
 });
+
+(function () {
+    const wadah = document.querySelector('[data-menu-lainnya]');
+
+    if (! wadah) {
+        return;
+    }
+
+    const tombol = wadah.querySelector('[data-toggle-menu-lainnya]');
+    const menu   = wadah.querySelector('#menu-aksi-lainnya');
+    const chevron = wadah.querySelector('[data-chevron-menu-lainnya]');
+
+    if (! tombol || ! menu) {
+        return;
+    }
+
+    function aturMenu(buka) {
+        menu.classList.toggle('hidden', ! buka);
+        tombol.setAttribute('aria-expanded', buka ? 'true' : 'false');
+
+        if (chevron) {
+            chevron.classList.toggle('rotate-180', buka);
+        }
+    }
+
+    tombol.addEventListener('click', function (event) {
+        event.stopPropagation();
+        aturMenu(menu.classList.contains('hidden'));
+    });
+
+    document.addEventListener('click', function (event) {
+        if (! wadah.contains(event.target)) {
+            aturMenu(false);
+        }
+    });
+
+    document.addEventListener('keydown', function (event) {
+        if (event.key === 'Escape') {
+            aturMenu(false);
+        }
+    });
+
+    menu.querySelectorAll('a, button').forEach(function (item) {
+        item.addEventListener('click', function () {
+            aturMenu(false);
+        });
+    });
+})();
 </script>
 @endpush
 
