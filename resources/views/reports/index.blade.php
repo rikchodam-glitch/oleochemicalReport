@@ -144,7 +144,7 @@
     // pekerjaan & status tidak dihitung karena sudah dipegang kartu ringkasan.
     // Kata kunci utama tidak dihitung karena letaknya di kotak pencarian atas.
     $adaFilterLanjutan = collect([
-        request('report_code'), request('asset_code'),
+        request('work_description'), request('report_code'), request('asset_code'),
         request('pt_id'), request('department_id'),
         request('area_id'), request('funcloc_id'), request('technician_id'),
         request('report_type'), request('work_classification'),
@@ -170,9 +170,9 @@
 ])
 
 {{-- ============================================================
-     Panel utama: pilih tampilan (Reguler / Shift), status, dan tanggal kerja
+     Panel tampilan (Reguler / Shift) dan ringkasan status pekerjaan
 ============================================================ --}}
-<div class="bg-white rounded-xl border border-slate-200 mb-5">
+<div class="bg-white rounded-xl border border-slate-200 mb-4">
     <div class="space-y-3 p-4 sm:space-y-4 sm:p-5">
 
         {{-- Tab tampilan, pemilih grub, dan kartu status (Continue / Done) --}}
@@ -257,10 +257,32 @@
                 </a>
             </div>
         </div>
+    </div>
+</div>
 
-        {{-- Navigasi tanggal: hari sebelumnya / hari berikutnya. Tidak dipakai
-             pada mode pencarian/semua tanggal. --}}
-        @if(! $cakupanSemua)
+@if(! $cakupanSemua)
+<details id="panel-filter-tanggal" data-persist-key="reports-filter-tanggal" class="mb-5 bg-white rounded-xl border border-slate-200" open>
+    <summary class="flex cursor-pointer list-none flex-wrap items-center justify-between gap-2 px-4 py-3.5 hover:bg-slate-50 sm:px-5">
+        <span class="flex items-center gap-2 text-sm font-semibold text-slate-700">
+            <svg class="h-4 w-4 text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/>
+            </svg>
+            Filter Tanggal
+        </span>
+        <span class="text-xs text-slate-500">
+            @if($pakaiRentang)
+                Rentang:
+                {{ request('date_from') ? \Carbon\Carbon::parse(request('date_from'))->format('d/m/Y') : 'Awal' }}
+                s.d.
+                {{ request('date_to') ? \Carbon\Carbon::parse(request('date_to'))->format('d/m/Y') : 'seterusnya' }}
+            @else
+                {{ $labelTanggal }}
+            @endif
+        </span>
+    </summary>
+
+    <div class="space-y-3 border-t border-slate-100 p-4 sm:p-5">
+        @if(! $pakaiRentang)
         <div class="flex flex-wrap items-center gap-2 pt-1">
             @if($tanggalSekitar['sebelumnya'])
                 <a href="{{ $tautanTanggal($tanggalSekitar['sebelumnya']) }}"
@@ -294,11 +316,11 @@
                 </span>
             @endif
         </div>
+        @endif
 
-
-        {{-- Pilih tanggal lain + tombol hari ini --}}
-        <div class="flex flex-wrap items-center gap-2 pt-1">
-            <form method="GET" action="{{ route('reports.index') }}" class="flex items-center gap-2">
+        {{-- Filter rentang tanggal: pilih tanggal dari lalu tanggal sampai (opsional). --}}
+        <div class="flex flex-wrap items-end gap-2 pt-1">
+            <form method="GET" action="{{ route('reports.index') }}" class="flex flex-wrap items-end gap-2">
                 @foreach($dasarTautan as $nama => $nilai)
                     @if(is_scalar($nilai))
                         <input type="hidden" name="{{ $nama }}" value="{{ $nilai }}">
@@ -309,9 +331,18 @@
                     <input type="hidden" name="grub" value="{{ $grubAktif }}">
                 @endif
 
-                <label for="pilih-tanggal" class="text-xs text-slate-500">Tanggal lain</label>
-                <input type="date" name="tanggal" id="pilih-tanggal" value="{{ $tanggalAktifStr }}"
-                       class="border border-slate-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-teal-500">
+                <div>
+                    <label for="filter-date-from" class="mb-1 block text-xs text-slate-500">Tanggal Dari</label>
+                    <input type="date" name="date_from" id="filter-date-from" value="{{ request('date_from') }}"
+                           class="border border-slate-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-teal-500">
+                </div>
+                <div>
+                    <label for="filter-date-to" class="mb-1 block text-xs text-slate-500">
+                        Tanggal Sampai <span class="font-normal text-slate-400">(opsional)</span>
+                    </label>
+                    <input type="date" name="date_to" id="filter-date-to" value="{{ request('date_to') }}"
+                           class="border border-slate-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-teal-500">
+                </div>
                 <button type="submit"
                         class="px-3 py-2 border border-slate-300 hover:bg-slate-50 text-slate-700 text-sm font-medium rounded-lg transition-colors">
                     Buka
@@ -324,16 +355,17 @@
             </a>
 
             @if($pakaiRentang)
+                <a href="{{ $tautanTanggal($tanggalAktifStr) }}"
+                   class="px-3 py-2 border border-slate-300 hover:bg-slate-50 text-slate-700 text-sm font-medium rounded-lg transition-colors">
+                    Tampilkan per hari
+                </a>
                 <span class="px-3 py-2 rounded-lg bg-amber-50 border border-amber-200 text-xs text-amber-700">
-                    Sedang memakai rentang tanggal dari filter lanjutan
+                    Sedang memakai rentang tanggal
                 </span>
             @endif
         </div>
 
-        {{-- Tanggal-tanggal terakhir yang punya laporan. Angka di dalam tanda
-             kurung memakai definisi yang sama dengan tabel: satu laporan = satu
-             baris (salinan kolaborasi & multi alat tidak dihitung). --}}
-        @if($tanggalSekitar['daftar']->isNotEmpty())
+        @if(! $pakaiRentang && $tanggalSekitar['daftar']->isNotEmpty())
             <div class="flex flex-wrap items-center gap-2 pt-3 border-t border-slate-100">
                 <span class="text-xs text-slate-400">Tanggal terakhir:</span>
                 @foreach($tanggalSekitar['daftar'] as $barisTanggal)
@@ -352,10 +384,9 @@
                 @endforeach
             </div>
         @endif
-        @endif
-
     </div>
-</div>
+</details>
+@endif
 
 {{-- ── Kolom ringkasan jenis pekerjaan (klik = filter cepat) ─────────── --}}
 <div class="mb-4 grid grid-cols-4 gap-1.5 sm:gap-3 lg:grid-cols-8">
@@ -375,7 +406,7 @@
 {{-- ============================================================
      Filter lanjutan (opsional) — diletakkan tepat sebelum tabel
 ============================================================ --}}
-<details class="mb-4 bg-white rounded-xl border border-slate-200" {{ $adaFilterLanjutan ? 'open' : '' }}>
+<details id="filter-lanjutan" data-persist-key="reports-filter-lanjutan" class="mb-4 bg-white rounded-xl border border-slate-200" {{ $adaFilterLanjutan ? 'open' : '' }}>
     <summary class="px-5 py-4 cursor-pointer text-sm font-medium text-slate-700 flex items-center gap-2">
         <svg class="w-4 h-4 text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
             <path stroke-linecap="round" stroke-linejoin="round" d="M3 4a1 1 0 011-1h16a1 1 0 011 1v2a1 1 0 01-.293.707L13 13.414V19a1 1 0 01-.553.894l-4 2A1 1 0 017 21v-7.586L3.293 6.707A1 1 0 013 6V4z"/>
@@ -398,9 +429,18 @@
             @if($grubAktif)
                 <input type="hidden" name="grub" value="{{ $grubAktif }}">
             @endif
-            {{-- Tanggal aktif dipertahankan supaya menerapkan filter tidak melompat
-                 kembali ke hari ini (rentang tanggal tetap menang bila diisi). --}}
-            <input type="hidden" name="tanggal" value="{{ $tanggalAktifStr }}">
+            {{-- Rentang tanggal atau tanggal aktif dipertahankan supaya
+                 menerapkan filter tidak melompat kembali ke hari ini. --}}
+            @if($pakaiRentang)
+                @if(request('date_from'))
+                    <input type="hidden" name="date_from" value="{{ request('date_from') }}">
+                @endif
+                @if(request('date_to'))
+                    <input type="hidden" name="date_to" value="{{ request('date_to') }}">
+                @endif
+            @else
+                <input type="hidden" name="tanggal" value="{{ $tanggalAktifStr }}">
+            @endif
         @endif
 
         {{-- Lokasi dari saran pencarian tidak punya kotak sendiri di form ini;
@@ -411,32 +451,8 @@
 
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
-                <label class="block text-xs text-slate-500 mb-1">Kode Laporan</label>
-                <input type="text" name="report_code" value="{{ request('report_code') }}" placeholder="Cari kode laporan..."
-                       class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-teal-500">
-            </div>
-            <div>
-                <label class="block text-xs text-slate-500 mb-1">Kode Alat</label>
-                <input type="text" name="asset_code" value="{{ request('asset_code') }}" placeholder="Cari kode alat..."
-                       class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-teal-500">
-            </div>
-        </div>
-
-        @php
-            $ptTerpilihId   = (int) request('pt_id', 0);
-            $deptTerpilihId = (int) request('department_id', 0);
-            $areaTerpilihId = (int) request('area_id', 0);
-        @endphp
-
-        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-            <div>
-                <label class="block text-xs text-slate-500 mb-1">Tanggal Dari</label>
-                <input type="date" name="date_from" value="{{ request('date_from') }}"
-                       class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-teal-500">
-            </div>
-            <div>
-                <label class="block text-xs text-slate-500 mb-1">Tanggal Sampai</label>
-                <input type="date" name="date_to" value="{{ request('date_to') }}"
+                <label class="block text-xs text-slate-500 mb-1">Cari pekerjaan</label>
+                <input type="text" name="work_description" value="{{ request('work_description') }}" placeholder="Cari pekerjaan..."
                        class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-teal-500">
             </div>
             <div>
@@ -453,12 +469,12 @@
             </div>
         </div>
 
-        {{-- Lokasi hierarki collapse PT > DEPT > AREA --}}
+        {{-- Lokasi bertingkat seperti halaman Asset: PT -> Departemen -> Area --}}
         <div class="rounded-xl border border-slate-200 bg-slate-50/60 p-3">
             <div class="mb-2 flex flex-wrap items-center justify-between gap-2">
                 <div>
                     <p class="text-xs font-semibold uppercase tracking-wide text-slate-500">Lokasi</p>
-                    <p class="text-[11px] text-slate-400">Pilih PT, departemen, atau area. Terpilih: <span class="font-semibold text-slate-700" data-lokasi-terpilih>{{ $lokasiTerpilih }}</span></p>
+                    <p class="text-[11px] text-slate-400">Pilih PT, lalu departemen, lalu area. Terpilih: <span class="font-semibold text-slate-700" data-lokasi-terpilih>{{ $lokasiTerpilih }}</span></p>
                 </div>
                 <button type="button" data-lokasi-reset
                         class="rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-[11px] font-medium text-slate-600 hover:bg-slate-50">
@@ -466,78 +482,59 @@
                 </button>
             </div>
 
-            <input type="hidden" name="pt_id" id="filter-pt-id" value="{{ request('pt_id') }}">
-            <input type="hidden" name="department_id" id="filter-department-id" value="{{ request('department_id') }}">
-            <input type="hidden" name="area_id" id="filter-area-id" value="{{ request('area_id') }}">
-
-            <div class="rounded-lg border border-slate-300 bg-white">
-                <div class="max-h-64 space-y-1 overflow-y-auto p-2">
-                    @forelse($pohonLokasi as $pt)
-                        @php
-                            $ptAktif = $ptTerpilihId === (int) $pt->id;
-                            $bukaPt = $ptAktif || $pt->departments->contains(
-                                fn ($dept) => $deptTerpilihId === (int) $dept->id
-                                    || $dept->areas->contains(fn ($area) => $areaTerpilihId === (int) $area->id)
-                            );
-                        @endphp
-                        <div data-lokasi-pt="{{ $pt->id }}">
-                            <button type="button"
-                                    class="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-xs font-semibold transition-colors hover:bg-slate-50 {{ $ptAktif ? 'lokasi-pilih-aktif' : 'text-slate-700' }}"
-                                    data-lokasi-pilih-pt
-                                    data-id="{{ $pt->id }}"
-                                    data-label="PT {{ $pt->code }}{{ $pt->name !== $pt->code ? ' - ' . $pt->name : '' }}">
-                                <svg data-lokasi-chevron class="h-3.5 w-3.5 shrink-0 text-slate-400 transition-transform {{ $bukaPt ? 'rotate-90' : '' }}"
-                                     fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                                    <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/>
-                                </svg>
-                                <span>PT {{ $pt->code }}{{ $pt->name !== $pt->code ? ' - ' . $pt->name : '' }}</span>
-                            </button>
-
-                            <div class="ml-4 mt-1 space-y-1 {{ $bukaPt ? '' : 'hidden' }}" data-lokasi-dept-list>
-                                @forelse($pt->departments as $dept)
-                                    @php
-                                        $deptAktif = $deptTerpilihId === (int) $dept->id;
-                                        $bukaDept = $deptAktif || $dept->areas->contains(fn ($area) => $areaTerpilihId === (int) $area->id);
-                                    @endphp
-                                    <div data-lokasi-dept="{{ $dept->id }}">
-                                        <button type="button"
-                                                class="flex w-full items-center gap-2 rounded-md px-2 py-1 text-left text-[11px] font-medium transition-colors hover:bg-slate-50 {{ $deptAktif ? 'lokasi-pilih-aktif' : 'text-slate-600' }}"
-                                                data-lokasi-pilih-dept
-                                                data-id="{{ $dept->id }}"
-                                                data-label="{{ $pt->code }} / {{ $dept->code }} - {{ $dept->name }}">
-                                            <svg data-lokasi-chevron class="h-3 w-3 shrink-0 text-slate-400 transition-transform {{ $bukaDept ? 'rotate-90' : '' }}"
-                                                 fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                                                <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/>
-                                            </svg>
-                                            <span>{{ $dept->code }} - {{ $dept->name }}</span>
-                                        </button>
-
-                                        <div class="ml-4 mt-1 flex flex-wrap gap-1 {{ $bukaDept ? '' : 'hidden' }}" data-lokasi-area-list>
-                                            @forelse($dept->areas as $area)
-                                                @php $areaAktif = $areaTerpilihId === (int) $area->id; @endphp
-                                                <button type="button"
-                                                        class="rounded-md border px-2 py-1 text-[11px] transition-colors {{ $areaAktif ? 'lokasi-area-aktif' : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50' }}"
-                                                        data-lokasi-pilih-area
-                                                        data-lokasi-area="{{ $area->id }}"
-                                                        data-id="{{ $area->id }}"
-                                                        data-label="{{ $pt->code }} / {{ $dept->code }} / {{ $area->code }} - {{ $area->name }}">
-                                                    {{ $area->code }} - {{ $area->name }}
-                                                </button>
-                                            @empty
-                                                <span class="text-[10px] italic text-slate-400">Tidak ada area</span>
-                                            @endforelse
-                                        </div>
-                                    </div>
-                                @empty
-                                    <span class="px-2 py-1 text-[10px] italic text-slate-400">Tidak ada departemen</span>
-                                @endforelse
-                            </div>
-                        </div>
-                    @empty
-                        <p class="px-2 py-3 text-xs text-slate-400">Belum ada data lokasi.</p>
-                    @endforelse
+            <div class="grid grid-cols-1 gap-3 sm:grid-cols-3">
+                <div>
+                    <label for="filter-pt-id" class="block text-xs text-slate-500 mb-1">PT</label>
+                    <select name="pt_id" id="filter-pt-id"
+                            onchange="var f=this.form; var d=f.querySelector('#filter-department-id'); if(d){d.value='';} var a=f.querySelector('#filter-area-id'); if(a){a.value='';} f.submit();"
+                            class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-teal-500">
+                        <option value="">Semua PT</option>
+                        @foreach($pohonLokasi as $pt)
+                            <option value="{{ $pt->id }}" @selected($ptTerpilihId === (int) $pt->id)>
+                                PT {{ $pt->code }}{{ $pt->name !== $pt->code ? ' - ' . $pt->name : '' }}
+                            </option>
+                        @endforeach
+                    </select>
                 </div>
+
+                @if($departemenTersedia->isNotEmpty() || $deptTerpilihId > 0)
+                    <div>
+                        <label for="filter-department-id" class="block text-xs text-slate-500 mb-1">Departemen</label>
+                        <select name="department_id" id="filter-department-id"
+                                onchange="var f=this.form; var a=f.querySelector('#filter-area-id'); if(a){a.value='';} f.submit();"
+                                class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-teal-500">
+                            <option value="">Semua Departemen</option>
+                            @foreach($departemenTersedia as $dept)
+                                <option value="{{ $dept->id }}" @selected($deptTerpilihId === (int) $dept->id)>
+                                    {{ $dept->code }} - {{ $dept->name }}
+                                </option>
+                            @endforeach
+                        </select>
+                    </div>
+                @endif
+
+                @if($areaTersedia->isNotEmpty() || $areaTerpilihId > 0)
+                    <div>
+                        <label for="filter-area-id" class="block text-xs text-slate-500 mb-1">Area</label>
+                        <select name="area_id" id="filter-area-id"
+                                onchange="this.form.submit()"
+                                class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-teal-500">
+                            <option value="">Semua Area</option>
+                            @foreach($areaTersedia as $area)
+                                <option value="{{ $area->id }}" @selected($areaTerpilihId === (int) $area->id)>
+                                    {{ $area->code }} - {{ $area->name }}
+                                </option>
+                            @endforeach
+                        </select>
+                    </div>
+                @endif
             </div>
+
+            @if($ptTerpilihId === 0)
+                <p class="mt-2 text-[11px] text-slate-400">Pilih PT terlebih dahulu untuk menampilkan pilihan departemen dan area.</p>
+            @elseif($deptTerpilihId === 0)
+                <p class="mt-2 text-[11px] text-slate-400">Pilih departemen untuk menampilkan pilihan area.</p>
+            @endif
         </div>
 
         <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
@@ -1043,174 +1040,50 @@
 @push('scripts')
 <script>
 (function () {
-    const ptInput = document.getElementById('filter-pt-id');
-    const deptInput = document.getElementById('filter-department-id');
-    const areaInput = document.getElementById('filter-area-id');
-
-    if (! ptInput || ! deptInput || ! areaInput) {
-        return;
-    }
-
     const label = document.querySelector('[data-lokasi-terpilih]');
     const reset = document.querySelector('[data-lokasi-reset]');
-    const tombolPilih = document.querySelectorAll('[data-lokasi-pilih-pt], [data-lokasi-pilih-dept], [data-lokasi-pilih-area]');
-
-    /**
-     * Bersihkan tanda pilihan pada semua node lokasi.
-     *
-     * @return {void}
-     */
-    function bersihkanPilihan() {
-        tombolPilih.forEach(function (tombol) {
-            tombol.classList.remove('lokasi-pilih-aktif', 'lokasi-area-aktif');
-        });
-    }
-
-    /**
-     * Buka atau lipat daftar anak dari tombol PT/DEPARTEMEN.
-     *
-     * @param  {HTMLElement} tombol Tombol PT atau departemen
-     * @param  {boolean}     buka   True untuk membuka
-     * @return {void}
-     */
-    function aturBuka(tombol, buka) {
-        const wadah = tombol.closest('[data-lokasi-pt], [data-lokasi-dept]');
-
-        if (! wadah) {
-            return;
-        }
-
-        const panel = wadah.querySelector('[data-lokasi-dept-list], [data-lokasi-area-list]');
-
-        if (panel) {
-            panel.classList.toggle('hidden', ! buka);
-        }
-
-        const chevron = tombol.querySelector('[data-lokasi-chevron]');
-
-        if (chevron) {
-            chevron.classList.toggle('rotate-90', buka);
-        }
-    }
-
-    /**
-     * Buka seluruh induk (PT dan departemen) dari node yang dipilih.
-     *
-     * @param  {HTMLElement} tombol Tombol PT/departemen/area
-     * @return {void}
-     */
-    function bukaInduk(tombol) {
-        const pt = tombol.closest('[data-lokasi-pt]');
-
-        if (pt) {
-            const ptBtn = pt.querySelector('[data-lokasi-pilih-pt]');
-            const list = pt.querySelector('[data-lokasi-dept-list]');
-
-            if (list) {
-                list.classList.remove('hidden');
-            }
-
-            const chPt = ptBtn ? ptBtn.querySelector('[data-lokasi-chevron]') : null;
-
-            if (chPt) {
-                chPt.classList.add('rotate-90');
-            }
-        }
-
-        const dept = tombol.closest('[data-lokasi-dept]');
-
-        if (dept) {
-            const deptBtn = dept.querySelector('[data-lokasi-pilih-dept]');
-            const list = dept.querySelector('[data-lokasi-area-list]');
-
-            if (list) {
-                list.classList.remove('hidden');
-            }
-
-            const chDept = deptBtn ? deptBtn.querySelector('[data-lokasi-chevron]') : null;
-
-            if (chDept) {
-                chDept.classList.add('rotate-90');
-            }
-        }
-    }
-
-    /**
-     * Perbarui teks lokasi terpilih pada ringkasan filter.
-     *
-     * @param  {string} teks Label lokasi terpilih
-     * @return {void}
-     */
-    function setLabel(teks) {
-        if (label) {
-            label.textContent = teks;
-        }
-    }
-
-    document.querySelectorAll('[data-lokasi-pilih-pt]').forEach(function (tombol) {
-        tombol.addEventListener('click', function () {
-            const id = tombol.dataset.id;
-            const sudah = ptInput.value === id && deptInput.value === '' && areaInput.value === '';
-            const wadah = tombol.closest('[data-lokasi-pt]');
-            const panel = wadah ? wadah.querySelector('[data-lokasi-dept-list]') : null;
-            const akanBuka = ! panel || panel.classList.contains('hidden') || ! sudah;
-
-            bersihkanPilihan();
-            ptInput.value = id;
-            deptInput.value = '';
-            areaInput.value = '';
-            tombol.classList.add('lokasi-pilih-aktif');
-            setLabel(tombol.dataset.label || 'PT terpilih');
-            aturBuka(tombol, akanBuka);
-        });
-    });
-
-    document.querySelectorAll('[data-lokasi-pilih-dept]').forEach(function (tombol) {
-        tombol.addEventListener('click', function () {
-            const id = tombol.dataset.id;
-            const sudah = deptInput.value === id && areaInput.value === '';
-            const wadah = tombol.closest('[data-lokasi-dept]');
-            const panel = wadah ? wadah.querySelector('[data-lokasi-area-list]') : null;
-            const akanBuka = ! panel || panel.classList.contains('hidden') || ! sudah;
-
-            bersihkanPilihan();
-            ptInput.value = '';
-            deptInput.value = id;
-            areaInput.value = '';
-            tombol.classList.add('lokasi-pilih-aktif');
-            setLabel(tombol.dataset.label || 'Departemen terpilih');
-            bukaInduk(tombol);
-            aturBuka(tombol, akanBuka);
-        });
-    });
-
-    document.querySelectorAll('[data-lokasi-pilih-area]').forEach(function (tombol) {
-        tombol.addEventListener('click', function () {
-            bersihkanPilihan();
-            ptInput.value = '';
-            deptInput.value = '';
-            areaInput.value = tombol.dataset.id;
-            tombol.classList.add('lokasi-area-aktif');
-            setLabel(tombol.dataset.label || 'Area terpilih');
-            bukaInduk(tombol);
-        });
-    });
 
     if (reset) {
         reset.addEventListener('click', function () {
-            ptInput.value = '';
-            deptInput.value = '';
-            areaInput.value = '';
-            bersihkanPilihan();
-            setLabel('Semua Lokasi');
-            document.querySelectorAll('[data-lokasi-dept-list], [data-lokasi-area-list]').forEach(function (panel) {
-                panel.classList.add('hidden');
+            ['filter-pt-id', 'filter-department-id', 'filter-area-id'].forEach(function (id) {
+                const select = document.getElementById(id);
+
+                if (select) {
+                    select.value = '';
+                }
             });
-            document.querySelectorAll('[data-lokasi-chevron]').forEach(function (ch) {
-                ch.classList.remove('rotate-90');
-            });
+
+            if (label) {
+                label.textContent = 'Semua Lokasi';
+            }
         });
     }
+
+    // Simpan status buka/tutup Filter Tanggal dan Filter Lanjutan supaya
+    // posisinya tetap dipertahankan setelah halaman di-refresh.
+    document.querySelectorAll('details[data-persist-key]').forEach(function (details) {
+        const kunci = 'laporan-ui:' + details.dataset.persistKey;
+
+        try {
+            const tersimpan = window.localStorage.getItem(kunci);
+
+            if (tersimpan === '1') {
+                details.open = true;
+            } else if (tersimpan === '0') {
+                details.open = false;
+            }
+
+            details.addEventListener('toggle', function () {
+                try {
+                    window.localStorage.setItem(kunci, details.open ? '1' : '0');
+                } catch (galat) {
+                    // localStorage tidak tersedia; abaikan.
+                }
+            });
+        } catch (galat) {
+            // localStorage tidak tersedia; abaikan.
+        }
+    });
 })();
 </script>
 @endpush

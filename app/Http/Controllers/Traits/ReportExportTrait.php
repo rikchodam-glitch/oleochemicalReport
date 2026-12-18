@@ -576,6 +576,10 @@ trait ReportExportTrait
             $bagian[] = 'Kode Alat: ' . $request->input('asset_code');
         }
 
+        if ($request->filled('work_description')) {
+            $bagian[] = 'Cari Pekerjaan: ' . $request->input('work_description');
+        }
+
         if ($this->pakaiSemuaTanggal($request)) {
             $bagian[] = 'Cakupan: semua tanggal';
         }

@@ -127,3 +127,42 @@ Aturan tanggal/tab pada dokumen ini tetap berlaku untuk tampilan tanggal biasa
   `resources/views/reports/partials/_popup-export.blade.php`,
   `tests/Feature/ReportIndexRingkasanTest.php`.
 - Uji: **945 test hijau, 5.077 assertion**; `php artisan view:cache` sukses.
+## FILTER LANJUTAN BARU, LOKASI BERTINGKAT, DAN FILTER TANGGAL RENTANG (18/12/2026)
+
+- **Filter Lanjutan** halaman Laporan:
+  - Field **Kode Laporan** dan **Kode Alat** dihapus, diganti **Cari pekerjaan**
+    (`work_description`, LIKE) di samping Teknisi; pencarian kode laporan tetap
+    tersedia di kotak pencarian utama bagian atas.
+  - **Tanggal Dari** dan **Tanggal Sampai** dihapus dari Filter Lanjutan.
+  - **Lokasi** kini memakai dropdown bertingkat seperti halaman Asset:
+    pilih **PT** -> dropdown **Departemen** muncul -> pilih departemen ->
+    dropdown **Area** muncul. Nilai tetap `pt_id`, `department_id`, `area_id`;
+    induk dilengkapi otomatis dari URL lama yang hanya membawa child. Lokasi
+    ditempatkan tepat di bawah baris Cari pekerjaan/Teknisi.
+  - Panel **Filter Lanjutan** (`<details id="filter-lanjutan">`) dapat
+    di-collapse; status buka/tutup disimpan di localStorage
+    (`laporan-ui:reports-filter-lanjutan`) sehingga tetap bertahan setelah
+    refresh. Bila ada filter aktif, server tetap membukanya secara bawaan.
+  - Nilai `work_description` diteruskan pada popup/berkas export dan ringkasan
+    filter export (`ReportExportTrait`).
+- **Panel tampilan terpisah dari Filter Tanggal**:
+  - Switch **Reguler/Shift** (beserta grub) dan kartu **Total Pekerjaan**,
+    **Continue**, **Done** berada di kartu sendiri, terpisah dari Filter Tanggal.
+  - **Filter Tanggal** (`<details id="panel-filter-tanggal" data-persist-key="reports-filter-tanggal">`)
+    dapat di-collapse dan statusnya disimpan di localStorage
+    (`laporan-ui:reports-filter-tanggal`).
+  - Filter tanggal kini berupa **rentang**: **Tanggal Dari** (`date_from`) dan
+    **Tanggal Sampai** (`date_to`, opsional). Bila hanya `date_from` diisi,
+    laporan mulai tanggal itu hingga seterusnya; bila keduanya diisi, dibatasi
+    rentang. Navigasi harian sebelumnya/berikutnya, chip tanggal terakhir, dan
+    ringkasan tanggal tunggal hanya tampil saat bukan mode rentang.
+  - Filter Lanjutan membawa `date_from`/`date_to` (bukan `tanggal`) saat rentang
+    aktif; mode pencarian seluruh tanggal tetap menyembunyikan panel tanggal
+    seperti sebelumnya.
+- Berkas: `app/Http/Controllers/ReportController.php`,
+  `app/Http/Controllers/Traits/ReportExportTrait.php`,
+  `resources/views/reports/index.blade.php`,
+  `resources/views/reports/partials/_popup-export.blade.php`,
+  `tests/Feature/ReportIndexRingkasanTest.php`,
+  `tests/Feature/ReportFilterLanjutanBaruTest.php`.
+- Uji: **965 test hijau, 5.418 assertion**; `php artisan view:cache` sukses.

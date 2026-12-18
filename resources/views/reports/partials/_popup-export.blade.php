@@ -39,6 +39,9 @@
                 @if(request('asset_code'))
                     <input type="hidden" name="asset_code" value="{{ request('asset_code') }}">
                 @endif
+                @if(request('work_description'))
+                    <input type="hidden" name="work_description" value="{{ request('work_description') }}">
+                @endif
                 @if(request('pt_id'))
                     <input type="hidden" name="pt_id" value="{{ request('pt_id') }}">
                 @endif

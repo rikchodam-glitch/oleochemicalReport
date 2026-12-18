@@ -126,9 +126,9 @@ class ReportController extends Controller
             return $report;
         });
 
-        // Navigasi tanggal tidak dipakai pada mode semua tanggal/pencarian,
-        // jadi query tambahannya dilewati.
-        $tanggalSekitar = $cakupanSemua
+        // Navigasi tanggal tidak dipakai pada mode semua tanggal/pencarian
+        // maupun saat rentang tanggal sedang dipakai.
+        $tanggalSekitar = ($cakupanSemua || $pakaiRentang)
             ? ['sebelumnya' => null, 'berikutnya' => null, 'daftar' => collect()]
             : $this->tanggalSekitar($request, $tampilan, $grubAktif, $tanggalAktif);
 
@@ -156,6 +156,54 @@ class ReportController extends Controller
 
         $lokasiTerpilih = $this->labelLokasiTerpilih($request, $pohonLokasi);
 
+        // Pilihan lokasi bertingkat seperti halaman Asset: PT -> Departemen ->
+        // Area. Induk dilengkapi dari pilihan lama (mis. URL hanya berisi
+        // department_id/area_id) supaya dropdown tetap menampilkan pilihan aktif.
+        $ptTerpilihId   = (int) $request->query('pt_id', 0);
+        $deptTerpilihId = (int) $request->query('department_id', 0);
+        $areaTerpilihId = (int) $request->query('area_id', 0);
+
+        $ptAktif   = null;
+        $deptAktif = null;
+        $areaAktif = null;
+
+        if ($areaTerpilihId > 0) {
+            foreach ($pohonLokasi as $pt) {
+                foreach ($pt->departments as $dept) {
+                    $area = $dept->areas->firstWhere('id', $areaTerpilihId);
+
+                    if ($area !== null) {
+                        $areaAktif = $area;
+                        $deptAktif = $dept;
+                        $ptAktif   = $pt;
+                        break 2;
+                    }
+                }
+            }
+        }
+
+        if ($deptAktif === null && $deptTerpilihId > 0) {
+            foreach ($pohonLokasi as $pt) {
+                $dept = $pt->departments->firstWhere('id', $deptTerpilihId);
+
+                if ($dept !== null) {
+                    $deptAktif = $dept;
+                    $ptAktif   = $pt;
+                    break;
+                }
+            }
+        }
+
+        if ($ptAktif === null && $ptTerpilihId > 0) {
+            $ptAktif = $pohonLokasi->firstWhere('id', $ptTerpilihId);
+        }
+
+        $ptTerpilihId         = (int) ($ptAktif?->id ?? 0);
+        $deptTerpilihId       = (int) ($deptAktif?->id ?? 0);
+        $areaTerpilihId       = (int) ($areaAktif?->id ?? 0);
+        $departemenTersedia   = $ptAktif?->departments ?? collect();
+        $areaTersedia         = $deptAktif?->areas ?? collect();
+
         $technicians = Technician::orderBy('name')->get(['id', 'name', 'nik']);
         // Pilihan grub hanya untuk pekerja shift (Grub A-D); reguler & reguler
         // staff masuk ke tampilan Reguler, bukan ke daftar grub.
@@ -172,7 +220,8 @@ class ReportController extends Controller
             'totalLaporan', 'countEI', 'countMekanik', 'countCmPm', 'countFabrikasi', 'countSipil',
             'countIT', 'countProject', 'countUmum', 'countContinue', 'countDone',
             'tampilan', 'grubAktif', 'tanggalAktif', 'pakaiRentang', 'tanggalSekitar',
-            'cariAktif', 'cakupanSemua', 'kataKunci', 'funclocAktif'
+            'cariAktif', 'cakupanSemua', 'kataKunci', 'funclocAktif',
+            'departemenTersedia', 'areaTersedia', 'ptTerpilihId', 'deptTerpilihId', 'areaTerpilihId'
         ));
     }
 
@@ -314,6 +363,10 @@ class ReportController extends Controller
                 $q->where('tech_ident_no', 'like', '%' . $assetCode . '%')
                     ->orWhere('equipment_no', 'like', '%' . $assetCode . '%');
             });
+        }
+
+        if ($request->filled('work_description')) {
+            $query->where('work_description', 'like', '%' . $request->work_description . '%');
         }
 
         if ($request->filled('search')) {
