@@ -794,3 +794,20 @@ penyerahan dan penerimaan, serta catatan.
   `resources/views/tools/partials/_popup-export.blade.php`,
   `tests/Feature/ToolExportTest.php`.
 - Uji: **962 test hijau, 5.334 assertion**; `php artisan view:cache` sukses.
+## PENCARIAN TOOLS DARI KELENGKAPAN - 18/12/2026
+
+- Pencarian Management Tools (`PencarianToolService`) kini mencocokkan juga
+  nama item pada relasi `kelengkapans` tiap alat (`tool_kelengkapans.nama`).
+  Aturan token tetap: semua kata kunci harus cocok (AND), dan satu kata boleh
+  cocok pada kode, nama, deskripsi, kelompok, lokasi, rak, atau kelengkapan.
+- Pencarian dashboard (`/tools?search=...`) dan endpoint saran (`/tools/cari`)
+  sama-sama menemukan alat berdasarkan kelengkapan; contoh ketik "mata bor"
+  atau "charger" akan memunculkan unit yang memiliki komponen tersebut.
+- Urutan relevansi (`terapkanUrutan`) memberi bobot 300 untuk kecocokan
+  kelengkapan (di bawah kode/nama/kelompok/rak), dan `Tool::scopeCari()` ikut
+  mencari relasi kelengkapan.
+- Placeholder pencarian dashboard diperbarui menjadi "Cari kelompok,
+  nama/kode, deskripsi, kelengkapan, lemari, atau rak...".
+- Berkas: `app/Services/PencarianToolService.php`, `app/Models/Tool.php`,
+  `resources/views/tools/index.blade.php`, `tests/Feature/ToolCatalogSearchTest.php`.
+- Uji: **966 test hijau, 5.439 assertion**; `php artisan view:cache` sukses.
