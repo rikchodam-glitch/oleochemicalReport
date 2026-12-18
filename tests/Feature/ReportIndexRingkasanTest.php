@@ -226,7 +226,7 @@ test('panel filter lanjutan berada tepat sebelum tabel dan mempertahankan tangga
         ->and($posisiFilter)->toBeLessThan($posisiTabel);
 
     // Panel filter mengirim tanggal aktif supaya tidak melompat ke hari ini.
-    preg_match('/<details.*?<\/details>/s', $html, $cocok);
+    preg_match('/<details[^>]*id="filter-lanjutan".*?<\/details>/s', $html, $cocok);
 
     expect($cocok[0] ?? '')->toContain('name="tanggal"');
 });
@@ -312,12 +312,14 @@ test('filter lokasi hierarki PT departemen area memfilter laporan', function () 
         ->get('/reports?tanggal=' . $this->tanggal)
         ->assertOk()
         ->assertSee('>Lokasi</p>', false)
-        ->assertSee('data-lokasi-pt="' . $ptA->id . '"', false)
-        ->assertSee('data-lokasi-dept="' . $deptA->id . '"', false)
-        ->assertSee('data-lokasi-area="' . $areaA1->id . '"', false)
+        ->assertSee('id="filter-pt-id"', false)
         ->assertSee('name="pt_id"', false)
-        ->assertSee('name="department_id"', false)
-        ->assertSee('name="area_id"', false)
+        ->assertSee('Semua PT')
+        ->assertSee('PT PTA - PT Alfa')
+        ->assertSee('PT PTB - PT Beta')
+        ->assertSee('Pilih PT terlebih dahulu untuk menampilkan pilihan departemen dan area.')
+        ->assertDontSee('id="filter-department-id"', false)
+        ->assertDontSee('id="filter-area-id"', false)
         ->assertSee('Semua Lokasi')
         ->assertSee('Pekerjaan area alfa satu')
         ->assertSee('Pekerjaan area beta satu');
@@ -326,16 +328,30 @@ test('filter lokasi hierarki PT departemen area memfilter laporan', function () 
         ->get('/reports?tanggal=' . $this->tanggal . '&pt_id=' . $ptA->id)
         ->assertOk()
         ->assertSee('PT PTA - PT Alfa')
+        ->assertSee('id="filter-department-id"', false)
+        ->assertSee('DA - Dept Alfa')
+        ->assertDontSee('DB - Dept Beta')
+        ->assertSee('Pilih departemen untuk menampilkan pilihan area.')
+        ->assertDontSee('id="filter-area-id"', false)
         ->assertSee('Pekerjaan area alfa satu')
         ->assertSee('Pekerjaan area alfa dua')
         ->assertDontSee('Pekerjaan area beta satu');
 
-    $this->actingAs($this->admin)
+    $htmlDept = $this->actingAs($this->admin)
         ->get('/reports?tanggal=' . $this->tanggal . '&department_id=' . $deptA->id)
         ->assertOk()
         ->assertSee('PTA / DA - Dept Alfa')
+        ->assertSee('id="filter-area-id"', false)
+        ->assertSee('AA1 - Area Alfa Satu')
+        ->assertSee('AA2 - Area Alfa Dua')
         ->assertSee('Pekerjaan area alfa satu')
-        ->assertDontSee('Pekerjaan area beta satu');
+        ->assertDontSee('Pekerjaan area beta satu')
+        ->getContent();
+
+    preg_match('/<select name="area_id" id="filter-area-id".*?<\/select>/s', $htmlDept, $selectAreaDept);
+
+    expect($selectAreaDept[0] ?? '')->not->toBe('')
+        ->and($selectAreaDept[0])->not->toContain('AB1 - Area Beta Satu');
 
     $this->actingAs($this->admin)
         ->get('/reports?tanggal=' . $this->tanggal . '&area_id=' . $areaA1->id)
