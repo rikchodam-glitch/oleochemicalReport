@@ -200,7 +200,10 @@ class Tool extends Model
         return $query->where(function (Builder $sub) use ($teks): void {
             $sub->where('name', 'like', '%' . $teks . '%')
                 ->orWhere('code', 'like', '%' . $teks . '%')
-                ->orWhere('note', 'like', '%' . $teks . '%');
+                ->orWhere('note', 'like', '%' . $teks . '%')
+                ->orWhereHas('kelengkapans', function (Builder $kelengkapan) use ($teks): void {
+                    $kelengkapan->where('nama', 'like', '%' . $teks . '%');
+                });
         });
     }
 
