@@ -13,6 +13,7 @@ use App\Models\Asset;
 use App\Models\CmEquipment;
 use App\Models\Company;
 use App\Models\Department;
+use App\Models\EquipmentType;
 use App\Models\FuncLocSyncLog;
 use App\Models\FunctionalLocation;
 use App\Models\Report;
@@ -105,12 +106,11 @@ class AssetController extends Controller
             );
         }
 
-        $companies   = Company::all();
-        $equipmentTypes = Asset::select('equipment_type')
-            ->distinct()
-            ->whereNotNull('equipment_type')
-            ->orderBy('equipment_type')
-            ->pluck('equipment_type');
+        $companies = Company::all();
+
+        EquipmentType::sinkronkanDariAssets();
+        $equipmentTypeBank = EquipmentType::query()->orderBy('name')->get();
+        $equipmentTypes    = $equipmentTypeBank->pluck('name');
 
         // Dropdown lokasi dinamis — hanya diisi jika filter terkait aktif
         $departments = $request->filled('company_id')
@@ -139,7 +139,7 @@ class AssetController extends Controller
             ->count();
 
         return view('assets.index', compact(
-            'assets', 'companies', 'equipmentTypes', 'departments', 'areas', 'subAreas',
+            'assets', 'companies', 'equipmentTypes', 'equipmentTypeBank', 'departments', 'areas', 'subAreas',
             'unlinkedFuncLocCount', 'cmTanpaAsset', 'cariAktif', 'kataKunci'
         ));
     }
@@ -331,6 +331,7 @@ class AssetController extends Controller
         return view('assets.create', [
             'selectedFuncLocId'    => $oldFuncLoc?->id,
             'selectedFuncLocLabel' => $this->funcLocLabel($oldFuncLoc),
+            'opsiEquipType'        => EquipmentType::daftarTersinkron(),
         ]);
     }
 
@@ -365,6 +366,9 @@ class AssetController extends Controller
 
         $funcLoc = FunctionalLocation::findOrFail($validated['funcloc_id']);
 
+        $tipe = EquipmentType::temukanAtauBuat($validated['equipment_type'] ?? null);
+        $validated['equipment_type'] = $tipe?->name;
+
         $data = array_merge($validated, $this->locationFieldsFromFuncLoc($funcLoc));
         $data['data_source'] = 'manual';
 
@@ -394,6 +398,7 @@ class AssetController extends Controller
             'asset'                => $asset,
             'selectedFuncLocId'    => $currentFuncLoc?->id,
             'selectedFuncLocLabel' => $this->funcLocLabel($currentFuncLoc),
+            'opsiEquipType'        => EquipmentType::daftarTersinkron(),
         ]);
     }
 
@@ -441,6 +446,9 @@ class AssetController extends Controller
         }
 
         unset($validated['photos'], $validated['hapus_foto']);
+
+        $tipe = EquipmentType::temukanAtauBuat($validated['equipment_type'] ?? null);
+        $validated['equipment_type'] = $tipe?->name;
 
         $data = array_merge($validated, $this->locationFieldsFromFuncLoc($funcLoc));
         $data['has_equipment_no'] = $asset->equipment_no !== null && $asset->equipment_no !== '';

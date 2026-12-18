@@ -246,3 +246,47 @@ panel Filter dihapus; menerapkan filter lokasi/tipe membawa kata kunci lewat
 isian tersembunyi. Halaman IT Assets mendapat kotak yang sama dengan saran
 perangkat/tipe/plant/lokasi/VLAN. Aturan lengkap ada di
 docs/35-pencarian-asset-dan-it.md.
+## BANK EQUIPMENT TYPE DAN POPUP TAMBAH ASSET (18/12/2026)
+
+- **Bank Equipment Type**: tabel baru `equipment_types` (`id`, `name` unik,
+  timestamps) dengan model `EquipmentType`. Migrasi
+  `2026_12_18_000001_create_equipment_types_table.php` membuat tabel sekaligus
+  mengisi tipe yang sudah ada di `assets.equipment_type` (dibersihkan spasi dan
+  dedupe tanpa membedakan huruf besar/kecil).
+  - `EquipmentType::temukanAtauBuat()` mencari case-insensitive atau membuat
+    baru; `sinkronkanDariAssets()`/`daftarTersinkron()` menjaga bank tetap
+    memuat tipe dari data asset lama/import.
+  - Endpoint `POST /assets/equipment-types`
+    (`assets.equipment-types.store`, `EquipmentTypeController::store`) menolak
+    duplikat case-insensitive. Request JSON/AJAX mendapat balasan 201/422 JSON;
+    submit biasa redirect ke halaman Assets dengan pesan sukses dan membuka
+    kembali popup bank.
+- **Popup Bank Equipment Type**: tombol **Equipment Type** di header halaman
+  Assets membuka popup berisi daftar tipe (tersinkron), kotak **Cari Equipment
+  Type** (filter langsung di daftar), dan form **Tambah** tipe baru via fetch
+  tanpa reload. Tipe baru langsung ditambahkan ke pilihan picker di halaman dan
+  ke dropdown filter.
+- **Equipment Type picker searchable**: komponen
+  `x-equipment-type-picker` (Alpine) memakai input pencarian + daftar pilihan
+  dari Bank dan hidden input `name="equipment_type"` — tidak ada lagi input
+  teks bebas. Bisa diketik untuk mencari, panah atas/bawah + Enter, opsi
+  "— Tanpa Equipment Type —", dan tautan **Kelola Bank Equipment Type**.
+  Dipakai di form Tambah Asset (popup & halaman `/assets/create`) dan Edit
+  Asset. Saat menyimpan/mengubah asset, server mengkanonikkan tipe ke nama bank
+  yang ada (case-insensitive) atau menambah tipe baru ke bank.
+- **Tambah Asset popup**: tombol **Tambah Asset** di halaman Assets kini
+  membuka popup `#modal-tambah-asset` (partial `_form-tambah-asset` yang sama
+  dengan halaman `/assets/create`), lengkap dengan pratinjau Equipment No
+  otomatis, funcloc picker, dan Equipment Type picker. Halaman `/assets/create`
+  tetap tersedia sebagai fallback langsung. Jika validasi gagal, popup terbuka
+  kembali dengan old input.
+- Berkas: `database/migrations/2026_12_18_000001_create_equipment_types_table.php`,
+  `app/Models/EquipmentType.php`, `app/Http/Controllers/EquipmentTypeController.php`,
+  `app/Http/Controllers/AssetController.php`, `routes/web.php`,
+  `resources/views/components/equipment-type-picker.blade.php`,
+  `resources/views/assets/index.blade.php`, `create.blade.php`, `edit.blade.php`,
+  `resources/views/assets/partials/_form-tambah-asset.blade.php`,
+  `_modal-tambah-asset.blade.php`, `_modal-bank-equipment-type.blade.php`,
+  `tests/Feature/EquipmentTypeBankTest.php`.
+- Uji: **971 test hijau, 5.492 assertion**; `php artisan view:cache` sukses.
+  Migrasi baru wajib dijalankan saat deploy.
