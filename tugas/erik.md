@@ -1,20 +1,20 @@
 # Papan Klaim: erik
 
-Diperbarui: 2026-12-17 14:27 WIB
+Diperbarui: 2026-12-18 08:27 WIB
 
-- Cabang aktif: `tugas/erik/export-excel-tools-a4`
-- Mulai: 2026-12-17 14:27
+- Cabang aktif: `tugas/erik/ubah-filter-lanjutan-laporan`
+- Mulai: 2026-12-18 08:27
 - Status: SEDANG DIKERJAKAN
 - Modul/berkas yang disentuh:
-  - app/Exports/ToolsExport.php (baru)
-  - app/Http/Controllers/ToolController.php
-  - routes/web.php
-  - resources/views/tools/index.blade.php
-  - resources/views/tools/partials/_popup-export.blade.php (baru)
-  - tests/Feature/ToolExportTest.php (baru)
-  - docs/33-management-tools.md
-  - tugas/pr-export-excel-tools-a4.md (baru)
-- Catatan: tombol Export di dashboard membuka popup pengaturan (kelompokan Kelompok/Lokasi, kolom wajib Kelompok/Tagging/Nama Alat/Lokasi, checklist variabel opsional); file Excel A4 landscape mengikuti filter aktif dan urutan kolom menyesuaikan pilihan kelompokan.
+  - app/Http/Controllers/ReportController.php
+  - app/Http/Controllers/Traits/ReportExportTrait.php
+  - resources/views/reports/index.blade.php
+  - resources/views/reports/partials/_popup-export.blade.php
+  - tests/Feature/ReportIndexRingkasanTest.php
+  - tests/Feature/ReportFilterLanjutanBaruTest.php (baru)
+  - docs/20-filter-laporan-dan-total-pekerjaan.md
+  - tugas/pr-ubah-filter-lanjutan-laporan.md (baru)
+- Catatan: Filter Lanjutan pakai Cari pekerjaan (work_description), lokasi bertingkat PT>Dept>Area ala Asset, tanpa Tanggal Dari/Sampai; Filter Lanjutan & Filter Tanggal collapsible dengan localStorage; Filter Tanggal jadi rentang dari/sampai opsional dan terpisah dari switch Reguler/Shift + kartu Total/Continue/Done.
 
 ## Riwayat
-- tugas/erik/perbaikan-kelengkapan-keterangan-alat-dan-info-telegram (mulai 2026-12-17 11:03) -> dilanjutkan 2026-12-17 14:27
+- tugas/erik/export-excel-tools-a4 (mulai 2026-12-17 14:27) -> dilanjutkan 2026-12-18 08:27
