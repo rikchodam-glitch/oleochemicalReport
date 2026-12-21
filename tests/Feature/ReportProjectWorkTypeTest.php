@@ -63,7 +63,8 @@ test('wizard Telegram menawarkan tombol ZPM 8 - Project', function () {
     $wizard = app(ReportWizardService::class);
     $chatId = 'uji-project-tombol-001';
 
-    $respons = $wizard->startWizard($chatId, 'Pekerjaan project pemasangan panel baru');
+    $wizard->startWizard($chatId, 'Pekerjaan project pemasangan panel baru');
+    $respons = $wizard->handleCallback($chatId, 'wizard:confirm:tanggal_hari_ini');
     $teks    = $respons['message'] . ' ' . json_encode($respons['keyboard']);
 
     expect($teks)->toContain('classification:zpm8')
@@ -75,6 +76,7 @@ test('pilihan ZPM 8 langsung mengisi jenis pekerjaan Project tanpa step tambahan
     $chatId = 'uji-project-jenis-001';
 
     $wizard->startWizard($chatId, 'Pekerjaan project pemasangan panel baru');
+    $wizard->handleCallback($chatId, 'wizard:confirm:tanggal_hari_ini');
     $respons = $wizard->handleCallback($chatId, 'classification:zpm8');
     $state   = $wizard->getState($chatId);
 

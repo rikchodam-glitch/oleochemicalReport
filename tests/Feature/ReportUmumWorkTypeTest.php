@@ -58,7 +58,8 @@ test('wizard Telegram menawarkan tombol UMUM tepat setelah ZPM 8 - Project', fun
     $wizard = app(ReportWizardService::class);
     $chatId = 'uji-umum-tombol-001';
 
-    $respons  = $wizard->startWizard($chatId, 'Pekerjaan umum membersihkan area gudang');
+    $wizard->startWizard($chatId, 'Pekerjaan umum membersihkan area gudang');
+    $respons  = $wizard->handleCallback($chatId, 'wizard:confirm:tanggal_hari_ini');
     $keyboard = $respons['keyboard'];
 
     $callback = array_map(fn (array $tombol): string => (string) ($tombol['callback_data'] ?? ''), $keyboard);
@@ -74,6 +75,7 @@ test('pilihan UMUM mengisi jenis pekerjaan UMUM tanpa klasifikasi ZPM dan tanpa 
     $chatId = 'uji-umum-jenis-001';
 
     $wizard->startWizard($chatId, 'Pekerjaan umum membersihkan area gudang');
+    $wizard->handleCallback($chatId, 'wizard:confirm:tanggal_hari_ini');
     $respons = $wizard->handleCallback($chatId, 'classification:umum');
     $state   = $wizard->getState($chatId);
 

@@ -333,6 +333,7 @@ test('teks yang menyebut Area tanpa kode alat menawarkan laporan area lewat tomb
 
     // Teks tidak memuat kode alat, tapi menyebut nama Area secara eksplisit.
     $wizard->startWizard($chatId, 'Pengecatan pagar di Area Uji');
+    $wizard->handleCallback($chatId, 'wizard:confirm:tanggal_hari_ini');
     $respons = $wizard->handleCallback($chatId, 'classification:zpm3');
     $teks    = $respons['message'] . ' ' . json_encode($respons['keyboard']);
 
@@ -356,6 +357,7 @@ test('teks yang menyebut Sub Area menawarkan laporan area untuk sub area itu', f
     $chatId = 'uji-lokasi-sub-001';
 
     $wizard->startWizard($chatId, 'Bersihkan saluran di Sub Area Uji');
+    $wizard->handleCallback($chatId, 'wizard:confirm:tanggal_hari_ini');
     $respons = $wizard->handleCallback($chatId, 'classification:zpm3');
     $teks    = $respons['message'] . ' ' . json_encode($respons['keyboard']);
 
@@ -374,6 +376,7 @@ test('teks tanpa sebutan lokasi tidak menambah tombol pintasan area', function (
     $chatId = 'uji-lokasi-kosong-001';
 
     $wizard->startWizard($chatId, 'Perbaikan pompa transfer');
+    $wizard->handleCallback($chatId, 'wizard:confirm:tanggal_hari_ini');
     $respons = $wizard->handleCallback($chatId, 'classification:zpm3');
     $teks    = $respons['message'] . ' ' . json_encode($respons['keyboard']);
 
@@ -387,6 +390,7 @@ test('nama lokasi yang hanya ada di hierarki FuncLoc juga ditawarkan sebagai pin
     // "Section Uji" HANYA ada sebagai nama node FuncLoc (tidak ada di tabel
     // master area/sub area) — kasus nyata seperti "Main Office".
     $wizard->startWizard($chatId, 'Pengecekan scanner di Section Uji');
+    $wizard->handleCallback($chatId, 'wizard:confirm:tanggal_hari_ini');
     $respons = $wizard->handleCallback($chatId, 'classification:zpm3');
     $teks    = $respons['message'] . ' ' . json_encode($respons['keyboard']);
 
@@ -421,6 +425,7 @@ test('hirarki pemilihan equipment menampilkan alat yang belum diisi Equipment Ty
     ]);
 
     $wizard->startWizard($chatId, 'Cek alat tanpa tipe');
+    $wizard->handleCallback($chatId, 'wizard:confirm:tanggal_hari_ini');
 
     $respons = $wizard->handleCallback($chatId, 'funcloc_assets:' . $this->flSection->id);
     $teks    = $respons['message'] . ' ' . json_encode($respons['keyboard']);
@@ -436,6 +441,7 @@ test('jenis pekerjaan IT tidak lagi membatasi pilihan equipment ke perangkat IT 
 
     // Aset industri uji punya tech_ident_no 6010MO01 (bukan perangkat IT).
     $wizard->startWizard($chatId, 'Perbaikan motor pompa 6010MO01');
+    $wizard->handleCallback($chatId, 'wizard:confirm:tanggal_hari_ini');
     $wizard->handleCallback($chatId, 'classification:zpm1');
 
     $respons = $wizard->handleCallback($chatId, 'jenis_pekerjaan:IT');
@@ -457,20 +463,28 @@ test('jenis pekerjaan IT tidak lagi membatasi pilihan equipment ke perangkat IT 
         ->and($isItPool->invoke($wizard, ['jenis_pekerjaan' => 'Mekanik']))->toBeFalse();
 });
 
-test('tombol Buat Laporan membuka wizard dengan alat terkunci dan langsung ke jenis pekerjaan', function () {
+test('tombol Buat Laporan membuka wizard dengan alat terkunci dan konfirmasi tanggal lebih dulu', function () {
     $wizard = app(ReportWizardService::class);
     $chatId = 'info-uji-001';
 
     $respons = $wizard->startWizardForAsset($chatId, $this->asset);
 
     expect($respons['message'])->toContain('dimulai')
-        ->and($respons['message'])->toContain('klasifikasi pekerjaan');
+        ->and($respons['message'])->toContain('Apakah anda ingin menggunakan tanggal');
 
     $state = $wizard->getState($chatId);
 
     expect($state['equipment_id'])->toBe($this->asset->id)
         ->and($state['equipment_ident'])->toBe('6010MO01')
-        ->and($state['step'])->toBe('work_classification');
+        ->and($state['step'])->toBe('date_confirmation');
+
+    // Konfirmasi tanggal hari ini -> pilih klasifikasi pekerjaan.
+    $konfirmasi = $wizard->handleCallback($chatId, 'wizard:confirm:tanggal_hari_ini');
+
+    expect($konfirmasi['message'])->toContain('dimulai')
+        ->and($konfirmasi['message'])->toContain('klasifikasi pekerjaan')
+        ->and($wizard->getState($chatId)['step'])->toBe('work_classification')
+        ->and($wizard->getState($chatId)['report_date'])->toBe(now()->toDateString());
 
     // Klasifikasi ZPM 1 -> pilih jenis pekerjaan.
     $jenis = $wizard->handleCallback($chatId, 'classification:zpm1');

@@ -133,14 +133,24 @@ trait WizardStepHandlerTrait
             $keyboard[] = $navButton;
         }
 
+        $pesan = "Laporan diterima.\n\nSebelum mencari equipment, pilih klasifikasi pekerjaan untuk laporan ini:";
+
+        if (! empty($state['started_from_info'])) {
+            $label = trim((string) ($state['equipment_ident'] ?? ''));
+
+            if ($label !== '') {
+                $pesan = "Laporan untuk *{$label}* dimulai.\n\n" . $pesan;
+            }
+        }
+
         return [
-            'message'  => "Laporan diterima.\n\nSebelum mencari equipment, pilih klasifikasi pekerjaan untuk laporan ini:",
+            'message'  => $pesan,
             'keyboard' => $keyboard,
         ];
     }
 
     /**
-     * Bangun pertanyaan konfirmasi tanggal jika teknisi menulis tanggal hari ini.
+     * Bangun pertanyaan konfirmasi tanggal efektif laporan (default hari ini).
      *
      * @param  array $state State wizard saat ini
      * @return array Respons dengan tombol Ya, Kembali, Batal
@@ -148,9 +158,18 @@ trait WizardStepHandlerTrait
     protected function buildDateConfirmationPrompt(array $state): array
     {
         $tanggal = $this->formatIndonesianDayDate(now()->toDateString());
+        $pesan   = "Apakah anda ingin menggunakan tanggal {$tanggal} atau yang lain?\nSilahkan tulis tanggal yang anda inginkan";
+
+        if (! empty($state['started_from_info'])) {
+            $label = trim((string) ($state['equipment_ident'] ?? ''));
+
+            if ($label !== '') {
+                $pesan = "Laporan untuk *{$label}* dimulai.\n\n" . $pesan;
+            }
+        }
 
         return [
-            'message'  => "Apakah anda ingin menggunakan tanggal {$tanggal} atau yang lain?\nSilahkan tulis tanggal yang anda inginkan",
+            'message'  => $pesan,
             'keyboard' => [
                 ['text' => 'Ya, ' . $tanggal, 'callback_data' => 'wizard:confirm:tanggal_hari_ini'],
                 ['text' => 'Kembali', 'callback_data' => 'wizard:back'],
