@@ -336,6 +336,62 @@ trait WizardUtilityTrait
     }
 
     /**
+     * Format tanggal Y-m-d menjadi nama hari + d/m/Y (contoh: Senin 21/12/2026).
+     *
+     * @param  string $dateString Tanggal dalam format Y-m-d
+     * @return string             Hari dan tanggal format Indonesia
+     */
+    protected function formatIndonesianDayDate(string $dateString): string
+    {
+        $namaHari = [
+            0 => 'Minggu', 1 => 'Senin', 2 => 'Selasa', 3 => 'Rabu',
+            4 => 'Kamis', 5 => 'Jumat', 6 => 'Sabtu',
+        ];
+
+        $date = Carbon::parse($dateString);
+
+        return ($namaHari[$date->dayOfWeek] ?? '') . ' ' . $date->format('d/m/Y');
+    }
+
+    /**
+     * Buang penulisan tanggal laporan dari teks awal teknisi agar deskripsi
+     * di website, broadcast, dan pesan sukses hanya berisi isi pekerjaan.
+     * Mengembalikan string kosong jika teks hanya berisi tanggal.
+     */
+    public function stripDateFromText(string $text): string
+    {
+        $asli = trim($text);
+
+        if ($asli === '') {
+            return '';
+        }
+
+        $bulanMap     = $this->indonesianMonthMap();
+        $bulanPattern = implode('|', array_keys($bulanMap));
+
+        $pola = [
+            '/\bkemarin\b/iu',
+            '/\bhari\s*ini\b/iu',
+            '/\b\d{1,2}[\/\-]\d{1,2}[\/\-]\d{2,4}\b/',
+            '/\b\d{1,2}[\/\-\s]+(?:' . $bulanPattern . ')[\/\-\s]+\d{2,4}\b/iu',
+            '/\b(?:' . $bulanPattern . ')\s+\d{1,2}\s+\d{2,4}\b/iu',
+        ];
+
+        foreach ($pola as $regex) {
+            $hasil   = preg_replace($regex, ' ', $text, 1, $jumlah);
+            $jumlah  = (int) $jumlah;
+
+            if ($jumlah > 0) {
+                $bersih = preg_replace('/\s+/', ' ', (string) $hasil) ?? '';
+
+                return trim($bersih, " \t\n\r\0\x0B,.;:/-");
+            }
+        }
+
+        return $asli;
+    }
+
+    /**
      * Format tanggal Y-m-d ke string Bahasa Indonesia yang ramah-baca.
      * Contoh: "2026-07-01" -> "1 Juli 2026".
      *

@@ -130,6 +130,7 @@ class ReportWizardService
 
     /** Step ID — digunakan sebagai konstanta agar tidak typo. */
     const STEP_INITIAL             = 'initial';
+    const STEP_DATE_CONFIRMATION   = 'date_confirmation';
     const STEP_WORK_CLASSIFICATION = 'work_classification';
     const STEP_JENIS_PEKERJAAN     = 'jenis_pekerjaan';
     // Khusus laporan lanjutan: tawaran mengisi tanggal sebelum masuk alur biasa.
@@ -196,9 +197,16 @@ class ReportWizardService
      */
     public function startWizard(string $chatId, string $text, ?string $photoFileId = null): array
     {
+        $dateResult  = $this->parseDateFromText($text);
+        $teksLaporan = $this->stripDateFromText($text);
+
+        if ($teksLaporan === '') {
+            $teksLaporan = trim($text);
+        }
+
         $this->destroyWizard($chatId);
 
-        $state = $this->createInitialState($chatId, $text);
+        $state = $this->createInitialState($chatId, $teksLaporan);
 
         if ($photoFileId) {
             // Guard: tolak raw file_id Telegram yang belum di-download.
@@ -215,7 +223,7 @@ class ReportWizardService
 
         // Analisa teks awal dengan AI untuk ekstrak area, equipment,
         // durasi, root cause — hasil digunakan di step-step berikutnya
-        $analysis             = $this->aiService->analyzeReportText($text);
+        $analysis             = $this->aiService->analyzeReportText($teksLaporan);
         $state['ai_analysis'] = $analysis;
 
         // Deteksi tanggal laporan dari teks awal (mendukung "kemarin", format
@@ -223,7 +231,6 @@ class ReportWizardService
         // tidak terdeteksi atau di luar rentang valid — saveReport() akan
         // fallback ke hari ini. 'status' dipakai appendDateConfirmationNote()
         // untuk menentukan notifikasi apa yang perlu ditampilkan ke teknisi.
-        $dateResult                  = $this->parseDateFromText($text);
         $state['report_date']        = $dateResult['date'];
         $state['report_date_status'] = $dateResult['status'];
 
@@ -232,6 +239,14 @@ class ReportWizardService
         }
         if (!empty($analysis['parsed_root_cause'])) {
             $state['root_cause'] = $analysis['parsed_root_cause'];
+        }
+
+        // Tanggal hari ini yang ditulis eksplisit perlu dikonfirmasi lebih dulu.
+        if ($dateResult['status'] === 'ok' && $dateResult['date'] === now()->toDateString()) {
+            $state['step'] = self::STEP_DATE_CONFIRMATION;
+            $this->saveState($chatId, $state);
+
+            return $this->buildDateConfirmationPrompt($state);
         }
 
         // Step paling awal wizard: teknisi wajib memilih klasifikasi pekerjaan
@@ -456,6 +471,9 @@ class ReportWizardService
         }
 
         switch ($state['step']) {
+            case self::STEP_DATE_CONFIRMATION:
+                return $this->handleDateConfirmationInput($chatId, $text, $state);
+
             case self::STEP_CONTINUATION_DATE:
                 return $this->handleContinuationDateInput($chatId, $text, $state);
 
