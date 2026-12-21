@@ -140,6 +140,64 @@ trait WizardStepHandlerTrait
     }
 
     /**
+     * Bangun pertanyaan konfirmasi tanggal jika teknisi menulis tanggal hari ini.
+     *
+     * @param  array $state State wizard saat ini
+     * @return array Respons dengan tombol Ya, Kembali, Batal
+     */
+    protected function buildDateConfirmationPrompt(array $state): array
+    {
+        $tanggal = $this->formatIndonesianDayDate(now()->toDateString());
+
+        return [
+            'message'  => "Apakah anda ingin menggunakan tanggal {$tanggal} atau yang lain?\nSilahkan tulis tanggal yang anda inginkan",
+            'keyboard' => [
+                ['text' => 'Ya, ' . $tanggal, 'callback_data' => 'wizard:confirm:tanggal_hari_ini'],
+                ['text' => 'Kembali', 'callback_data' => 'wizard:back'],
+                ['text' => 'Batal', 'callback_data' => 'wizard:cancel_wizard'],
+            ],
+        ];
+    }
+
+    /**
+     * Proses tanggal lain yang diketik teknisi pada STEP_DATE_CONFIRMATION.
+     *
+     * @param  string $chatId Chat ID Telegram
+     * @param  string $text   Teks tanggal dari teknisi
+     * @param  array  $state  State wizard
+     * @return array Respons prompt klasifikasi atau prompt ulang tanggal
+     */
+    protected function handleDateConfirmationInput(string $chatId, string $text, array $state): array
+    {
+        $hasil = $this->parseDateFromText($text);
+
+        if ($hasil['status'] === 'ok' && ! empty($hasil['date'])) {
+            $state['report_date']        = $hasil['date'];
+            $state['report_date_status'] = $hasil['date'] === now()->toDateString() ? 'today' : 'ok';
+            $state['step']               = self::STEP_WORK_CLASSIFICATION;
+            $this->saveState($chatId, $state);
+
+            $respons = $this->buildWorkClassificationPrompt($state);
+            $respons['message'] = '_Tanggal laporan diset: '
+                . $this->formatIndonesianDayDate($hasil['date']) . "._\n\n" . $respons['message'];
+
+            return $respons;
+        }
+
+        $alasan = match ($hasil['status']) {
+            'future'           => 'Tanggal itu ada di masa depan, jadi belum bisa dipakai.',
+            'too_old'          => 'Tanggal itu terlalu lama (maksimal ' . self::REPORT_DATE_MAX_BACKDATE_DAYS . ' hari ke belakang).',
+            'invalid_calendar' => 'Tanggal itu tidak ada di kalender.',
+            default            => 'Tanggal tidak terbaca.',
+        };
+
+        $prompt = $this->buildDateConfirmationPrompt($state);
+        $prompt['message'] = $alasan . "\n\n" . $prompt['message'];
+
+        return $prompt;
+    }
+
+    /**
      * Bangun pesan prompt pilihan jenis pekerjaan: EI, Mekanik, atau IT.
      * Ditampilkan setelah teknisi memilih klasifikasi ZPM 1 atau ZPM 6.
      * Callback_data mengikuti pola 'jenis_pekerjaan:<kode>', ditangani

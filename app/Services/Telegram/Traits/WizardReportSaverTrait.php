@@ -296,10 +296,18 @@ trait WizardReportSaverTrait
             $photoDocumentation    = $this->filterValidLocalPhotoPaths($state['photo_documentation'] ?? []);
             $photoHygieneClearance = $this->filterValidLocalPhotoPaths($state['photo_hygiene_clearance'] ?? []);
 
-            // Data laporan yang dipakai bersama oleh laporan utama dan laporan kolaborator
+            // Data laporan yang dipakai bersama oleh laporan utama dan laporan kolaborator.
+            // Buang penulisan tanggal dari deskripsi (jaring pengaman juga untuk
+            // sesi lama): website, broadcast, dan pesan sukses hanya memuat isi pekerjaan.
+            $teksDeskripsi = $this->stripDateFromText((string) ($state['text'] ?? ''));
+
+            if ($teksDeskripsi === '') {
+                $teksDeskripsi = trim((string) ($state['text'] ?? ''));
+            }
+
             $dataLaporan = [
                 'report_date'             => $reportDate,
-                'work_description'        => $state['text'],
+                'work_description'        => $teksDeskripsi,
                 'asset_id'                => $state['equipment_id'] ?? null,
                 // Kunci equipment untuk Condition Monitoring adalah Tech Ident No
                 // (assets.tech_ident_no), BUKAN equipment_no. Tanpa baris ini
@@ -431,7 +439,7 @@ trait WizardReportSaverTrait
             $equipmentLabel = $this->equipmentLabel($state);
             $duration       = $this->formatDuration($state['work_duration_minutes'] ?? 0);
             $formattedDate  = $this->formatIndonesianDate($reportDate);
-            $descShort      = $this->escapeMarkdown(Str::limit((string) ($state['text'] ?? '-'), 200));
+            $descShort      = $this->escapeMarkdown(Str::limit($teksDeskripsi !== '' ? $teksDeskripsi : '-', 200));
             $rootCauseShort = $this->escapeMarkdown(Str::limit($state['root_cause'] ?? '-', 80));
             $findingShort   = $this->escapeMarkdown(Str::limit($state['finding'] ?? '-', 80));
             $submittedAt    = $report->submitted_at?->format('d/m/Y H:i') ?? now()->format('d/m/Y H:i');

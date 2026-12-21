@@ -815,6 +815,23 @@ trait WizardCallbackHandlerTrait
             case 'multi_done':
                 return $this->advanceToWorkDuration($chatId, $state);
 
+            // Konfirmasi tanggal laporan hari ini pada STEP_DATE_CONFIRMATION.
+            case 'tanggal_hari_ini':
+                if ($state['step'] !== self::STEP_DATE_CONFIRMATION) {
+                    return $this->errorResponse('Tombol tanggal tidak sesuai langkah saat ini.');
+                }
+
+                $state['report_date']        = now()->toDateString();
+                $state['report_date_status'] = 'today';
+                $state['step']               = self::STEP_WORK_CLASSIFICATION;
+                $this->saveState($chatId, $state);
+
+                $respons = $this->buildWorkClassificationPrompt($state);
+                $respons['message'] = '_Tanggal laporan memakai '
+                    . $this->formatIndonesianDayDate($state['report_date']) . "._\n\n" . $respons['message'];
+
+                return $respons;
+
             // Khusus laporan lanjutan: tombol "Pakai Hari Ini" pada
             // STEP_CONTINUATION_DATE. Dipakai bila teknisi melewati isian tanggal.
             case 'lanjutan_tanggal_hari_ini':
@@ -1837,6 +1854,9 @@ trait WizardCallbackHandlerTrait
         switch ($step) {
             case self::STEP_WORK_CLASSIFICATION:
                 return $this->buildWorkClassificationPrompt($state);
+
+            case self::STEP_DATE_CONFIRMATION:
+                return $this->buildDateConfirmationPrompt($state);
 
             case self::STEP_JENIS_PEKERJAAN:
                 return $this->buildJenisPekerjaanPrompt($state);
