@@ -241,8 +241,13 @@ class ReportWizardService
             $state['root_cause'] = $analysis['parsed_root_cause'];
         }
 
-        // Tanggal hari ini yang ditulis eksplisit perlu dikonfirmasi lebih dulu.
-        if ($dateResult['status'] === 'ok' && $dateResult['date'] === now()->toDateString()) {
+        // Setiap laporan yang efektif bertanggal hari ini (tidak menulis tanggal,
+        // menulis tanggal hari ini, atau tanggal yang tidak valid) perlu
+        // dikonfirmasi lebih dulu. Tanggal lampau valid langsung dipakai.
+        $perluKonfirmasiTanggal = $dateResult['date'] === null
+            || $dateResult['date'] === now()->toDateString();
+
+        if ($perluKonfirmasiTanggal) {
             $state['step'] = self::STEP_DATE_CONFIRMATION;
             $this->saveState($chatId, $state);
 
@@ -292,13 +297,10 @@ class ReportWizardService
             $state['area_code'] = Area::find($asset->area_id)?->code;
         }
 
-        $state['step'] = self::STEP_WORK_CLASSIFICATION;
+        $state['step'] = self::STEP_DATE_CONFIRMATION;
         $this->saveState($chatId, $state);
 
-        $respons    = $this->buildWorkClassificationPrompt($state);
-        $respons['message'] = "Laporan untuk *" . $label . "* dimulai.\n\n" . $respons['message'];
-
-        return $respons;
+        return $this->buildDateConfirmationPrompt($state);
     }
 
     /**

@@ -107,6 +107,54 @@ test('mengetik tanggal lain pada konfirmasi memakai tanggal tersebut, input tida
     expect($batal['message'])->toContain('Batalkan laporan ini?');
 });
 
+test('laporan tanpa tanggal tetap menampilkan pertanyaan konfirmasi tanggal', function () {
+    $tanggalTampil = tanggalHariIniUji();
+
+    $respons = $this->wizard->startWizard($this->chatId, 'Perbaikan pompa transfer');
+    $state   = $this->wizard->getState($this->chatId);
+
+    expect($respons['message'])
+        ->toContain("Apakah anda ingin menggunakan tanggal {$tanggalTampil} atau yang lain?")
+        ->toContain('Silahkan tulis tanggal yang anda inginkan')
+        ->and(json_encode($respons['keyboard']))->toContain('wizard:confirm:tanggal_hari_ini')
+        ->and($state['step'])->toBe(ReportWizardService::STEP_DATE_CONFIRMATION)
+        ->and($state['text'])->toBe('Perbaikan pompa transfer')
+        ->and($state['report_date'])->toBeNull()
+        ->and($state['report_date_status'])->toBe('not_detected');
+
+    $ya = $this->wizard->handleCallback($this->chatId, 'wizard:confirm:tanggal_hari_ini');
+    $stateYa = $this->wizard->getState($this->chatId);
+
+    expect($stateYa['step'])->toBe(ReportWizardService::STEP_WORK_CLASSIFICATION)
+        ->and($stateYa['report_date'])->toBe(now()->toDateString())
+        ->and($stateYa['report_date_status'])->toBe('today')
+        ->and($ya['message'])->toContain('klasifikasi pekerjaan');
+
+    // Mulai lagi tanpa tanggal, lalu ketik tanggal lain pada konfirmasi.
+    $this->wizard->startWizard($this->chatId, 'Perbaikan pompa transfer');
+    $lain = $this->wizard->handleTextInput($this->chatId, now()->subDay()->format('d/m/Y'));
+    $stateLain = $this->wizard->getState($this->chatId);
+
+    expect($stateLain['step'])->toBe(ReportWizardService::STEP_WORK_CLASSIFICATION)
+        ->and($stateLain['report_date'])->toBe(now()->subDay()->toDateString())
+        ->and($stateLain['report_date_status'])->toBe('ok')
+        ->and($stateLain['text'])->toBe('Perbaikan pompa transfer')
+        ->and($lain['message'])->toContain('Tanggal laporan diset:');
+});
+
+test('laporan dengan tanggal tidak valid tetap menampilkan pertanyaan konfirmasi tanggal', function () {
+    $besok = now()->addDay()->format('d/m/Y');
+
+    $respons = $this->wizard->startWizard($this->chatId, $besok . ' laporan teknisi');
+    $state   = $this->wizard->getState($this->chatId);
+
+    expect($respons['message'])->toContain('Apakah anda ingin menggunakan tanggal')
+        ->and($state['step'])->toBe(ReportWizardService::STEP_DATE_CONFIRMATION)
+        ->and($state['text'])->toBe('laporan teknisi')
+        ->and($state['report_date'])->toBeNull()
+        ->and($state['report_date_status'])->toBe('future');
+});
+
 test('tanggal selain hari ini langsung dipakai tanpa pertanyaan dan dibuang dari deskripsi', function () {
     $kemarin = now()->subDay();
 

@@ -98,6 +98,7 @@ test('tombol batalkan meminta konfirmasi YAKIN atau TIDAK', function () {
     $wizard = app(ReportWizardService::class);
 
     $wizard->startWizard($this->chatId, 'Perbaikan pompa transfer');
+    $wizard->handleCallback($this->chatId, 'wizard:confirm:tanggal_hari_ini');
     $wizard->handleCallback($this->chatId, 'classification:zpm3');
 
     $stepSebelum  = $wizard->getState($this->chatId)['step'];
@@ -132,6 +133,7 @@ test('tombol Batalkan pada konfirmasi Step 8 juga memakai konfirmasi YAKIN atau 
     $wizard = app(ReportWizardService::class);
 
     $wizard->startWizard($this->chatId, 'Perbaikan pompa transfer');
+    $wizard->handleCallback($this->chatId, 'wizard:confirm:tanggal_hari_ini');
     $wizard->handleCallback($this->chatId, 'classification:zpm3');
 
     $respons = $wizard->handleCallback($this->chatId, 'wizard:confirm:cancel_report');
