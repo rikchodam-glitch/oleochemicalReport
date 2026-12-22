@@ -27,6 +27,13 @@
 @endsection
 
 @section('content')
+    <style>
+        .func-tree-row { padding-left: calc(0.75rem + min(var(--indent, 0px), 2.25rem)); }
+        @media (min-width: 768px) {
+            .func-tree-row { padding-left: calc(1.25rem + var(--indent, 0px)); }
+        }
+    </style>
+
     <!-- Stat Cards -->
     <div class="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
         <x-stat-card label="Total FuncLoc" :value="$stats['total']" icon="box" />
@@ -112,7 +119,7 @@
                 </button>
             </div>
 
-            <div class="flex items-center gap-3 px-5 py-3 bg-slate-50 border-b border-slate-100 text-xs font-medium text-slate-500 uppercase tracking-wide">
+            <div class="hidden items-center gap-3 px-5 py-3 bg-slate-50 border-b border-slate-100 text-xs font-medium text-slate-500 uppercase tracking-wide md:flex">
                 <div class="w-5 shrink-0"></div>
                 <div class="w-40 shrink-0">Code</div>
                 <div class="flex-1">Nama</div>
@@ -135,12 +142,66 @@
             $rows = $items->map(fn ($item) => view('func-locs.partials._row-cells', ['item' => $item])->render())->all();
         @endphp
 
-        <x-data-table
-            :headers="['Code', 'Nama', 'Level', 'Asset', 'Laporan', 'Status', 'Aksi']"
-            :rows="$rows"
-            :searchable="false"
-            empty-message="Tidak ada Functional Location yang cocok dengan filter."
-        />
+        <div class="hidden md:block">
+            <x-data-table
+                :headers="['Code', 'Nama', 'Level', 'Asset', 'Laporan', 'Status', 'Aksi']"
+                :rows="$rows"
+                :searchable="false"
+                empty-message="Tidak ada Functional Location yang cocok dengan filter."
+            />
+        </div>
+
+        {{-- Tampilan smartphone hasil filter: card ringkas dengan seluruh informasi. --}}
+        <div class="overflow-hidden rounded-xl border border-slate-200 bg-white md:hidden" data-tabel-funcloc-mobile>
+            <div class="divide-y divide-slate-100">
+                @forelse($items as $item)
+                    <div class="px-4 py-3">
+                        <div class="flex items-start justify-between gap-2">
+                            <div class="min-w-0">
+                                <a href="{{ route('locations.show', $item) }}" title="Buka detail lokasi {{ $item->name }}"
+                                   class="font-mono text-xs font-medium text-teal-700 hover:underline">{{ $item->code }}</a>
+                                <a href="{{ route('locations.show', $item) }}" title="Buka detail lokasi {{ $item->code }}"
+                                   class="mt-0.5 block break-words text-sm font-semibold text-slate-900 hover:text-teal-700 hover:underline">{{ $item->name }}</a>
+                            </div>
+                            <x-status-badge :status="$item->is_active ? 'active' : 'inactive'" :label="$item->is_active ? 'Aktif' : 'Nonaktif'" />
+                        </div>
+
+                        <div class="mt-2 flex flex-wrap items-center gap-1.5 text-[11px]">
+                            <span class="inline-flex rounded bg-slate-100 px-2 py-0.5 font-medium text-slate-700">{{ $item->level_label }}</span>
+                            <span class="text-slate-600">{{ $item->assets_total ?? $item->assets_count }} asset</span>
+                            <a href="{{ route('locations.show', $item) }}"
+                               title="Lihat {{ $item->reports_total ?? $item->reports_count }} laporan di lokasi ini"
+                               class="font-medium text-teal-700 hover:underline">
+                                {{ $item->reports_total ?? $item->reports_count }} laporan
+                            </a>
+                        </div>
+
+                        <div class="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1.5 border-t border-slate-100 pt-2">
+                            <a href="{{ route('func-locs.create', ['parent_id' => $item->id]) }}" class="text-xs font-medium text-blue-600 hover:text-blue-700">Tambah Anak</a>
+                            <a href="{{ route('func-locs.move', $item) }}" class="text-xs font-medium text-indigo-600 hover:text-indigo-700">Pindah</a>
+                            <a href="{{ route('func-locs.edit', $item) }}" class="text-xs font-medium text-slate-600 hover:text-slate-900">Edit</a>
+                            @if($item->is_active)
+                                <form method="POST" action="{{ route('func-locs.destroy', $item) }}" class="inline"
+                                      onsubmit="return confirm('Nonaktifkan node {{ $item->code }}?')">
+                                    @csrf
+                                    @method('DELETE')
+                                    <button type="submit" class="text-xs font-medium text-amber-600 hover:text-amber-700">Nonaktifkan</button>
+                                </form>
+                            @else
+                                <form method="POST" action="{{ route('func-locs.force-destroy', $item) }}" class="inline"
+                                      onsubmit="return confirm('Hapus PERMANEN node {{ $item->code }} beserta seluruh subtree-nya? Tindakan ini tidak dapat dibatalkan.')">
+                                    @csrf
+                                    @method('DELETE')
+                                    <button type="submit" class="text-xs font-medium text-red-600 hover:text-red-700">Hapus</button>
+                                </form>
+                            @endif
+                        </div>
+                    </div>
+                @empty
+                    <p class="px-4 py-8 text-center text-sm text-slate-400">Tidak ada Functional Location yang cocok dengan filter.</p>
+                @endforelse
+            </div>
+        </div>
     @endif
 
     <!-- Modal Sinkronisasi FuncLoc dari Asset -->

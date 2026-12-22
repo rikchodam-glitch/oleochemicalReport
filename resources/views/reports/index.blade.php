@@ -602,9 +602,9 @@
      Tabel fokus pekerjaan: pekerjaan di depan, teknisi di sampingnya
 ============================================================ --}}
 <div class="bg-white rounded-xl border border-slate-200 overflow-hidden">
-    <div class="overflow-x-auto">
-        <table class="w-full min-w-[960px] text-sm">
-            <thead>
+    <div class="overflow-x-auto max-md:overflow-visible">
+        <table class="block w-full text-sm md:table md:min-w-[960px]" data-tabel-laporan>
+            <thead class="hidden md:table-header-group">
                 <tr class="bg-slate-50 border-b border-slate-100">
                     <th class="text-left text-xs font-medium text-slate-500 uppercase tracking-wide px-5 py-3">Pekerjaan</th>
                     <th class="text-left text-xs font-medium text-slate-500 uppercase tracking-wide px-5 py-3 whitespace-nowrap">Teknisi</th>
@@ -617,7 +617,7 @@
                     @endif
                 </tr>
             </thead>
-            <tbody class="divide-y divide-slate-50">
+            <tbody class="block divide-y divide-slate-100 md:table-row-group md:divide-slate-50">
                 @php $kolaborasiPerLaporan = []; @endphp
                 @forelse($reports as $report)
                     @php
@@ -673,13 +673,13 @@
                     @endphp
                     {{-- Penanda baris (id laporan) untuk telusur dan pengujian; kode
                          laporan sendiri tidak lagi ditampilkan di tabel ini. --}}
-                    <tr class="hover:bg-slate-50 transition-colors cursor-pointer"
+                    <tr class="grid cursor-pointer grid-cols-2 gap-x-3 gap-y-2 px-4 py-3 transition-colors hover:bg-slate-50 md:table-row md:p-0"
                         data-laporan-id="{{ $report->id }}"
                         data-buka-tab="{{ route('reports.show', $report) }}"
                         onclick="window.location='{{ route('reports.show', $report) }}'">
 
                         {{-- Pekerjaan: kolom utama --}}
-                        <td class="px-5 py-3.5 align-top">
+                        <td class="col-span-2 block min-w-0 px-0 py-0 align-top md:table-cell md:px-5 md:py-3.5">
                             <p class="text-slate-800 text-sm font-medium leading-snug whitespace-normal break-words">
                                 {{ $report->work_description ?: '(tanpa deskripsi pekerjaan)' }}
                             </p>
@@ -705,7 +705,8 @@
                         </td>
 
                         {{-- Teknisi + daftar kolaborator --}}
-                        <td class="px-5 py-3.5 align-top">
+                        <td class="col-span-2 block min-w-0 px-0 py-0 align-top md:table-cell md:px-5 md:py-3.5">
+                            <span class="mb-0.5 block text-[10px] font-semibold uppercase tracking-wide text-slate-400 md:hidden">Teknisi</span>
                             <p class="text-sm font-semibold text-slate-700 leading-snug">
                                 {{ $report->technician?->name ?? '-' }}
                             </p>
@@ -733,7 +734,8 @@
 
 
                         {{-- Jenis pekerjaan --}}
-                        <td class="px-4 py-3.5 align-top text-center">
+                        <td class="col-span-1 block min-w-0 px-0 py-0 align-top md:table-cell md:px-4 md:py-3.5 md:text-center">
+                            <span class="mb-0.5 block text-[10px] font-semibold uppercase tracking-wide text-slate-400 md:hidden">Jenis</span>
                             @if($report->jenis_pekerjaan)
                                 <span class="inline-flex px-2 py-0.5 rounded-md text-xs font-medium border" style="{{ $jColor }}">
                                     {{ $report->jenis_pekerjaan }}
@@ -751,7 +753,8 @@
 
                         {{-- Status pekerjaan: Done (selesai) / Continue (belum selesai) /
                              Perlu Diperiksa. Badge diklik untuk memfilter tabel ke status itu. --}}
-                        <td class="px-4 py-3.5 align-top text-center whitespace-nowrap">
+                        <td class="col-span-1 block min-w-0 px-0 py-0 align-top md:table-cell md:px-4 md:py-3.5 md:text-center md:whitespace-nowrap">
+                            <span class="mb-0.5 block text-[10px] font-semibold uppercase tracking-wide text-slate-400 md:hidden">Status</span>
                             @php
                                 $statusLencana = [
                                     'completed'    => ['teks' => 'Done',            'kelas' => 'bg-teal-50 text-teal-700 border-teal-100'],
@@ -773,7 +776,8 @@
                         </td>
 
                         {{-- Lokasi / alat --}}
-                        <td class="px-4 py-3.5 align-top whitespace-nowrap">
+                        <td class="col-span-2 block min-w-0 px-0 py-0 align-top md:table-cell md:px-4 md:py-3.5 md:whitespace-nowrap">
+                            <span class="mb-0.5 block text-[10px] font-semibold uppercase tracking-wide text-slate-400 md:hidden">Lokasi / Alat</span>
                             @if($report->functionalLocation)
                                 <a href="{{ route('locations.show', $report->functionalLocation) }}"
                                    onclick="event.stopPropagation()"
@@ -828,7 +832,8 @@
                         </td>
 
                         {{-- Waktu & foto --}}
-                        <td class="px-4 py-3.5 align-top whitespace-nowrap">
+                        <td class="col-span-2 block min-w-0 px-0 py-0 align-top md:table-cell md:px-4 md:py-3.5 md:whitespace-nowrap">
+                            <span class="mb-0.5 block text-[10px] font-semibold uppercase tracking-wide text-slate-400 md:hidden">Waktu &amp; Foto</span>
                             @if($report->time_range)
                                 <p class="text-xs text-slate-600">{{ $report->time_range }}</p>
                             @endif
@@ -843,15 +848,16 @@
                         </td>
 
                         @if($tampilKolomTanggal)
-                            <td class="px-4 py-3.5 align-top whitespace-nowrap text-xs text-slate-600">
+                            <td class="col-span-2 block min-w-0 px-0 py-0 align-top text-xs text-slate-600 md:table-cell md:px-4 md:py-3.5 md:whitespace-nowrap">
+                                <span class="mb-0.5 block text-[10px] font-semibold uppercase tracking-wide text-slate-400 md:hidden">Tanggal</span>
                                 {{ $report->report_date?->format('d/m/Y') ?? '-' }}
                             </td>
                         @endif
                     </tr>
 
                 @empty
-                    <tr>
-                        <td colspan="{{ $tampilKolomTanggal ? 7 : 6 }}" class="px-5 py-16 text-center">
+                    <tr class="block md:table-row">
+                        <td colspan="{{ $tampilKolomTanggal ? 7 : 6 }}" class="block px-4 py-10 text-center md:table-cell md:px-5 md:py-16">
                             <div class="flex flex-col items-center gap-3">
                                 <svg class="w-12 h-12 text-slate-200" fill="none" viewBox="0 0 48 48">
                                     <rect x="8" y="6" width="32" height="36" rx="4" fill="currentColor" opacity=".4"/>
