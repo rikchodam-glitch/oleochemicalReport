@@ -30,7 +30,11 @@ mengubah tampilan desktop.
 - Tabel desktop (`data-tabel-teknisi-desktop`) tidak berubah.
 - Mobile memakai card `data-tabel-teknisi-mobile`: nama, NIK, Group, Bagian,
   Departemen, blok **Jam Kerja** (realisasi/target, progress bar, target
-  j/minggu), dan aksi Detail/Setujui/Tangguhkan/Aktifkan.
+  j/minggu), dan aksi Setujui (pending) / Aktifkan (suspended).
+- **Tombol Detail dan Tangguhkan dihapus dari daftar teknisi** (22/12/2026):
+  detail dibuka dengan klik nama atau area baris/card; tombol **Tangguhkan**
+  untuk teknisi aktif tersedia di halaman detail teknisi. Tombol Setujui dan
+  Aktifkan tetap ada di daftar untuk status pending/suspended.
 - Klik card membuka detail teknisi; area aksi memakai `stopPropagation`.
 
 ## Laporan (`/reports`)
@@ -98,6 +102,6 @@ mengubah tampilan desktop.
 
 - `TabelMobileResponsifTest`: 4 test hijau, 57 assertion.
 - `TabelMobileItJaringanTest`: 4 test hijau, 43 assertion.
-- Seluruh suite: **995 test hijau, 5.778 assertion**.
+- Seluruh suite: **996 test hijau, 5.788 assertion**.
 - `php artisan view:cache` dan `npm run build` sukses.
 - Tidak ada migrasi/dependensi baru.

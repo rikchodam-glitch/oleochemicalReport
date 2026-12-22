@@ -186,25 +186,18 @@
                             </td>
                             <td class="px-5 py-3.5">
                                 <div class="flex items-center gap-2" onclick="event.stopPropagation()">
-                                    <a href="{{ route('technicians.show', $technician) }}" class="text-teal-700 hover:text-teal-800 text-xs font-medium">Detail</a>
                                     @if($technician->status === 'pending')
                                         <form method="POST" action="{{ route('technicians.approve', $technician) }}" class="inline">
                                             @csrf
                                             <button type="submit" class="text-green-600 hover:text-green-700 text-xs font-medium">Setujui</button>
                                         </form>
-                                    @endif
-                                    @if($technician->status === 'active')
-                                        <form method="POST" action="{{ route('technicians.suspend', $technician) }}" class="inline"
-                                              onsubmit="return confirm('Tangguhkan teknisi ini?')">
-                                            @csrf
-                                            <button type="submit" class="text-amber-600 hover:text-amber-700 text-xs font-medium">Tangguhkan</button>
-                                        </form>
-                                    @endif
-                                    @if($technician->status === 'suspended')
+                                    @elseif($technician->status === 'suspended')
                                         <form method="POST" action="{{ route('technicians.reactivate', $technician) }}" class="inline">
                                             @csrf
                                             <button type="submit" class="text-green-600 hover:text-green-700 text-xs font-medium">Aktifkan</button>
                                         </form>
+                                    @else
+                                        <span class="text-xs text-slate-300">-</span>
                                     @endif
                                 </div>
                             </td>
@@ -275,28 +268,21 @@
                         @endif
                     </div>
 
-                    <div class="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1.5 border-t border-slate-100 pt-2" onclick="event.stopPropagation()">
-                        <a href="{{ route('technicians.show', $technician) }}" class="text-xs font-medium text-teal-700 hover:text-teal-800">Detail</a>
-                        @if($technician->status === 'pending')
-                            <form method="POST" action="{{ route('technicians.approve', $technician) }}" class="inline">
-                                @csrf
-                                <button type="submit" class="text-xs font-medium text-green-600 hover:text-green-700">Setujui</button>
-                            </form>
-                        @endif
-                        @if($technician->status === 'active')
-                            <form method="POST" action="{{ route('technicians.suspend', $technician) }}" class="inline"
-                                  onsubmit="return confirm('Tangguhkan teknisi ini?')">
-                                @csrf
-                                <button type="submit" class="text-xs font-medium text-amber-600 hover:text-amber-700">Tangguhkan</button>
-                            </form>
-                        @endif
-                        @if($technician->status === 'suspended')
-                            <form method="POST" action="{{ route('technicians.reactivate', $technician) }}" class="inline">
-                                @csrf
-                                <button type="submit" class="text-xs font-medium text-green-600 hover:text-green-700">Aktifkan</button>
-                            </form>
-                        @endif
-                    </div>
+                    @if(in_array($technician->status, ['pending', 'suspended'], true))
+                        <div class="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1.5 border-t border-slate-100 pt-2" onclick="event.stopPropagation()">
+                            @if($technician->status === 'pending')
+                                <form method="POST" action="{{ route('technicians.approve', $technician) }}" class="inline">
+                                    @csrf
+                                    <button type="submit" class="text-xs font-medium text-green-600 hover:text-green-700">Setujui</button>
+                                </form>
+                            @elseif($technician->status === 'suspended')
+                                <form method="POST" action="{{ route('technicians.reactivate', $technician) }}" class="inline">
+                                    @csrf
+                                    <button type="submit" class="text-xs font-medium text-green-600 hover:text-green-700">Aktifkan</button>
+                                </form>
+                            @endif
+                        </div>
+                    @endif
                 </div>
             @empty
                 <p class="px-4 py-8 text-center text-sm text-slate-400">Belum ada teknisi.</p>
