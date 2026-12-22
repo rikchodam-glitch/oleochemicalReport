@@ -103,8 +103,31 @@ test('halaman Teknisi memiliki card mobile dengan informasi lengkap', function (
         ->toContain('NIK MOB-TK-01')
         ->toContain('Mekanik')
         ->toContain('Jam Kerja')
-        ->toContain('Detail')
-        ->toContain(route('technicians.show', $this->teknisi));
+        ->toContain(route('technicians.show', $this->teknisi))
+        ->not->toContain('>Detail</a>')
+        ->not->toContain('Tangguhkan');
+});
+
+test('tombol Detail dan Tangguhkan hilang dari daftar teknisi, Tangguhkan tersedia di halaman detail', function () {
+    $this->teknisi->update(['status' => 'active']);
+
+    $html = $this->actingAs($this->admin)
+        ->get(route('technicians.index'))
+        ->assertOk()
+        ->assertSee('title="Klik untuk membuka detail ' . $this->teknisi->name . '"', false)
+        ->assertSee("window.location='" . route('technicians.show', $this->teknisi) . "'", false)
+        ->getContent();
+
+    expect($html)
+        ->not->toContain('>Detail</a>')
+        ->not->toContain(route('technicians.suspend', $this->teknisi))
+        ->not->toContain('Tangguhkan');
+
+    $this->actingAs($this->admin)
+        ->get(route('technicians.show', $this->teknisi))
+        ->assertOk()
+        ->assertSee(route('technicians.suspend', $this->teknisi), false)
+        ->assertSee('Tangguhkan');
 });
 
 test('tabel Laporan responsif tanpa menduplikasi penanda baris laporan', function () {

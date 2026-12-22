@@ -32,6 +32,15 @@
        class="inline-flex items-center gap-2 px-4 py-2 border border-amber-300 hover:bg-amber-50 text-amber-700 text-sm font-medium rounded-lg transition-colors">
         Edit Teknisi
     </a>
+    @if($technician->status === 'active')
+        <form method="POST" action="{{ route('technicians.suspend', $technician) }}" class="inline"
+              onsubmit="return confirm('Tangguhkan teknisi ini?')">
+            @csrf
+            <button type="submit" class="inline-flex items-center gap-2 px-4 py-2 border border-amber-300 hover:bg-amber-50 text-amber-700 text-sm font-medium rounded-lg transition-colors">
+                Tangguhkan
+            </button>
+        </form>
+    @endif
     <form method="POST" action="{{ route('technicians.destroy', $technician) }}" class="inline"
           onsubmit="return confirm('Hapus teknisi ini? Semua laporan terkait akan tetap tersimpan.')">
         @csrf
