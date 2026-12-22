@@ -6,6 +6,7 @@ use App\Exports\ToolsExport;
 use App\Models\Technician;
 use App\Models\Tool;
 use App\Models\ToolGroup;
+use App\Models\ToolKelengkapan;
 use App\Models\ToolLoan;
 use App\Models\ToolLocation;
 use App\Models\ToolRack;
@@ -23,6 +24,7 @@ use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
@@ -530,7 +532,10 @@ class ToolController extends Controller
             'status'        => ['nullable', Rule::in([Tool::STATUS_TERSEDIA, Tool::STATUS_TIDAK_LENGKAP, Tool::STATUS_RUSAK])],
             'note'          => ['nullable', 'string', 'max:2000'],
             'kelengkapan'   => ['nullable', 'array'],
-            'kelengkapan.*' => ['nullable', 'string', 'max:150'],
+            'kelengkapan_kondisi' => ['nullable', 'array'],
+            'kelengkapan_kondisi.*' => ['nullable', Rule::in(array_keys(ToolKelengkapan::KONDISI))],
+            'kelengkapan_keterangan' => ['nullable', 'array'],
+            'kelengkapan_keterangan.*' => ['nullable', 'string', 'max:500'],
             'photo'         => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:10240'],
         ]);
 
@@ -543,8 +548,9 @@ class ToolController extends Controller
         }
 
         $status = $data['status'] ?? Tool::STATUS_TERSEDIA;
+        $daftarKelengkapan = $this->normalisasiKelengkapan($request);
 
-        $alat = DB::transaction(function () use ($data, $path, $status): Tool {
+        $alat = DB::transaction(function () use ($data, $path, $status, $daftarKelengkapan): Tool {
             $alat = Tool::create([
                 'tool_rack_id'  => $data['tool_rack_id'],
                 'tool_group_id' => $data['tool_group_id'],
@@ -558,7 +564,7 @@ class ToolController extends Controller
                 'note'          => $data['note'] ?? null,
             ]);
 
-            $this->simpanKelengkapan($alat, $data['kelengkapan'] ?? []);
+            $this->simpanKelengkapan($alat, $daftarKelengkapan);
 
             return $alat;
         });
@@ -595,7 +601,10 @@ class ToolController extends Controller
             'status'        => ['nullable', Rule::in([Tool::STATUS_TERSEDIA, Tool::STATUS_TIDAK_LENGKAP, Tool::STATUS_RUSAK])],
             'note'          => ['nullable', 'string', 'max:2000'],
             'kelengkapan'   => ['nullable', 'array'],
-            'kelengkapan.*' => ['nullable', 'string', 'max:150'],
+            'kelengkapan_kondisi' => ['nullable', 'array'],
+            'kelengkapan_kondisi.*' => ['nullable', Rule::in(array_keys(ToolKelengkapan::KONDISI))],
+            'kelengkapan_keterangan' => ['nullable', 'array'],
+            'kelengkapan_keterangan.*' => ['nullable', 'string', 'max:500'],
             'photo'         => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:10240'],
             'hapus_foto'    => ['nullable', 'boolean'],
         ]);
@@ -625,7 +634,9 @@ class ToolController extends Controller
                 ?? $foto->store('tools/photos', 'public');
         }
 
-        DB::transaction(function () use ($tool, $data, $path, $statusBaru, $sedangDipinjam): void {
+        $daftarKelengkapan = $this->normalisasiKelengkapan($request);
+
+        DB::transaction(function () use ($tool, $data, $path, $statusBaru, $sedangDipinjam, $daftarKelengkapan): void {
             $tool->update([
                 'tool_rack_id'  => $data['tool_rack_id'],
                 'tool_group_id' => $data['tool_group_id'],
@@ -641,7 +652,7 @@ class ToolController extends Controller
                 'note'          => $data['note'] ?? null,
             ]);
 
-            $this->simpanKelengkapan($tool, $data['kelengkapan'] ?? []);
+            $this->simpanKelengkapan($tool, $daftarKelengkapan);
         });
 
         return redirect()
@@ -650,22 +661,113 @@ class ToolController extends Controller
     }
 
     /**
-     * Ganti daftar kelengkapan unit dengan isian terbaru dari form.
+     * Normalisasi isian kelengkapan dari form Tambah/Edit Alat.
      *
-     * @param  array<int,string|null> $daftarKelengkapan
+     * Mendukung dua bentuk isian:
+     * 1. Form saat ini: `kelengkapan[]`, `kelengkapan_kondisi[]`,
+     *    `kelengkapan_keterangan[]` (array paralel).
+     * 2. Bentuk terstruktur: `kelengkapan[][nama|kondisi|keterangan]`.
+     *
+     * Keterangan otomatis memakai default kondisi bila dikosongkan, dan
+     * kondisi Lengkap tidak menyimpan keterangan.
+     *
+     * @return array<int, array{nama:string,kondisi:string,keterangan:string|null}>
      */
-    private function simpanKelengkapan(Tool $alat, array $daftarKelengkapan): void
+    private function normalisasiKelengkapan(Request $request): array
     {
-        $alat->kelengkapans()->delete();
+        $daftarNama       = $request->input('kelengkapan', []);
+        $daftarKondisi    = $request->input('kelengkapan_kondisi', []);
+        $daftarKeterangan = $request->input('kelengkapan_keterangan', []);
 
-        foreach ($daftarKelengkapan as $nama) {
+        $daftarNama       = is_array($daftarNama) ? $daftarNama : [];
+        $daftarKondisi    = is_array($daftarKondisi) ? $daftarKondisi : [];
+        $daftarKeterangan = is_array($daftarKeterangan) ? $daftarKeterangan : [];
+        $hasil            = [];
+
+        foreach ($daftarNama as $index => $entri) {
+            if (is_array($entri)) {
+                $nama       = $entri['nama'] ?? $entri['name'] ?? '';
+                $kondisi    = (string) ($entri['kondisi'] ?? $entri['status'] ?? ToolKelengkapan::KONDISI_LENGKAP);
+                $keterangan = $entri['keterangan'] ?? $entri['catatan'] ?? '';
+            } else {
+                $nama       = $entri;
+                $kondisi    = (string) ($daftarKondisi[$index] ?? ToolKelengkapan::KONDISI_LENGKAP);
+                $keterangan = $daftarKeterangan[$index] ?? '';
+            }
+
             $nama = trim((string) $nama);
 
             if ($nama === '') {
                 continue;
             }
 
-            $alat->kelengkapans()->create(['nama' => $nama]);
+            if (mb_strlen($nama) > 150) {
+                throw ValidationException::withMessages([
+                    'kelengkapan' => 'Nama kelengkapan maksimal 150 karakter.',
+                ]);
+            }
+
+            if (! array_key_exists($kondisi, ToolKelengkapan::KONDISI)) {
+                $kondisi = ToolKelengkapan::KONDISI_LENGKAP;
+            }
+
+            $keterangan = trim((string) ($keterangan ?? ''));
+
+            if ($kondisi === ToolKelengkapan::KONDISI_LENGKAP) {
+                $keterangan = null;
+            } elseif ($keterangan === '') {
+                $keterangan = ToolKelengkapan::keteranganDefault($kondisi);
+            }
+
+            if ($keterangan !== null && mb_strlen($keterangan) > 500) {
+                $keterangan = mb_substr($keterangan, 0, 500);
+            }
+
+            $hasil[] = [
+                'nama'       => $nama,
+                'kondisi'    => $kondisi,
+                'keterangan' => $keterangan,
+            ];
+        }
+
+        return $hasil;
+    }
+
+    /**
+     * Ganti daftar kelengkapan unit dengan isian terbaru dari form.
+     *
+     * @param  array<int, array{nama:string,kondisi:string,keterangan:string|null}> $daftarKelengkapan
+     */
+    private function simpanKelengkapan(Tool $alat, array $daftarKelengkapan): void
+    {
+        $alat->kelengkapans()->delete();
+
+        foreach ($daftarKelengkapan as $item) {
+            $nama = trim((string) ($item['nama'] ?? ''));
+
+            if ($nama === '') {
+                continue;
+            }
+
+            $kondisi = (string) ($item['kondisi'] ?? ToolKelengkapan::KONDISI_LENGKAP);
+
+            if (! array_key_exists($kondisi, ToolKelengkapan::KONDISI)) {
+                $kondisi = ToolKelengkapan::KONDISI_LENGKAP;
+            }
+
+            $keterangan = $kondisi === ToolKelengkapan::KONDISI_LENGKAP
+                ? null
+                : trim((string) ($item['keterangan'] ?? ''));
+
+            if ($kondisi !== ToolKelengkapan::KONDISI_LENGKAP && $keterangan === '') {
+                $keterangan = ToolKelengkapan::keteranganDefault($kondisi);
+            }
+
+            $alat->kelengkapans()->create([
+                'nama'       => $nama,
+                'kondisi'    => $kondisi,
+                'keterangan' => $keterangan,
+            ]);
         }
     }
 

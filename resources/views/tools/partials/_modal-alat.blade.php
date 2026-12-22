@@ -195,7 +195,7 @@
                 <div class="flex flex-wrap items-center justify-between gap-2">
                     <div>
                         <label class="block text-xs font-medium text-slate-600">Kelengkapan</label>
-                        <p class="text-[11px] text-slate-400">Daftar komponen alat; bisa ditambah atau dikurangi tanpa batas.</p>
+                        <p class="text-[11px] text-slate-400">Daftar komponen alat; isi kondisi dan keterangan bila ada yang tidak lengkap/tidak tersedia. Baris dapat ditambah atau dihapus tanpa batas.</p>
                     </div>
                     <button type="button" id="tombol-tambah-kelengkapan"
                             class="rounded-lg border border-teal-300 bg-white px-2.5 py-1.5 text-[11px] font-semibold text-teal-700 hover:bg-teal-50">
@@ -207,13 +207,26 @@
             </div>
 
             <template id="template-kelengkapan-alat">
-                <div class="flex items-center gap-2" data-baris-kelengkapan>
-                    <input type="text" name="kelengkapan[]" maxlength="150" placeholder="Nama komponen, contoh: Mata bor"
-                           class="min-w-0 flex-1 rounded-lg border-slate-300 text-sm focus:border-teal-500 focus:ring-teal-500">
-                    <button type="button" data-hapus-kelengkapan
-                            class="rounded-lg border border-rose-300 px-2.5 py-1.5 text-xs font-semibold text-rose-700 hover:bg-rose-50">
-                        Hapus
-                    </button>
+                <div class="space-y-2 rounded-lg border border-slate-200 bg-white p-2" data-baris-kelengkapan>
+                    <div class="flex items-center gap-2">
+                        <input type="text" name="kelengkapan[]" maxlength="150" placeholder="Nama komponen, contoh: Mata bor"
+                               class="min-w-0 flex-1 rounded-lg border-slate-300 text-sm focus:border-teal-500 focus:ring-teal-500">
+                        <button type="button" data-hapus-kelengkapan
+                                class="rounded-lg border border-rose-300 px-2.5 py-1.5 text-xs font-semibold text-rose-700 hover:bg-rose-50">
+                            Hapus
+                        </button>
+                    </div>
+                    <div class="grid grid-cols-1 gap-2 sm:grid-cols-[10rem_1fr]">
+                        <select name="kelengkapan_kondisi[]" data-kondisi-kelengkapan
+                                class="w-full rounded-lg border-slate-300 text-xs focus:border-teal-500 focus:ring-teal-500">
+                            <option value="lengkap">Lengkap</option>
+                            <option value="tidak_lengkap">Tidak Lengkap</option>
+                            <option value="tidak_tersedia">Tidak Tersedia</option>
+                        </select>
+                        <input type="text" name="kelengkapan_keterangan[]" data-keterangan-kelengkapan maxlength="500"
+                               placeholder="Keterangan (default otomatis bila Tidak Lengkap/Tidak Tersedia)"
+                               class="w-full rounded-lg border-slate-300 text-xs focus:border-teal-500 focus:ring-teal-500">
+                    </div>
                 </div>
             </template>
 
@@ -274,14 +287,48 @@
         );
     }
 
+    const KETERANGAN_BAWAAN_KELENGKAPAN = {
+        tidak_lengkap: 'barang tidak utuh',
+        tidak_tersedia: 'barang tidak ditemukan',
+    };
+
     function tambahBarisKelengkapan(nilai) {
         if (!wadahKelengkapan || !templateKelengkapan) return;
 
+        const data = typeof nilai === 'string'
+            ? { nama: nilai, kondisi: 'lengkap', keterangan: '' }
+            : (nilai && typeof nilai === 'object' ? nilai : {});
         const baris = templateKelengkapan.content.firstElementChild.cloneNode(true);
         const input = baris.querySelector('input[name="kelengkapan[]"]');
 
         if (input) {
-            input.value = typeof nilai === 'string' ? nilai : '';
+            input.value = data.nama || data.name || '';
+        }
+
+        const pilihKondisi = baris.querySelector('[data-kondisi-kelengkapan]');
+        const inputKeterangan = baris.querySelector('[data-keterangan-kelengkapan]');
+
+        if (pilihKondisi) {
+            const kondisi = data.kondisi || data.status || 'lengkap';
+            pilihKondisi.value = ['lengkap', 'tidak_lengkap', 'tidak_tersedia'].includes(kondisi) ? kondisi : 'lengkap';
+        }
+
+        if (inputKeterangan) {
+            inputKeterangan.value = data.keterangan || '';
+        }
+
+        if (pilihKondisi && inputKeterangan) {
+            pilihKondisi.addEventListener('change', function () {
+                const kondisi = pilihKondisi.value;
+                const teks = inputKeterangan.value.trim();
+                const semuaDefault = Object.values(KETERANGAN_BAWAAN_KELENGKAPAN);
+
+                if (kondisi === 'lengkap') {
+                    inputKeterangan.value = '';
+                } else if (teks === '' || semuaDefault.includes(teks)) {
+                    inputKeterangan.value = KETERANGAN_BAWAAN_KELENGKAPAN[kondisi] || '';
+                }
+            });
         }
 
         const hapus = baris.querySelector('[data-hapus-kelengkapan]');
