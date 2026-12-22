@@ -811,3 +811,44 @@ penyerahan dan penerimaan, serta catatan.
 - Berkas: `app/Services/PencarianToolService.php`, `app/Models/Tool.php`,
   `resources/views/tools/index.blade.php`, `tests/Feature/ToolCatalogSearchTest.php`.
 - Uji: **966 test hijau, 5.439 assertion**; `php artisan view:cache` sukses.
+## KONDISI KELENGKAPAN: TIDAK LENGKAP DAN TIDAK TERSEDIA - 22/12/2026
+
+- **Kolom kondisi kelengkapan**: tabel `tool_kelengkapans` mendapat kolom
+  `kondisi` (default `lengkap`) melalui migrasi
+  `2026_12_22_000001_add_kondisi_to_tool_kelengkapans_table.php`. Data lama
+  yang belum punya kondisi dianggap **Lengkap**.
+- **Isian lewat Edit Alat**: setiap baris Kelengkapan di modal Tambah/Edit Alat
+  memiliki:
+  - nama komponen (`kelengkapan[]`),
+  - pilihan kondisi (`kelengkapan_kondisi[]`): **Lengkap**, **Tidak Lengkap**,
+    atau **Tidak Tersedia**,
+  - keterangan free text (`kelengkapan_keterangan[]`, maks. 500 karakter).
+  - Saat memilih **Tidak Lengkap**, keterangan otomatis diisi default
+    `barang tidak utuh`; saat memilih **Tidak Tersedia**, defaultnya
+    `barang tidak ditemukan`. Teks default dapat diubah bebas; bila
+    dikosongkan saat simpan, server mengisi default tersebut.
+  - Kondisi **Lengkap** mengosongkan keterangan. Baris tetap dapat dihapus
+    dengan tombol **Hapus**; menyimpan daftar yang lebih pendek menghapus item
+    yang tidak lagi ada.
+  - Controller juga menerima bentuk terstruktur
+    `kelengkapan[][nama|kondisi|keterangan]` selain bentuk array paralel.
+- **Warna kondisi di popup Kelengkapan**:
+  - **Tidak Tersedia** = merah (`bg-red-100 text-red-700`),
+  - **Tidak Lengkap** = kuning (`bg-amber-100 text-amber-700`),
+  - **Lengkap** = hijau (`bg-green-100 text-green-700`).
+  Keterangan tiap item ditampilkan di bawah namanya.
+- **Hapus kelengkapan dari popup**: admin/tool keeper dapat menghapus satu item
+  langsung dari popup Kelengkapan melalui tombol `×`
+  (`DELETE /tools/kelengkapan/{toolKelengkapan}`, route
+  `tools.kelengkapan.destroy`, controller `ToolKelengkapanController`).
+  Teknisi biasa tetap hanya dapat melihat.
+- **Berkas**: `database/migrations/2026_12_22_000001_add_kondisi_to_tool_kelengkapans_table.php`
+  (baru), `app/Models/ToolKelengkapan.php`,
+  `app/Http/Controllers/ToolKelengkapanController.php` (baru),
+  `app/Http/Controllers/ToolController.php`, `routes/web.php`,
+  `resources/views/alat/show.blade.php`,
+  `resources/views/tools/partials/_modal-alat.blade.php`,
+  `tests/Feature/ToolKelengkapanTest.php`.
+- **Uji**: `ToolKelengkapanTest`: 8 test hijau, 114 assertion; seluruh suite:
+  **985 test hijau, 5.638 assertion**; `php artisan view:cache` sukses.
+  Migrasi baru wajib dijalankan saat deploy.

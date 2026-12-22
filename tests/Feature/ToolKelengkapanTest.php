@@ -2,6 +2,7 @@
 
 use App\Models\Technician;
 use App\Models\Tool;
+use App\Models\ToolKelengkapan;
 use App\Models\ToolKeterangan;
 use App\Models\ToolLoan;
 use App\Models\ToolLocation;
@@ -90,6 +91,135 @@ test('form tambah dan edit alat menyimpan daftar kelengkapan dinamis', function 
         ->assertSee('data-buka-popup-keterangan', false)
         ->assertSee('Chuck')
         ->assertSee('Kunci');
+});
+
+test('edit alat menyimpan kondisi dan keterangan kelengkapan dengan default otomatis', function () {
+    $grup = \App\Models\ToolGroup::create(['name' => 'Bor Kondisi Kelengkapan']);
+
+    $this->actingAs($this->admin)
+        ->put(route('tools.items.update', $this->alat->id), [
+            'tool_rack_id'  => $this->rak->id,
+            'tool_group_id' => $grup->id,
+            'name'          => $this->alat->name,
+            'code'          => $this->alat->code,
+            'status'        => Tool::STATUS_TERSEDIA,
+            'note'          => 'Deskripsi bor',
+            'kelengkapan'   => ['Mata Bor', 'Charger', 'Kunci', ''],
+            'kelengkapan_kondisi' => ['tidak_lengkap', 'tidak_tersedia', 'lengkap', 'tidak_lengkap'],
+            'kelengkapan_keterangan' => ['', 'hilang di lapangan', 'tidak dipakai', ''],
+        ])
+        ->assertRedirect()
+        ->assertSessionHasNoErrors();
+
+    $items = $this->alat->fresh()->kelengkapans()->get();
+
+    expect($items)->toHaveCount(3)
+        ->and($items[0]->nama)->toBe('Mata Bor')
+        ->and($items[0]->kondisi)->toBe(ToolKelengkapan::KONDISI_TIDAK_LENGKAP)
+        ->and($items[0]->keterangan)->toBe('barang tidak utuh')
+        ->and($items[1]->nama)->toBe('Charger')
+        ->and($items[1]->kondisi)->toBe(ToolKelengkapan::KONDISI_TIDAK_TERSEDIA)
+        ->and($items[1]->keterangan)->toBe('hilang di lapangan')
+        ->and($items[2]->nama)->toBe('Kunci')
+        ->and($items[2]->kondisi)->toBe(ToolKelengkapan::KONDISI_LENGKAP)
+        ->and($items[2]->keterangan)->toBeNull();
+
+    // Edit ulang dengan daftar lebih pendek: item yang dihapus ikut terhapus
+    // dan kondisi Tidak Tersedia tanpa keterangan memakai default.
+    $this->actingAs($this->admin)
+        ->put(route('tools.items.update', $this->alat->id), [
+            'tool_rack_id'  => $this->rak->id,
+            'tool_group_id' => $grup->id,
+            'name'          => $this->alat->name,
+            'code'          => $this->alat->code,
+            'status'        => Tool::STATUS_TERSEDIA,
+            'note'          => 'Deskripsi bor',
+            'kelengkapan'   => ['Charger'],
+            'kelengkapan_kondisi' => ['tidak_tersedia'],
+            'kelengkapan_keterangan' => [''],
+        ])
+        ->assertRedirect()
+        ->assertSessionHasNoErrors();
+
+    $items = $this->alat->fresh()->kelengkapans()->get();
+
+    expect($items)->toHaveCount(1)
+        ->and($items[0]->nama)->toBe('Charger')
+        ->and($items[0]->kondisi)->toBe(ToolKelengkapan::KONDISI_TIDAK_TERSEDIA)
+        ->and($items[0]->keterangan)->toBe('barang tidak ditemukan');
+});
+
+test('edit alat menerima kelengkapan bentuk terstruktur dengan kondisi', function () {
+    $grup = \App\Models\ToolGroup::create(['name' => 'Bor Struktur Kelengkapan']);
+
+    $this->actingAs($this->admin)
+        ->put(route('tools.items.update', $this->alat->id), [
+            'tool_rack_id'  => $this->rak->id,
+            'tool_group_id' => $grup->id,
+            'name'          => $this->alat->name,
+            'code'          => $this->alat->code,
+            'status'        => Tool::STATUS_TERSEDIA,
+            'note'          => 'Deskripsi bor',
+            'kelengkapan'   => [
+                ['nama' => 'Mata Bor', 'kondisi' => 'tidak_lengkap', 'keterangan' => ''],
+                ['nama' => 'Charger', 'kondisi' => 'tidak_tersedia', 'keterangan' => 'tidak ditemukan di rak'],
+            ],
+        ])
+        ->assertRedirect()
+        ->assertSessionHasNoErrors();
+
+    $items = $this->alat->fresh()->kelengkapans()->get();
+
+    expect($items)->toHaveCount(2)
+        ->and($items[0]->kondisi)->toBe(ToolKelengkapan::KONDISI_TIDAK_LENGKAP)
+        ->and($items[0]->keterangan)->toBe('barang tidak utuh')
+        ->and($items[1]->kondisi)->toBe(ToolKelengkapan::KONDISI_TIDAK_TERSEDIA)
+        ->and($items[1]->keterangan)->toBe('tidak ditemukan di rak');
+});
+
+test('detail alat menampilkan warna dan keterangan kondisi kelengkapan serta dapat dihapus', function () {
+    $this->alat->kelengkapans()->create([
+        'nama'       => 'Mata Bor',
+        'kondisi'    => ToolKelengkapan::KONDISI_TIDAK_LENGKAP,
+        'keterangan' => 'barang tidak utuh',
+    ]);
+    $this->alat->kelengkapans()->create([
+        'nama'       => 'Charger',
+        'kondisi'    => ToolKelengkapan::KONDISI_TIDAK_TERSEDIA,
+        'keterangan' => 'barang tidak ditemukan',
+    ]);
+    $mataBor = $this->alat->kelengkapans()->where('nama', 'Mata Bor')->firstOrFail();
+    $charger = $this->alat->kelengkapans()->where('nama', 'Charger')->firstOrFail();
+
+    $response = $this->actingAs($this->admin)
+        ->get(route('alat.show', $this->alat))
+        ->assertOk()
+        ->assertSee('Tidak Lengkap')
+        ->assertSee('Tidak Tersedia')
+        ->assertSee('barang tidak utuh')
+        ->assertSee('barang tidak ditemukan')
+        ->assertSee('bg-amber-100 text-amber-700', false)
+        ->assertSee('bg-red-100 text-red-700', false)
+        ->assertSee('name="kelengkapan_kondisi[]"', false)
+        ->assertSee('name="kelengkapan_keterangan[]"', false)
+        ->assertSee('data-kelengkapan=', false)
+        ->assertSee('action="' . route('tools.kelengkapan.destroy', $mataBor) . '"', false)
+        ->assertSee('action="' . route('tools.kelengkapan.destroy', $charger) . '"', false);
+
+    $html = html_entity_decode((string) $response->getContent(), ENT_QUOTES, 'UTF-8');
+
+    expect($html)
+        ->toContain('"kondisi":"tidak_lengkap"')
+        ->toContain('"keterangan":"barang tidak utuh"')
+        ->toContain('"kondisi":"tidak_tersedia"')
+        ->toContain('barang tidak ditemukan');
+
+    $this->actingAs($this->admin)
+        ->delete(route('tools.kelengkapan.destroy', $charger))
+        ->assertRedirect();
+
+    expect(ToolKelengkapan::query()->whereKey($charger->id)->exists())->toBeFalse()
+        ->and(ToolKelengkapan::query()->whereKey($mataBor->id)->exists())->toBeTrue();
 });
 
 test('detail alat menampilkan tombol popup kelengkapan dan keterangan yang redup saat kosong', function () {
@@ -216,6 +346,11 @@ test('teknisi dapat melihat keterangan tetapi tidak dapat menghapusnya', functio
         'kondisi'    => ToolLoan::KONDISI_TIDAK_LENGKAP,
         'keterangan' => 'Kurang charger',
     ]);
+    $kelengkapan = $this->alat->kelengkapans()->create([
+        'nama'       => 'Charger',
+        'kondisi'    => ToolKelengkapan::KONDISI_TIDAK_TERSEDIA,
+        'keterangan' => 'barang tidak ditemukan',
+    ]);
 
     $this->actingAs($akun)
         ->get(route('alat.show', $this->alat))
@@ -223,12 +358,19 @@ test('teknisi dapat melihat keterangan tetapi tidak dapat menghapusnya', functio
         ->assertSee('Kelengkapan')
         ->assertSee('Keterangan')
         ->assertSee('Kurang charger')
-        ->assertDontSee('action="' . route('tools.keterangan.destroy', $item) . '"', false);
+        ->assertSee('barang tidak ditemukan')
+        ->assertDontSee('action="' . route('tools.keterangan.destroy', $item) . '"', false)
+        ->assertDontSee('action="' . route('tools.kelengkapan.destroy', $kelengkapan) . '"', false);
 
     $this->actingAs($akun)
         ->delete(route('tools.keterangan.destroy', $item))
         ->assertForbidden();
 
+    $this->actingAs($akun)
+        ->delete(route('tools.kelengkapan.destroy', $kelengkapan))
+        ->assertForbidden();
+
     expect(ToolKeterangan::query()->count())->toBe(1)
+        ->and(ToolKelengkapan::query()->count())->toBe(1)
         ->and($this->alat->fresh()->status)->toBe(Tool::STATUS_TIDAK_LENGKAP);
 });

@@ -165,7 +165,7 @@
                                 data-rak="{{ $alat->tool_rack_id }}"
                                 data-status="{{ $alat->status }}"
                                 data-catatan="{{ $alat->note }}"
-                                data-kelengkapan="{{ json_encode($alat->kelengkapans->pluck('nama')->values()) }}"
+                                data-kelengkapan="{{ json_encode($alat->kelengkapans->map(fn ($item) => ['nama' => $item->nama, 'kondisi' => $item->kondisiAktif(), 'keterangan' => (string) ($item->keterangan ?? '')])->values()) }}"
                                 data-ada-foto="{{ $alat->foto_url ? '1' : '0' }}"
                                 data-foto-url="{{ $alat->foto_url }}">
                             Edit Alat
@@ -313,9 +313,33 @@
             </div>
             <div class="max-h-[70vh] overflow-y-auto px-4 py-3">
                 @forelse($alat->kelengkapans as $item)
-                    <div class="flex items-start gap-2 border-b border-slate-100 py-2 text-sm last:border-0">
-                        <span class="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-teal-50 text-[10px] font-semibold text-teal-700">{{ $loop->iteration }}</span>
-                        <p class="min-w-0 flex-1 text-slate-800">{{ $item->nama }}</p>
+                    <div class="flex items-start justify-between gap-2 border-b border-slate-100 py-2.5 text-sm last:border-0">
+                        <div class="flex min-w-0 flex-1 items-start gap-2">
+                            <span class="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-teal-50 text-[10px] font-semibold text-teal-700">{{ $loop->iteration }}</span>
+                            <div class="min-w-0 flex-1">
+                                <div class="flex flex-wrap items-center gap-1.5">
+                                    <p class="min-w-0 break-words font-medium text-slate-800">{{ $item->nama }}</p>
+                                    <span class="rounded-full px-2 py-0.5 text-[10px] font-semibold {{ $item->kelasKondisi() }}">
+                                        {{ $item->kondisiLabel() }}
+                                    </span>
+                                </div>
+                                @if(filled($item->keterangan))
+                                    <p class="mt-1 whitespace-pre-line text-xs text-slate-500">{{ $item->keterangan }}</p>
+                                @endif
+                            </div>
+                        </div>
+                        @if($bolehKelolaKelengkapan)
+                            <form method="POST" action="{{ route('tools.kelengkapan.destroy', $item) }}"
+                                  class="shrink-0"
+                                  onsubmit="return confirm('Hapus kelengkapan ini?')">
+                                @csrf
+                                @method('DELETE')
+                                <button type="submit" title="Hapus kelengkapan" aria-label="Hapus kelengkapan"
+                                        class="rounded-lg p-1.5 text-base leading-none text-slate-400 hover:bg-rose-50 hover:text-rose-600">
+                                    &times;
+                                </button>
+                            </form>
+                        @endif
                     </div>
                 @empty
                     <p class="py-4 text-center text-sm text-slate-500">Belum ada data kelengkapan.</p>
