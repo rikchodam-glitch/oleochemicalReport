@@ -44,7 +44,8 @@ class ReportFormService
 
     public function __construct(
         private readonly ReportCopyService $salinan,
-        private readonly CollaborationService $kolaborasi
+        private readonly CollaborationService $kolaborasi,
+        private readonly PencarianAsetService $pencarianAset
     ) {
     }
 
@@ -331,6 +332,110 @@ class ReportFormService
     }
 
     /**
+     * Pencarian equipment global lintas area untuk popup form laporan web.
+     *
+     * Aturan kata kunci dan relevansi sama dengan halaman Asset Management
+     * (PencarianAsetService), hanya dibatasi pada asset yang punya Functional
+     * Location agar hasilnya bisa langsung dipakai sebagai item laporan.
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    public function cariEquipment(ReportToken $token, string $q = '', int $limit = 20): array
+    {
+        $kunci = trim($q);
+
+        if (mb_strlen($kunci) < $this->pencarianAset->minHuruf()) {
+            return [];
+        }
+
+        $query = Asset::query()
+            ->whereNotNull('funcloc_id')
+            ->whereHas('functionalLocation')
+            ->with(['area:id,code,name', 'functionalLocation:id,code,name']);
+
+        $this->pencarianAset->terapkan($query, $kunci);
+        $this->pencarianAset->terapkanUrutan($query, $kunci);
+
+        return $query
+            ->orderBy('tech_ident_no')
+            ->limit($limit)
+            ->get()
+            ->map(fn (Asset $aset): array => $this->asetUntukPilihan($aset))
+            ->values()
+            ->all();
+    }
+
+    /**
+     * Data pemilih hirarki lokasi + equipment untuk popup form laporan web.
+     *
+     * Bentuk respons sama dengan ReportLocationTrait::anakLokasi(): induk,
+     * node anak, asset pada node induk, dan jumlah seluruh asset node itu.
+     *
+     * @return array{induk: array<string, mixed>|null, nodes: array<int, array<string, mixed>>, assets: array<int, array<string, mixed>>, jumlah_alat: int}
+     */
+    public function hirarki(ReportToken $token, int $parentId = 0, string $q = '', int $limit = 50): array
+    {
+        $kunci = trim($q);
+
+        if ($parentId <= 0) {
+            $nodes = FunctionalLocation::active()
+                ->whereNull('parent_id')
+                ->orderBy('code')
+                ->get(['id', 'code', 'name', 'level'])
+                ->map(fn (FunctionalLocation $node): array => $this->ringkasNodeLokasi($node))
+                ->values()
+                ->all();
+
+            return ['induk' => null, 'nodes' => $nodes, 'assets' => [], 'jumlah_alat' => 0];
+        }
+
+        $induk = FunctionalLocation::active()->find($parentId);
+
+        if ($induk === null) {
+            return ['induk' => null, 'nodes' => [], 'assets' => [], 'jumlah_alat' => 0];
+        }
+
+        $assetQuery = Asset::query()
+            ->where('funcloc_id', $induk->id)
+            ->with(['area:id,code,name', 'functionalLocation:id,code,name']);
+
+        if ($kunci !== '') {
+            $this->pencarianAset->terapkan($assetQuery, $kunci);
+        }
+
+        $jumlahAlat = (clone $assetQuery)->count();
+
+        if ($kunci !== '') {
+            $this->pencarianAset->terapkanUrutan($assetQuery, $kunci);
+            $assetQuery->orderBy('tech_ident_no');
+        } else {
+            $assetQuery->orderBy('tech_ident_no');
+        }
+
+        $assets = $assetQuery
+            ->limit($limit)
+            ->get()
+            ->map(fn (Asset $aset): array => $this->asetUntukPilihan($aset, (string) $induk->code))
+            ->values()
+            ->all();
+
+        $nodes = $induk->children()
+            ->active()
+            ->orderBy('code')
+            ->get(['id', 'code', 'name', 'level'])
+            ->map(fn (FunctionalLocation $node): array => $this->ringkasNodeLokasi($node))
+            ->values()
+            ->all();
+
+        return [
+            'induk'       => $this->ringkasNodeLokasi($induk),
+            'nodes'       => $nodes,
+            'assets'      => $assets,
+            'jumlah_alat' => $jumlahAlat,
+        ];
+    }
+
+    /**
      * Validasi satu laporan dan siapkan atribut DB.
      *
      * @param  array<string, mixed> $laporan
@@ -558,6 +663,50 @@ class ReportFormService
             'equipment_type'  => $aset->equipment_type,
             'funcloc_id'      => $aset->funcloc_id,
             'area_id'         => $aset->area_id,
+        ];
+    }
+
+    /**
+     * Data satu asset untuk item pilihan popup equipment form laporan.
+     *
+     * @return array<string, mixed>
+     */
+    private function asetUntukPilihan(Asset $aset, ?string $areaLabel = null): array
+    {
+        $lokasi = $aset->functionalLocation !== null
+            ? trim($aset->functionalLocation->code . ' - ' . $aset->functionalLocation->name, ' -')
+            : trim((string) $aset->functional_loc);
+
+        $area = $aset->area !== null
+            ? trim($aset->area->code . ' - ' . $aset->area->name, ' -')
+            : trim((string) ($areaLabel ?? ''));
+
+        return [
+            'id'              => (int) $aset->id,
+            'equipment_no'    => $aset->equipment_no,
+            'tech_ident_no'   => $aset->tech_ident_no,
+            'description'     => $aset->description,
+            'equipment_type'  => $aset->equipment_type,
+            'funcloc_id'      => $aset->funcloc_id ? (int) $aset->funcloc_id : null,
+            'area_id'         => $aset->area_id ? (int) $aset->area_id : null,
+            'functional_loc'  => $lokasi !== '' ? $lokasi : null,
+            'area_label'      => $area !== '' ? $area : null,
+        ];
+    }
+
+    /**
+     * Ringkasan satu node Functional Location untuk pemilih hirarki.
+     *
+     * @return array<string, mixed>
+     */
+    private function ringkasNodeLokasi(FunctionalLocation $node): array
+    {
+        return [
+            'id'    => (int) $node->id,
+            'code'  => (string) $node->code,
+            'name'  => (string) $node->name,
+            'level' => (int) $node->level,
+            'label' => trim($node->code . ' - ' . $node->name, ' -'),
         ];
     }
 

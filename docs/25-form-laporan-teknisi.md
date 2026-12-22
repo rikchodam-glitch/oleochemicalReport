@@ -19,21 +19,33 @@ Perintah `/laporan` ditangani di dua jalur: poller
 ## Form
 
 - Klasifikasi wajib lebih dulu; pilihan jenis mengikuti klasifikasi:
-  - ZPM 1/6 → EI, Mekanik, IT
-  - ZPM 3 → CM/PM
-  - ZPM 5 → Fabrikasi
-  - ZPM 7 → Sipil
-  - ZPM 8 → Project
-  - UMUM → UMUM
+  - ZPM 1/6 -> EI, Mekanik, IT
+  - ZPM 3 -> CM/PM
+  - ZPM 5 -> Fabrikasi
+  - ZPM 7 -> Sipil
+  - ZPM 8 -> Project
+  - UMUM -> UMUM
 - Server memvalidasi ulang pasangan klasifikasi-jenis.
-- Lokasi: PT → Dept → Area → Section (dari `functional_locations` aktif).
-  Pengguna boleh berhenti di level mana pun; tanpa alat dianggap pekerjaan area.
-- Equipment type wajib dipilih sebelum alat; tipe berasal dari
-  `assets.equipment_type` pada subtree lokasi. Memilih tipe langsung
-  menampilkan daftar alat pada tipe/lokasi tersebut.
-- Pencarian alat memakai exact/prefix/LIKE + skor `similar_text`.
-- Tanpa alat = pekerjaan area; dengan alat = perbaikan equipment.
-- `[+Tambah]` menambah alat/lokasi tambahan; dibuat salinan `multi_of`.
+- **Daftar Equipment** berbentuk list:
+  - Awalnya hanya tombol **+ Tambah Equipment**.
+  - Menekan tombol membuka popup **Pilih Equipment** dengan dua tab:
+    - **Cari Equipment**: pencarian global lintas area seperti halaman Asset
+      Management (multi-kata, sinonim, relevansi; minimal 2 huruf), endpoint
+      `GET /laporan/{token}/cari-equipment?q=...`.
+    - **Hirarki Lokasi**: pemilih bertingkat PT -> Departemen -> Area ->
+      Section, penyaring equipment pada lokasi terpilih, dan tombol **Pakai
+      lokasi ini** untuk pekerjaan area, endpoint
+      `GET /laporan/{token}/hirarki?parent_id=...&q=...`.
+  - Setelah memilih equipment, nama equipment tampil sebagai baris list
+    (beserta kode/tipe/lokasi); tombol **+ Tambah Equipment** tetap tersedia
+    untuk menambah equipment berikutnya sampai maksimal 5 item per laporan.
+  - Setiap baris dapat dihapus; equipment/lokasi yang sama tidak boleh dipilih
+    dua kali. Item pertama menjadi alat utama laporan; item berikutnya dibuat
+    salinan `multi_of`.
+  - Tanpa alat = pekerjaan area (dipilih lewat **Pakai lokasi ini** di tab
+    Hirarki Lokasi); dengan alat = perbaikan equipment.
+- API lama `laporan.api.tipe` dan `laporan.api.alat` tetap tersedia untuk
+  kompatibilitas, tetapi form memakai popup equipment di atas.
 - Durasi memakai jam mulai/selesai dan dihitung server menjadi menit.
 - Kolaborator otomatis group ditampilkan tercentang per laporan dan dapat
   dilepas; server mengikuti pilihan checkbox masing-masing laporan.
@@ -54,6 +66,8 @@ Perintah `/laporan` ditangani di dua jalur: poller
 - Validasi server memeriksa: jenis sesuai klasifikasi, alat berada dalam subtree
   lokasi, tipe alat sesuai, jam selesai > mulai, minimal satu item, maksimal
   item/laporan, dan file image.
+- Endpoint pencarian/hirarki form memvalidasi token yang sama dan hanya
+  mengembalikan asset yang memiliki Functional Location.
 - Foto disimpan ke disk/folder yang sama dengan Telegram; file dibersihkan bila
   transaksi gagal.
 - Salinan kolaborator dan multi-alat memakai `ReportCopyService`; man hour hanya
@@ -67,8 +81,6 @@ Perintah `/laporan` ditangani di dua jalur: poller
 
 - Belum ada AI classification/klarifikasi bertahap.
 - Belum ada wizard lanjutan laporan (`continue` dari laporan lama).
-- Multi-item memakai pilihan lokasi/alat manual; belum ada pencarian global
-  lintas PT.
 - Maksimal 5 laporan dan 5 item per laporan per sesi.
 
 ## Berkas
@@ -86,6 +98,6 @@ Perintah `/laporan` ditangani di dua jalur: poller
 
 ## Uji
 
-- `ReportFormTest`: 17 test hijau, 69 assertion.
-- Seluruh suite: 730 test hijau, 3.581 assertion.
+- `ReportFormTest`: 20 test hijau, 96 assertion.
+- Seluruh suite: **982 test hijau, 5.590 assertion**.
 - `view:cache` sukses.

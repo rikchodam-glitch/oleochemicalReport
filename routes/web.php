@@ -67,6 +67,8 @@ Route::middleware('throttle:60,1')->group(function () {
     Route::get('/laporan/selesai', [ReportFormController::class, 'selesai'])->name('laporan.selesai');
     Route::get('/laporan/{token}/tipe-alat', [ReportFormController::class, 'tipeAlat'])->name('laporan.api.tipe');
     Route::get('/laporan/{token}/cari-alat', [ReportFormController::class, 'cariAlat'])->name('laporan.api.alat');
+    Route::get('/laporan/{token}/cari-equipment', [ReportFormController::class, 'cariEquipment'])->name('laporan.api.equipment');
+    Route::get('/laporan/{token}/hirarki', [ReportFormController::class, 'hirarki'])->name('laporan.api.hirarki');
 });
 
 // Form Management Tools publik dari token /pinjam, /pakai, dan /selesai

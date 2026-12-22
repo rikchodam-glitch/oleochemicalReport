@@ -75,12 +75,18 @@
         </div>
 
         <div>
-            <div class="flex items-center justify-between gap-2 mb-2">
-                <label class="block text-xs font-semibold uppercase tracking-wide text-slate-500">Alat / Area</label>
-                <button type="button" class="tambah-item text-xs font-semibold text-teal-700 hover:text-teal-800">[+ Tambah]</button>
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+                <label class="block text-xs font-semibold uppercase tracking-wide text-slate-500">Daftar Equipment</label>
+                <span class="text-[11px] text-slate-400">Maks. {{ \App\Services\ReportFormService::MAKS_ITEM }} equipment</span>
             </div>
-            <div class="item-list space-y-3"></div>
-            <p class="text-[11px] text-slate-400 mt-1">Kosongkan alat untuk pekerjaan area. Alat tambahan dapat ditambahkan dengan [+ Tambah].</p>
+            <div class="equipment-list space-y-2"></div>
+            <button type="button" class="tambah-equipment mt-2 inline-flex items-center gap-1.5 rounded-lg border border-teal-300 px-3 py-1.5 text-xs font-semibold text-teal-700 transition-colors hover:bg-teal-50 disabled:cursor-not-allowed disabled:opacity-50">
+                + Tambah Equipment
+            </button>
+            <p class="text-[11px] text-slate-400 mt-1">
+                Klik <span class="font-medium text-slate-500">+ Tambah Equipment</span> untuk mencari seperti halaman Assets atau memilih melalui hierarki.
+                Untuk pekerjaan area tanpa equipment, pilih lokasi melalui tab <span class="font-medium text-slate-500">Hirarki Lokasi</span>.
+            </p>
         </div>
 
         <div>
@@ -157,34 +163,93 @@
                 <span class="text-xs text-slate-500">Selesai</span>
             </label>
         </div>
-    </div>
-</template>
 
-<template id="template-item">
-    <div class="item bg-slate-50 rounded-xl border border-slate-200 p-3 space-y-2" data-item="__I__">
-        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
-            <select class="pilih-pt w-full rounded-lg border-slate-300 text-xs"></select>
-            <select class="pilih-dept w-full rounded-lg border-slate-300 text-xs" disabled></select>
-            <select class="pilih-area w-full rounded-lg border-slate-300 text-xs" disabled></select>
-            <select class="pilih-section w-full rounded-lg border-slate-300 text-xs" disabled></select>
+        <div class="equipment-popup hidden fixed inset-0 z-50 overflow-y-auto" data-equipment-popup role="dialog" aria-modal="true" aria-label="Pilih Equipment">
+            <div class="fixed inset-0 bg-slate-900/50" data-tutup-popup-equipment></div>
+
+            <div class="relative flex min-h-full items-start justify-center p-3 sm:p-6">
+                <div class="my-2 w-full max-w-2xl overflow-hidden rounded-xl border border-slate-200 bg-white shadow-xl sm:my-6">
+                    <div class="flex items-start justify-between gap-3 border-b border-slate-200 px-4 py-3">
+                        <div>
+                            <h3 class="text-sm font-semibold text-slate-900">Pilih Equipment</h3>
+                            <p class="mt-0.5 text-xs text-slate-500">Cari seperti halaman Assets atau telusuri hirarki lokasi.</p>
+                        </div>
+                        <button type="button" class="rounded-lg p-1.5 text-xl leading-none text-slate-400 hover:bg-slate-100 hover:text-slate-600"
+                                aria-label="Tutup" data-tutup-popup-equipment>&times;</button>
+                    </div>
+
+                    <div class="flex border-b border-slate-200 px-4">
+                        <button type="button" data-tab-equipment="cari"
+                                class="border-b-2 px-3 py-2.5 text-xs font-semibold transition-colors">
+                            Cari Equipment
+                        </button>
+                        <button type="button" data-tab-equipment="hirarki"
+                                class="border-b-2 px-3 py-2.5 text-xs font-semibold transition-colors">
+                            Hirarki Lokasi
+                        </button>
+                    </div>
+
+                    <div class="p-4">
+                        <div data-panel-equipment="cari">
+                            <label class="sr-only">Cari Equipment</label>
+                            <div class="relative">
+                                <span class="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400">
+                                    <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                        <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M17 11a6 6 0 11-12 0 6 6 0 0112 0z"/>
+                                    </svg>
+                                </span>
+                                <input type="search" class="cari-equipment-global w-full rounded-lg border border-slate-300 py-2 pl-9 pr-3 text-sm focus:border-teal-500 focus:outline-none focus:ring-2 focus:ring-teal-500"
+                                       autocomplete="off" placeholder="Cari kode alat, deskripsi, tipe, atau lokasi...">
+                            </div>
+                            <p class="mt-1.5 text-[11px] text-slate-400">Ketik minimal 2 huruf. Pencarian mencakup seluruh data equipment seperti halaman Assets.</p>
+                            <p class="status-cari-equipment mt-2 text-xs text-slate-500"></p>
+                            <div class="hasil-cari-equipment hidden mt-2 max-h-72 overflow-y-auto divide-y divide-slate-100 rounded-lg border border-slate-200 bg-white"></div>
+                        </div>
+
+                        <div data-panel-equipment="hirarki" class="hidden">
+                            <div class="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                                <select data-hirarki-level="0" disabled
+                                        class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs focus:border-teal-500 focus:outline-none focus:ring-2 focus:ring-teal-500 disabled:bg-slate-50 disabled:text-slate-400">
+                                    <option value="">- Pilih PT -</option>
+                                </select>
+                                <select data-hirarki-level="1" disabled
+                                        class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs focus:border-teal-500 focus:outline-none focus:ring-2 focus:ring-teal-500 disabled:bg-slate-50 disabled:text-slate-400">
+                                    <option value="">- Pilih Departemen -</option>
+                                </select>
+                                <select data-hirarki-level="2" disabled
+                                        class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs focus:border-teal-500 focus:outline-none focus:ring-2 focus:ring-teal-500 disabled:bg-slate-50 disabled:text-slate-400">
+                                    <option value="">- Pilih Area -</option>
+                                </select>
+                                <select data-hirarki-level="3" disabled
+                                        class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs focus:border-teal-500 focus:outline-none focus:ring-2 focus:ring-teal-500 disabled:bg-slate-50 disabled:text-slate-400">
+                                    <option value="">- Pilih Section -</option>
+                                </select>
+                            </div>
+                            <input type="text" class="hierarki-cari mt-2 w-full rounded-lg border border-slate-300 px-3 py-2 text-xs focus:border-teal-500 focus:outline-none focus:ring-2 focus:ring-teal-500 disabled:bg-slate-50 disabled:text-slate-400"
+                                   autocomplete="off" disabled placeholder="Saring equipment pada lokasi terpilih (minimal 2 huruf)">
+                            <p class="hierarki-pesan mt-2 text-xs text-slate-500">
+                                Pilih lokasi sampai Section untuk melihat equipment, atau pilih tombol "Pakai lokasi ini" untuk pekerjaan area.
+                            </p>
+                            <div class="hirarki-hasil hidden mt-2 max-h-64 overflow-y-auto rounded-lg border border-slate-200 bg-white"></div>
+                        </div>
+
+                        <p class="popup-pesan hidden mt-3 text-xs"></p>
+                    </div>
+                </div>
+            </div>
         </div>
-        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
-            <select class="pilih-tipe w-full rounded-lg border-slate-300 text-xs" disabled></select>
-            <input type="text" class="cari-alat w-full rounded-lg border-slate-300 text-xs sm:col-span-2" placeholder="Cari kode / deskripsi alat" disabled>
-            <button type="button" class="hapus-item text-xs font-semibold text-rose-600 hover:text-rose-700">Hapus item</button>
-        </div>
-        <input type="hidden" name="reports[__R__][items][__I__][funcloc_id]" class="funcloc-id">
-        <input type="hidden" name="reports[__R__][items][__I__][asset_id]" class="asset-id">
-        <input type="hidden" name="reports[__R__][items][__I__][equipment_type]" class="equipment-type">
-        <p class="alat-terpilih text-[11px] text-slate-500">Belum ada alat dipilih (pekerjaan area).</p>
-        <div class="hasil-alat hidden max-h-48 overflow-y-auto rounded-lg border border-slate-200 bg-white divide-y divide-slate-100"></div>
     </div>
 </template>
 
 <script>
 document.addEventListener('DOMContentLoaded', function () {
-    const nodes = @json($nodes);
     const token = @json($token);
+    const urlApi = @json(url('/laporan')) + '/' + encodeURIComponent(token);
+    const urlCariEquipment = urlApi + '/cari-equipment';
+    const urlHirarki = urlApi + '/hirarki';
+    const MAKS_ITEM = @json(\App\Services\ReportFormService::MAKS_ITEM);
+    const MAKS_LAPORAN = @json(\App\Services\ReportFormService::MAKS_LAPORAN);
+    const labelTingkat = ['PT', 'Departemen', 'Area', 'Section'];
     let deskripsiAwal = @json($deskripsiAwal);
     const jenisMap = {
         zpm1: [['EI', 'EI'], ['Mekanik', 'Mekanik'], ['IT', 'IT']],
@@ -197,28 +262,7 @@ document.addEventListener('DOMContentLoaded', function () {
     };
     const wadah = document.getElementById('daftar-laporan');
     const tmplLaporan = document.getElementById('template-laporan');
-    const tmplItem = document.getElementById('template-item');
     let nextReport = 0;
-
-    function nodeAnak(parentId, level) {
-        return nodes.filter(n => (n.parent_id === parentId || (parentId === null && !n.parent_id)) && n.level === level);
-    }
-
-    function isiSelect(select, daftar, placeholder, selectedId) {
-        select.innerHTML = '';
-        const opt0 = document.createElement('option');
-        opt0.value = '';
-        opt0.textContent = placeholder;
-        select.appendChild(opt0);
-        daftar.forEach(n => {
-            const opt = document.createElement('option');
-            opt.value = n.id;
-            opt.textContent = n.code + (n.name && n.name !== n.code ? ' — ' + n.name : '');
-            if (String(n.id) === String(selectedId || '')) opt.selected = true;
-            select.appendChild(opt);
-        });
-        select.disabled = daftar.length === 0;
-    }
 
     function renderPreview(input, preview) {
         const files = Array.from(input.files || []);
@@ -360,148 +404,481 @@ document.addEventListener('DOMContentLoaded', function () {
         tambahBarisFoto(container);
     }
 
-    function setupItem(item, reportIndex, itemIndex) {
-        const pt = item.querySelector('.pilih-pt');
-        const dept = item.querySelector('.pilih-dept');
-        const area = item.querySelector('.pilih-area');
-        const section = item.querySelector('.pilih-section');
-        const tipe = item.querySelector('.pilih-tipe');
-        const cari = item.querySelector('.cari-alat');
-        const hasil = item.querySelector('.hasil-alat');
-        const funclocId = item.querySelector('.funcloc-id');
-        const assetId = item.querySelector('.asset-id');
-        const equipmentType = item.querySelector('.equipment-type');
-        const terpilih = item.querySelector('.alat-terpilih');
-        let timer = null;
+    function kodeAsset(asset) {
+        return String(asset.tech_ident_no || asset.equipment_no || ('#' + asset.id));
+    }
 
-        function kosongkanAlat() {
-            assetId.value = '';
-            equipmentType.value = '';
-            terpilih.textContent = 'Belum ada alat dipilih (pekerjaan area).';
-            hasil.innerHTML = '';
-            hasil.classList.add('hidden');
-        }
+    function normalisasiAsset(asset) {
+        const kode = kodeAsset(asset);
+        const nama = String(asset.description || '').trim() || kode;
+        const tipe = String(asset.equipment_type || '').trim();
+        const lokasi = [asset.area_label, asset.functional_loc]
+            .map(function (teks) { return String(teks || '').trim(); })
+            .filter(Boolean)
+            .join(' • ');
 
-        function lokasiTerpilih() {
-            return section.value || area.value || dept.value || pt.value || '';
-        }
+        return {
+            assetId: String(asset.id),
+            funclocId: String(asset.funcloc_id || ''),
+            equipmentType: tipe,
+            nama: nama,
+            kode: kode,
+            tipe: tipe,
+            lokasi: lokasi,
+            area: false,
+        };
+    }
 
-        function isiTipe() {
-            tipe.innerHTML = '';
-            tipe.disabled = true;
-            cari.disabled = true;
-            kosongkanAlat();
-            const lokasi = lokasiTerpilih();
-            funclocId.value = lokasi;
-            if (!lokasi) return;
-            fetch('{{ url('/laporan') }}/' + token + '/tipe-alat?funcloc_id=' + encodeURIComponent(lokasi), { headers: { 'Accept': 'application/json' } })
-                .then(r => r.json())
-                .then(function (res) {
-                    const data = res.data || [];
-                    const opt0 = document.createElement('option');
-                    opt0.value = '';
-                    opt0.textContent = data.length ? '- Pilih tipe alat -' : '- Tidak ada alat -';
-                    tipe.appendChild(opt0);
-                    data.forEach(function (t) {
-                        const opt = document.createElement('option');
-                        opt.value = t;
-                        opt.textContent = t;
-                        tipe.appendChild(opt);
-                    });
-                    tipe.disabled = data.length === 0;
-                    cari.disabled = data.length === 0;
-                })
-                .catch(function () {});
-        }
+    function normalisasiLokasi(induk) {
+        const label = String(induk.label || induk.code || ('Lokasi #' + induk.id));
 
-        function cariAlat() {
-            const q = cari.value.trim();
-            const lokasi = lokasiTerpilih();
-            if (!lokasi) return;
-            if (q.length > 0 && q.length < 2) return;
-            fetch('{{ url('/laporan') }}/' + token + '/cari-alat?funcloc_id=' + encodeURIComponent(lokasi) + '&type=' + encodeURIComponent(tipe.value) + '&q=' + encodeURIComponent(q), { headers: { 'Accept': 'application/json' } })
-                .then(r => r.json())
-                .then(function (res) {
-                    const data = res.data || [];
-                    hasil.innerHTML = '';
-                    if (!data.length) {
-                        hasil.classList.remove('hidden');
-                        const p = document.createElement('p');
-                        p.className = 'px-3 py-2 text-xs text-slate-400';
-                        p.textContent = 'Alat tidak ditemukan.';
-                        hasil.appendChild(p);
-                        return;
-                    }
-                    data.forEach(function (a) {
-                        const b = document.createElement('button');
-                        b.type = 'button';
-                        b.className = 'w-full text-left px-3 py-2 text-xs hover:bg-teal-50';
-                        b.textContent = (a.tech_ident_no || '-') + ' — ' + (a.description || '') + (a.equipment_type ? ' · ' + a.equipment_type : '');
-                        b.addEventListener('click', function () {
-                            assetId.value = a.id;
-                            funclocId.value = a.funcloc_id || section.value;
-                            equipmentType.value = a.equipment_type || tipe.value;
-                            terpilih.textContent = 'Dipilih: ' + (a.tech_ident_no || '-') + ' — ' + (a.description || '');
-                            hasil.innerHTML = '';
-                            hasil.classList.add('hidden');
-                        });
-                        hasil.appendChild(b);
-                    });
-                    hasil.classList.remove('hidden');
-                })
-                .catch(function () {});
-        }
+        return {
+            assetId: '',
+            funclocId: String(induk.id),
+            equipmentType: '',
+            nama: label,
+            kode: String(induk.code || ''),
+            tipe: '',
+            lokasi: 'Pekerjaan area',
+            area: true,
+        };
+    }
 
-        isiSelect(pt, nodeAnak(null, 0), '- Pilih PT -');
-        pt.addEventListener('change', function () {
-            isiSelect(dept, nodeAnak(Number(pt.value), 1), '- Pilih Dept -');
-            isiSelect(area, [], '- Pilih Area -');
-            isiSelect(section, [], '- Pilih Section -');
-            funclocId.value = pt.value;
-            isiTipe();
-        });
-        dept.addEventListener('change', function () {
-            isiSelect(area, nodeAnak(Number(dept.value), 2), '- Pilih Area -');
-            isiSelect(section, [], '- Pilih Section -');
-            funclocId.value = dept.value || pt.value;
-            isiTipe();
-        });
-        area.addEventListener('change', function () {
-            isiSelect(section, nodeAnak(Number(area.value), 3), '- Pilih Section -');
-            funclocId.value = area.value || dept.value || pt.value;
-            isiTipe();
-        });
-        section.addEventListener('change', function () {
-            if (section.value) {
-                funclocId.value = section.value;
+    function kunciItem(item) {
+        return item.area ? 'f:' + item.funclocId : 'a:' + item.assetId;
+    }
+
+    function buatBarisPilihanAsset(asset, onPilih) {
+        const tombol = document.createElement('button');
+        tombol.type = 'button';
+        tombol.className = 'flex w-full items-start justify-between gap-3 px-3 py-2 text-left transition-colors hover:bg-teal-50';
+
+        const info = document.createElement('span');
+        info.className = 'min-w-0 flex-1';
+
+        const kode = document.createElement('span');
+        kode.className = 'block text-sm font-medium font-mono text-slate-800';
+        kode.textContent = kodeAsset(asset);
+        info.appendChild(kode);
+
+        const deskripsi = document.createElement('span');
+        deskripsi.className = 'block text-xs text-slate-600';
+        deskripsi.textContent = String(asset.description || '').trim() || '(tanpa deskripsi)';
+        info.appendChild(deskripsi);
+
+        const meta = document.createElement('span');
+        meta.className = 'block text-[11px] text-slate-400';
+        meta.textContent = [asset.equipment_type, asset.area_label, asset.functional_loc]
+            .map(function (teks) { return String(teks || '').trim(); })
+            .filter(Boolean)
+            .join(' • ');
+        info.appendChild(meta);
+
+        const aksi = document.createElement('span');
+        aksi.className = 'shrink-0 rounded-lg bg-teal-600 px-2.5 py-1.5 text-[11px] font-semibold text-white';
+        aksi.textContent = 'Pilih';
+
+        tombol.appendChild(info);
+        tombol.appendChild(aksi);
+        tombol.addEventListener('click', function () { onPilih(asset); });
+
+        return tombol;
+    }
+
+    function setupEquipment(card, reportIndex) {
+        const list = card.querySelector('.equipment-list');
+        const tombolTambah = card.querySelector('.tambah-equipment');
+        const modal = card.querySelector('[data-equipment-popup]');
+        const popupPesan = modal.querySelector('.popup-pesan');
+        const tabButtons = Array.from(modal.querySelectorAll('[data-tab-equipment]'));
+        const panelCari = modal.querySelector('[data-panel-equipment="cari"]');
+        const panelHirarki = modal.querySelector('[data-panel-equipment="hirarki"]');
+        const inputCari = modal.querySelector('.cari-equipment-global');
+        const statusCari = modal.querySelector('.status-cari-equipment');
+        const hasilCari = modal.querySelector('.hasil-cari-equipment');
+        const selects = Array.from(modal.querySelectorAll('[data-hirarki-level]'));
+        const inputHirarki = modal.querySelector('.hierarki-cari');
+        const pesanHirarki = modal.querySelector('.hierarki-pesan');
+        const hasilHirarki = modal.querySelector('.hirarki-hasil');
+        const items = [];
+        let tabAktif = 'cari';
+        let timerCari = null;
+        let timerHirarki = null;
+        let urutanCari = 0;
+        let urutanHirarki = 0;
+        let hierarkiSiap = false;
+        let simpulAktif = null;
+
+        function aturPesanPopup(teks, jenis) {
+            popupPesan.textContent = teks || '';
+            popupPesan.classList.toggle('hidden', !teks);
+            popupPesan.className = 'popup-pesan mt-3 text-xs ' + (jenis === 'galat' ? 'text-red-600' : 'text-teal-700');
+            if (!teks) {
+                popupPesan.classList.add('hidden');
+                popupPesan.className = 'popup-pesan hidden mt-3 text-xs';
             }
-            isiTipe();
+        }
+
+        function renderItems() {
+            list.innerHTML = '';
+
+            items.forEach(function (item, posisi) {
+                const baris = document.createElement('div');
+                baris.className = 'equipment-row flex items-start justify-between gap-3 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2';
+
+                const info = document.createElement('div');
+                info.className = 'min-w-0';
+
+                const nama = document.createElement('p');
+                nama.className = 'text-sm font-medium text-slate-800 break-words';
+                nama.textContent = item.nama;
+                info.appendChild(nama);
+
+                const meta = document.createElement('p');
+                meta.className = 'mt-0.5 text-[11px] text-slate-400 font-mono break-words';
+                meta.textContent = [
+                    item.area ? 'AREA' : null,
+                    item.kode && item.kode !== item.nama ? item.kode : null,
+                    item.tipe,
+                    item.lokasi,
+                ].filter(Boolean).join(' • ');
+                info.appendChild(meta);
+
+                baris.appendChild(info);
+
+                const hapus = document.createElement('button');
+                hapus.type = 'button';
+                hapus.className = 'hapus-equipment shrink-0 rounded-lg border border-rose-200 px-2.5 py-1 text-[11px] font-semibold text-rose-600 transition-colors hover:bg-rose-50';
+                hapus.textContent = 'Hapus';
+                hapus.addEventListener('click', function () {
+                    items.splice(posisi, 1);
+                    renderItems();
+                });
+                baris.appendChild(hapus);
+
+                const namaField = 'reports[' + reportIndex + '][items][' + posisi + ']';
+                [
+                    ['funcloc_id', item.funclocId],
+                    ['asset_id', item.assetId],
+                    ['equipment_type', item.equipmentType],
+                ].forEach(function (pasangan) {
+                    const input = document.createElement('input');
+                    input.type = 'hidden';
+                    input.name = namaField + '[' + pasangan[0] + ']';
+                    input.value = pasangan[1] || '';
+                    baris.appendChild(input);
+                });
+
+                list.appendChild(baris);
+            });
+
+            tombolTambah.disabled = items.length >= MAKS_ITEM;
+            tombolTambah.title = tombolTambah.disabled ? 'Maksimal ' + MAKS_ITEM + ' equipment per laporan.' : '';
+        }
+
+        function tambahItem(item) {
+            if (items.length >= MAKS_ITEM) {
+                aturPesanPopup('Maksimal ' + MAKS_ITEM + ' equipment per laporan.', 'galat');
+                return false;
+            }
+
+            const kunci = kunciItem(item);
+            if (items.some(function (ada) { return kunciItem(ada) === kunci; })) {
+                aturPesanPopup('Equipment atau lokasi ini sudah ada di daftar.', 'galat');
+                return false;
+            }
+
+            items.push(item);
+            renderItems();
+            tutupPopup();
+            return true;
+        }
+
+        function gambarHasilCari(daftar, kunci) {
+            hasilCari.innerHTML = '';
+
+            if (!daftar.length) {
+                statusCari.textContent = 'Equipment tidak ditemukan untuk "' + kunci + '".';
+                hasilCari.classList.add('hidden');
+                return;
+            }
+
+            statusCari.textContent = daftar.length + ' equipment ditemukan.';
+            daftar.forEach(function (asset) {
+                hasilCari.appendChild(buatBarisPilihanAsset(asset, function (dipilih) {
+                    tambahItem(normalisasiAsset(dipilih));
+                }));
+            });
+            hasilCari.classList.remove('hidden');
+        }
+
+        async function cariGlobal() {
+            const kunci = inputCari.value.trim();
+            const nomor = ++urutanCari;
+
+            if (kunci.length < 2) {
+                hasilCari.innerHTML = '';
+                hasilCari.classList.add('hidden');
+                statusCari.textContent = kunci === '' ? '' : 'Ketik minimal 2 huruf untuk mencari.';
+                return;
+            }
+
+            statusCari.textContent = 'Mencari...';
+            hasilCari.classList.add('hidden');
+
+            try {
+                const balasan = await fetch(urlCariEquipment + '?q=' + encodeURIComponent(kunci), {
+                    headers: { 'Accept': 'application/json' },
+                });
+
+                if (!balasan.ok) throw new Error('gagal');
+                const data = await balasan.json();
+                if (nomor !== urutanCari) return;
+                gambarHasilCari(data.data || [], kunci);
+            } catch (galat) {
+                if (nomor !== urutanCari) return;
+                hasilCari.innerHTML = '';
+                hasilCari.classList.add('hidden');
+                statusCari.textContent = 'Pencarian gagal. Coba lagi.';
+            }
+        }
+
+        function resetSelect(select, tingkat) {
+            select.innerHTML = '';
+            const kosong = document.createElement('option');
+            kosong.value = '';
+            kosong.textContent = '- Pilih ' + labelTingkat[tingkat] + ' -';
+            select.appendChild(kosong);
+            select.disabled = true;
+        }
+
+        function isiSelect(select, nodes) {
+            const tingkat = parseInt(select.dataset.hirarkiLevel, 10);
+            resetSelect(select, tingkat);
+            nodes.forEach(function (node) {
+                const opsi = document.createElement('option');
+                opsi.value = node.id;
+                opsi.textContent = node.label || node.code || ('#' + node.id);
+                select.appendChild(opsi);
+            });
+            select.disabled = nodes.length === 0;
+        }
+
+        function gambarHasilHirarki(induk, assets, jumlah, kunci) {
+            hasilHirarki.innerHTML = '';
+
+            if (!induk) {
+                hasilHirarki.classList.add('hidden');
+                return;
+            }
+
+            const kepala = document.createElement('div');
+            kepala.className = 'flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 bg-slate-50 px-3 py-2';
+
+            const info = document.createElement('div');
+            info.className = 'min-w-0';
+            const judul = document.createElement('p');
+            judul.className = 'text-xs font-medium text-slate-700';
+            judul.textContent = 'Lokasi terpilih: ' + (induk.label || induk.code || ('#' + induk.id));
+            info.appendChild(judul);
+
+            const sub = document.createElement('p');
+            sub.className = 'text-[11px] text-slate-400';
+            sub.textContent = 'Pilih equipment di bawah, atau pakai lokasi ini untuk pekerjaan area.';
+            info.appendChild(sub);
+            kepala.appendChild(info);
+
+            const pakaiLokasi = document.createElement('button');
+            pakaiLokasi.type = 'button';
+            pakaiLokasi.className = 'shrink-0 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 transition-colors hover:bg-slate-50';
+            pakaiLokasi.textContent = 'Pakai lokasi ini';
+            pakaiLokasi.addEventListener('click', function () {
+                tambahItem(normalisasiLokasi(induk));
+            });
+            kepala.appendChild(pakaiLokasi);
+
+            hasilHirarki.appendChild(kepala);
+
+            const catatan = document.createElement('p');
+            catatan.className = 'border-b border-slate-100 px-3 py-2 text-[11px] text-slate-400';
+
+            if (!assets.length) {
+                catatan.textContent = kunci !== ''
+                    ? 'Tidak ada equipment yang cocok pada lokasi ini.'
+                    : 'Tidak ada equipment pada lokasi ini.';
+            } else if (jumlah > assets.length) {
+                catatan.textContent = 'Menampilkan ' + assets.length + ' dari ' + jumlah
+                    + ' equipment. Pakai kotak penyaring equipment untuk mencari yang lain.';
+            } else {
+                catatan.textContent = assets.length + ' equipment pada lokasi ini.';
+            }
+
+            hasilHirarki.appendChild(catatan);
+
+            assets.forEach(function (asset) {
+                hasilHirarki.appendChild(buatBarisPilihanAsset(asset, function (dipilih) {
+                    tambahItem(normalisasiAsset(dipilih));
+                }));
+            });
+
+            hasilHirarki.classList.remove('hidden');
+        }
+
+        async function muatHirarki(parentId, kunci, isiTingkatAnak) {
+            const nomor = ++urutanHirarki;
+
+            try {
+                let alamat = urlHirarki + '?parent_id=' + encodeURIComponent(parentId);
+                if (kunci) alamat += '&q=' + encodeURIComponent(kunci);
+
+                const balasan = await fetch(alamat, { headers: { 'Accept': 'application/json' } });
+                if (!balasan.ok) throw new Error('gagal');
+                const data = await balasan.json();
+                if (nomor !== urutanHirarki) return;
+
+                if (typeof isiTingkatAnak === 'number' && isiTingkatAnak + 1 < selects.length) {
+                    isiSelect(selects[isiTingkatAnak + 1], data.nodes || []);
+                }
+
+                gambarHasilHirarki(data.induk || null, data.assets || [], parseInt(data.jumlah_alat, 10) || 0, kunci || '');
+            } catch (galat) {
+                if (nomor !== urutanHirarki) return;
+                pesanHirarki.textContent = 'Gagal memuat hierarki lokasi. Periksa koneksi lalu coba lagi.';
+                pesanHirarki.className = 'hierarki-pesan mt-2 text-xs text-red-600';
+            }
+        }
+
+        async function muatAkarHirarki() {
+            try {
+                const balasan = await fetch(urlHirarki, { headers: { 'Accept': 'application/json' } });
+                if (!balasan.ok) throw new Error('gagal');
+                const data = await balasan.json();
+                isiSelect(selects[0], data.nodes || []);
+                hierarkiSiap = true;
+            } catch (galat) {
+                pesanHirarki.textContent = 'Gagal memuat hierarki lokasi. Periksa koneksi lalu coba lagi.';
+                pesanHirarki.className = 'hierarki-pesan mt-2 text-xs text-red-600';
+            }
+        }
+
+        function pilihTab(nama) {
+            tabAktif = nama;
+            tabButtons.forEach(function (tombol) {
+                const aktif = tombol.dataset.tabEquipment === nama;
+                tombol.classList.toggle('border-teal-600', aktif);
+                tombol.classList.toggle('text-teal-700', aktif);
+                tombol.classList.toggle('border-transparent', !aktif);
+                tombol.classList.toggle('text-slate-500', !aktif);
+            });
+            panelCari.classList.toggle('hidden', nama !== 'cari');
+            panelHirarki.classList.toggle('hidden', nama !== 'hirarki');
+
+            if (nama === 'hirarki' && !hierarkiSiap) {
+                muatAkarHirarki();
+            }
+        }
+
+        function bukaPopup() {
+            if (items.length >= MAKS_ITEM) return;
+
+            aturPesanPopup('');
+            modal.classList.remove('hidden');
+            document.body.classList.add('overflow-hidden');
+            pilihTab('cari');
+            inputCari.value = '';
+            hasilCari.innerHTML = '';
+            hasilCari.classList.add('hidden');
+            statusCari.textContent = '';
+            urutanCari++;
+            window.setTimeout(function () { inputCari.focus(); }, 50);
+        }
+
+        function tutupPopup() {
+            modal.classList.add('hidden');
+            document.body.classList.remove('overflow-hidden');
+            window.clearTimeout(timerCari);
+            window.clearTimeout(timerHirarki);
+        }
+
+        tombolTambah.addEventListener('click', bukaPopup);
+        modal.querySelectorAll('[data-tutup-popup-equipment]').forEach(function (el) {
+            el.addEventListener('click', tutupPopup);
         });
-        tipe.addEventListener('change', function () {
-            kosongkanAlat();
-            cari.disabled = tipe.value === '';
-            cari.value = '';
-            if (tipe.value) {
-                // Langsung tampilkan daftar alat untuk tipe terpilih, tanpa
-                // menunggu teknisi mengetik.
-                cariAlat();
+
+        tabButtons.forEach(function (tombol) {
+            tombol.addEventListener('click', function () {
+                pilihTab(tombol.dataset.tabEquipment);
+                if (tombol.dataset.tabEquipment === 'cari') {
+                    window.setTimeout(function () { inputCari.focus(); }, 50);
+                }
+            });
+        });
+
+        inputCari.addEventListener('input', function () {
+            window.clearTimeout(timerCari);
+            timerCari = window.setTimeout(cariGlobal, 300);
+        });
+        inputCari.addEventListener('keydown', function (event) {
+            if (event.key === 'Enter') {
+                event.preventDefault();
+                window.clearTimeout(timerCari);
+                cariGlobal();
             }
         });
-        cari.addEventListener('input', function () {
-            clearTimeout(timer);
-            timer = setTimeout(cariAlat, 250);
+
+        selects.forEach(function (select, tingkat) {
+            select.addEventListener('change', function () {
+                const nilai = Number(select.value);
+
+                for (let i = tingkat + 1; i < selects.length; i++) {
+                    resetSelect(selects[i], i);
+                }
+
+                inputHirarki.value = '';
+                inputHirarki.disabled = !nilai;
+                urutanHirarki++;
+                hasilHirarki.innerHTML = '';
+                hasilHirarki.classList.add('hidden');
+                simpulAktif = nilai || null;
+
+                if (!nilai) {
+                    pesanHirarki.textContent = 'Pilih lokasi sampai Section untuk melihat equipment, atau pilih tombol "Pakai lokasi ini" untuk pekerjaan area.';
+                    pesanHirarki.className = 'hierarki-pesan mt-2 text-xs text-slate-500';
+                    return;
+                }
+
+                pesanHirarki.textContent = labelTingkat[tingkat] + ' dipilih: ' + select.options[select.selectedIndex].textContent;
+                pesanHirarki.className = 'hierarki-pesan mt-2 text-xs text-slate-500';
+                muatHirarki(nilai, '', tingkat);
+            });
         });
-        item.querySelector('.hapus-item').addEventListener('click', function () {
-            const list = item.parentElement;
-            if (list.querySelectorAll('.item').length > 1) item.remove();
+
+        inputHirarki.addEventListener('input', function () {
+            if (!simpulAktif) return;
+            window.clearTimeout(timerHirarki);
+            timerHirarki = window.setTimeout(function () {
+                muatHirarki(simpulAktif, inputHirarki.value.trim(), null);
+            }, 250);
         });
+        inputHirarki.addEventListener('keydown', function (event) {
+            if (event.key === 'Enter') {
+                event.preventDefault();
+            }
+        });
+
+        document.addEventListener('keydown', function (event) {
+            if (event.key === 'Escape' && !modal.classList.contains('hidden')) {
+                tutupPopup();
+            }
+        });
+
+        renderItems();
     }
 
     function setupReport(card, reportIndex) {
         card.querySelector('.nomor-laporan').textContent = reportIndex + 1;
         const klasifikasi = card.querySelector('.klasifikasi');
         const jenis = card.querySelector('.jenis');
-        const itemList = card.querySelector('.item-list');
 
         function isiJenis() {
             const daftar = jenisMap[klasifikasi.value] || [];
@@ -522,19 +899,7 @@ document.addEventListener('DOMContentLoaded', function () {
         klasifikasi.addEventListener('change', isiJenis);
         isiJenis();
 
-        function tambahItem() {
-            const html = tmplItem.innerHTML.replace(/__R__/g, reportIndex).replace(/__I__/g, itemList.querySelectorAll('.item').length);
-            const wrap = document.createElement('div');
-            wrap.innerHTML = html;
-            const item = wrap.firstElementChild;
-            itemList.appendChild(item);
-            setupItem(item, reportIndex, itemList.querySelectorAll('.item').length - 1);
-        }
-        tambahItem();
-        card.querySelector('.tambah-item').addEventListener('click', function () {
-            if (itemList.querySelectorAll('.item').length >= {{ \App\Services\ReportFormService::MAKS_ITEM }}) return;
-            tambahItem();
-        });
+        setupEquipment(card, reportIndex);
 
         const status = card.querySelector('.status-toggle');
         const statusValue = card.querySelector('.status-value');
@@ -566,7 +931,7 @@ document.addEventListener('DOMContentLoaded', function () {
     }
 
     function tambahLaporan() {
-        if (wadah.querySelectorAll('.report-card').length >= {{ \App\Services\ReportFormService::MAKS_LAPORAN }}) return;
+        if (wadah.querySelectorAll('.report-card').length >= MAKS_LAPORAN) return;
         const index = nextReport++;
         const html = tmplLaporan.innerHTML.replace(/__R__/g, index);
         const wrap = document.createElement('div');
@@ -584,6 +949,16 @@ document.addEventListener('DOMContentLoaded', function () {
         if (document.querySelector('input[data-compressing="1"]')) {
             event.preventDefault();
             alert('Foto sedang dikompres. Tunggu sebentar lalu kirim lagi.');
+            return;
+        }
+
+        const adaKosong = Array.from(wadah.querySelectorAll('.report-card')).some(function (card) {
+            return card.querySelectorAll('.equipment-row').length === 0;
+        });
+
+        if (adaKosong) {
+            event.preventDefault();
+            alert('Tambahkan minimal satu equipment atau pilih lokasi area melalui popup Hirarki Lokasi.');
             return;
         }
 

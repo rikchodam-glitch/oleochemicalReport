@@ -174,6 +174,47 @@ class ReportFormController extends Controller
     }
 
     /**
+     * Pencarian equipment global (semua area) untuk popup form laporan.
+     *
+     * @return \Illuminate\Http\JsonResponse
+     */
+    public function cariEquipment(Request $request, string $token)
+    {
+        $tokenModel = $this->formService->tokenValid($token);
+
+        if ($tokenModel === null) {
+            return response()->json(['message' => 'Token tidak berlaku.'], 410);
+        }
+
+        return response()->json([
+            'data' => $this->formService->cariEquipment(
+                $tokenModel,
+                (string) $request->query('q', '')
+            ),
+        ]);
+    }
+
+    /**
+     * Node anak hirarki lokasi + asset untuk popup form laporan.
+     *
+     * @return \Illuminate\Http\JsonResponse
+     */
+    public function hirarki(Request $request, string $token)
+    {
+        $tokenModel = $this->formService->tokenValid($token);
+
+        if ($tokenModel === null) {
+            return response()->json(['message' => 'Token tidak berlaku.'], 410);
+        }
+
+        return response()->json($this->formService->hirarki(
+            $tokenModel,
+            (int) $request->query('parent_id', 0),
+            (string) $request->query('q', '')
+        ));
+    }
+
+    /**
      * Teknisi pemilik akun login.
      *
      * @return Technician

@@ -387,6 +387,64 @@ test('api tipe dan pencarian alat memakai token dan lokasi', function () {
         ->assertJsonFragment(['tech_ident_no' => 'FORM-PUMP-01']);
 });
 
+test('form laporan menampilkan tombol dan popup pilih equipment', function () {
+    $this->get(route('laporan.form', ['token' => $this->token]))
+        ->assertOk()
+        ->assertSee('Tambah Equipment')
+        ->assertSee('data-equipment-popup', false)
+        ->assertSee('Cari Equipment')
+        ->assertSee('Hirarki Lokasi');
+});
+
+test('api pencarian equipment global memakai token', function () {
+    $this->get(route('laporan.api.equipment', ['token' => $this->token, 'q' => 'pompa']))
+        ->assertOk()
+        ->assertJsonFragment([
+            'tech_ident_no' => 'FORM-PUMP-01',
+            'description'   => 'Pompa Form Uji',
+            'funcloc_id'    => $this->section->id,
+        ]);
+
+    $this->get(route('laporan.api.equipment', ['token' => $this->token, 'q' => 'p']))
+        ->assertOk()
+        ->assertJsonCount(0, 'data');
+
+    $this->get(route('laporan.api.equipment', ['token' => 'token-tidak-valid', 'q' => 'pompa']))
+        ->assertStatus(410);
+});
+
+test('api hirarki menampilkan node lokasi dan equipment memakai token', function () {
+    $pt = FunctionalLocation::where('code', 'FORM-PT')->firstOrFail();
+    $dept = FunctionalLocation::where('code', 'FORM-DEPT')->firstOrFail();
+
+    $this->get(route('laporan.api.hirarki', ['token' => $this->token]))
+        ->assertOk()
+        ->assertJsonFragment(['code' => 'FORM-PT']);
+
+    $this->get(route('laporan.api.hirarki', ['token' => $this->token, 'parent_id' => $pt->id]))
+        ->assertOk()
+        ->assertJsonFragment(['code' => 'FORM-DEPT'])
+        ->assertJsonPath('induk.code', 'FORM-PT');
+
+    $this->get(route('laporan.api.hirarki', ['token' => $this->token, 'parent_id' => $dept->id]))
+        ->assertOk()
+        ->assertJsonFragment(['code' => 'FORM-AREA']);
+
+    $this->get(route('laporan.api.hirarki', ['token' => $this->token, 'parent_id' => $this->section->id]))
+        ->assertOk()
+        ->assertJsonFragment(['tech_ident_no' => 'FORM-PUMP-01'])
+        ->assertJsonPath('jumlah_alat', 1)
+        ->assertJsonPath('induk.code', 'FORM-SEC');
+
+    $this->get(route('laporan.api.hirarki', ['token' => $this->token, 'parent_id' => $this->section->id, 'q' => 'tidakada']))
+        ->assertOk()
+        ->assertJsonCount(0, 'assets')
+        ->assertJsonPath('jumlah_alat', 0);
+
+    $this->get(route('laporan.api.hirarki', ['token' => 'token-tidak-valid']))
+        ->assertStatus(410);
+});
+
 test('perintah /laporan di poller membuat token dengan deskripsi', function () {
     $handler = new class {
         use \App\Console\Commands\Traits\TelegramMessageHandlerTrait;
