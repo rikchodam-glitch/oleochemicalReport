@@ -1,22 +1,18 @@
 # Papan Klaim: erik
 
-Diperbarui: 2026-12-22 08:53 WIB
+Diperbarui: 2026-12-22 09:16 WIB
 
-- Cabang aktif: `tugas/erik/kondisi-kelengkapan-tidak-lengkap-dan-tidak-tersedia`
-- Mulai: 2026-12-22 08:53
+- Cabang aktif: `tugas/erik/rapikan-header-filter-popup-dan-tabel-mobile-assets`
+- Mulai: 2026-12-22 09:16
 - Status: SELESAI (menunggu commit/PR)
 - Modul/berkas yang disentuh:
-  - database/migrations/2026_12_22_000001_add_kondisi_to_tool_kelengkapans_table.php (baru)
-  - app/Models/ToolKelengkapan.php
-  - app/Http/Controllers/ToolKelengkapanController.php (baru)
-  - app/Http/Controllers/ToolController.php
-  - routes/web.php
-  - resources/views/alat/show.blade.php
-  - resources/views/tools/partials/_modal-alat.blade.php
-  - tests/Feature/ToolKelengkapanTest.php
-  - docs/33-management-tools.md
-  - tugas/pr-kondisi-kelengkapan-tidak-lengkap-dan-tidak-tersedia.md (baru)
-- Catatan: kelengkapan alat kini punya kondisi Lengkap/Tidak Lengkap (kuning)/Tidak Tersedia (merah) dan keterangan free text dengan default "barang tidak utuh"/"barang tidak ditemukan"; diisi lewat Edit Alat; item dapat dihapus lewat edit maupun tombol × di popup Kelengkapan (admin/tool keeper); teknisi tetap hanya melihat.
+  - resources/views/assets/index.blade.php
+  - resources/views/assets/partials/_modal-export-import.blade.php (baru)
+  - resources/views/assets/partials/_modal-bank-equipment-type.blade.php
+  - tests/Feature/AssetManagementTest.php
+  - docs/28-assets-management.md
+  - tugas/pr-rapikan-header-filter-popup-dan-tabel-mobile-assets.md (baru)
+- Catatan: header Assets kini Filter, Sinkronisasi CM, Export / Import (satu tombol dengan popup 4 pilihan export/import), dan Tambah Asset. Belum Punya Lokasi masuk panel Filter; Equipment Type dikelola dari tautan di picker popup Tambah Asset. Tabel desktop tetap 4 kolom; smartphone memakai daftar card ramping dengan semua informasi (kode, EQ, tipe, deskripsi, lokasi, functional loc) dan klik/klik tengah tetap berfungsi.
 
 ## Riwayat
-- tugas/erik/popup-pilih-equipment-laporan-web (mulai 2026-12-22 08:15) -> dilanjutkan 2026-12-22 08:53
+- tugas/erik/kondisi-kelengkapan-tidak-lengkap-dan-tidak-tersedia (mulai 2026-12-22 08:53) -> dilanjutkan 2026-12-22 09:16

@@ -290,3 +290,37 @@ docs/35-pencarian-asset-dan-it.md.
   `tests/Feature/EquipmentTypeBankTest.php`.
 - Uji: **971 test hijau, 5.492 assertion**; `php artisan view:cache` sukses.
   Migrasi baru wajib dijalankan saat deploy.
+## RAPIKAN TOMBOL ASSETS, POPUP EXPORT/IMPORT, DAN TABEL MOBILE - 22/12/2026
+
+- **Header Assets lebih ringkas**: tombol di header sekarang hanya **Filter**,
+  **Sinkronisasi CM**, **Export / Import**, dan **Tambah Asset**.
+  - Tombol **Export Excel (Import)**, **Export Excel Lengkap**, **Export CSV**,
+    dan **Import Excel** digabung ke satu tombol **Export / Import** yang
+    membuka popup `#modal-export-import` (partial
+    `resources/views/assets/partials/_modal-export-import.blade.php`).
+  - Pilihan export di popup tetap membawa query/filter/pencarian aktif
+    (`request()->query()`), sama seperti tombol sebelumnya.
+  - Tombol **Equipment Type** di header dihapus; pengelolaan Bank Equipment
+    Type sekarang dilakukan dari tautan **Kelola Bank Equipment Type** pada
+    picker Equipment Type di dalam popup **Tambah Asset** (popup bank tetap
+    muncul di atas popup tambah asset dan tidak membuka kunci scroll halaman
+    selama popup tambah masih terbuka).
+  - Tombol **Belum Punya Lokasi** dipindahkan ke dalam panel **Filter** sebagai
+    pintasan berwarna kuning beserta jumlah asset belum tertaut; tautan menuju
+    halaman rekonsiliasi `assets.unlinked-funcloc` tetap sama.
+- **Tampilan tabel smartphone**:
+  - Pada layar `md` ke atas, tabel 4 kolom lama (Kode Alat, Deskripsi, Tipe,
+    Lokasi) tetap tampil (`data-tabel-asset-desktop`, `hidden md:block`).
+  - Pada smartphone (< `md`), tabel diganti daftar card ramping
+    (`data-tabel-asset-mobile`, `md:hidden`) yang tetap memuat seluruh informasi:
+    Kode Alat, Equipment No, badge Tipe/Tanpa Tipe, Deskripsi, hierarki lokasi
+    (Company/Departemen/Area/Sub Area), dan Functional Loc.
+  - Baris mobile tetap dapat diklik/Enter dan mendukung klik tengah
+    (`data-buka-tab`) seperti tabel desktop.
+- **Berkas**: `resources/views/assets/index.blade.php`,
+  `resources/views/assets/partials/_modal-export-import.blade.php` (baru),
+  `resources/views/assets/partials/_modal-bank-equipment-type.blade.php`,
+  `tests/Feature/AssetManagementTest.php`.
+- **Uji**: `AssetManagementTest`: 9 test hijau, 71 assertion; seluruh suite:
+  **987 test hijau, 5.678 assertion**; `php artisan view:cache` sukses.
+  Tidak ada migrasi/dependensi baru.
