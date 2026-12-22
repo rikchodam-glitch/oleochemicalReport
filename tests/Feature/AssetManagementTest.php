@@ -135,6 +135,80 @@ test('dropdown departemen mengikuti hierarki Functional Location per PT', functi
         ->assertJsonFragment(['code' => 'CES-TST-PROD']);
 });
 
+test('header asset merangkum export import dan memindahkan pintasan ke filter serta equipment type ke popup tambah', function () {
+    $respons = $this->actingAs($this->admin)
+        ->get(route('assets.index', ['search' => 'Pompa']))
+        ->assertOk()
+        ->assertSee('data-buka-modal-export-import', false)
+        ->assertSee('id="modal-export-import"', false)
+        ->assertSee('Export / Import')
+        ->assertSee('Export Excel (Import)')
+        ->assertSee('Export Excel Lengkap')
+        ->assertSee('Export CSV')
+        ->assertSee('Import Excel')
+        ->assertSee(route('assets.export-excel', ['search' => 'Pompa']), false)
+        ->assertSee(route('assets.export-excel-lengkap', ['search' => 'Pompa']), false)
+        ->assertSee(route('assets.export-csv', ['search' => 'Pompa']), false)
+        ->assertSee(route('assets.import'), false)
+        ->assertSee('Buka Belum Punya Lokasi')
+        ->assertSee(route('assets.unlinked-funcloc'), false);
+
+    $html = (string) $respons->getContent();
+    $awalHeader = strpos($html, '<header');
+    $akhirHeader = strpos($html, '</header>');
+
+    expect($awalHeader)->not->toBeFalse()
+        ->and($akhirHeader)->not->toBeFalse();
+
+    $header = substr($html, $awalHeader, $akhirHeader - $awalHeader);
+
+    expect($header)->toContain('toggleFilter()')
+        ->toContain('data-buka-modal-export-import')
+        ->toContain('data-buka-modal-tambah-asset')
+        ->not->toContain('assets.unlinked-funcloc')
+        ->not->toContain('data-buka-bank-equipment-type')
+        ->not->toContain('assets.export-excel')
+        ->not->toContain('assets.import');
+
+    $posFilter = strpos($html, 'id="filterPanel"');
+    $posUnlinked = strpos($html, route('assets.unlinked-funcloc'));
+    $posModalTambah = strpos($html, 'id="modal-tambah-asset"');
+    $posBankButton = strpos($html, 'data-buka-bank-equipment-type');
+
+    expect($posFilter)->not->toBeFalse()
+        ->and($posUnlinked)->not->toBeFalse()
+        ->and($posUnlinked)->toBeGreaterThan($posFilter)
+        ->and($posModalTambah)->not->toBeFalse()
+        ->and($posBankButton)->not->toBeFalse()
+        ->and($posBankButton)->toBeGreaterThan($posModalTambah);
+});
+
+test('tabel asset memiliki tampilan ramping smartphone dengan informasi lengkap', function () {
+    $this->pompa->update(['functional_loc' => 'AST-PT']);
+
+    $respons = $this->actingAs($this->admin)
+        ->get(route('assets.index', ['search' => 'Pompa']))
+        ->assertOk()
+        ->assertSee('data-tabel-asset-desktop', false)
+        ->assertSee('data-tabel-asset-mobile', false)
+        ->assertSee('md:block', false)
+        ->assertSee('md:hidden', false);
+
+    $html = (string) $respons->getContent();
+    $posMobile = strpos($html, 'data-tabel-asset-mobile');
+
+    expect($posMobile)->not->toBeFalse();
+
+    $mobile = substr($html, $posMobile);
+
+    expect($mobile)
+        ->toContain('AST-POMPA-01')
+        ->toContain('Pompa Asset Uji')
+        ->toContain('PUMP')
+        ->toContain('AST-PT')
+        ->toContain('data-buka-tab="' . route('assets.show', $this->pompa) . '"');
+});
+
 test('sinkronisasi CM membuat asset yang belum ada dan melewati yang sudah ada', function () {
     CmEquipment::create(['equipment_tag' => 'AST-POMPA-01', 'pt_location' => 'PT Asset Uji', 'plant' => 'Plant Uji', 'tipe_lubrikasi' => 'Grease']);
     CmEquipment::create(['equipment_tag' => 'AST-CM-BARU-01', 'pt_location' => 'PT Asset Uji', 'plant' => 'Plant Uji', 'tipe_lubrikasi' => 'Grease']);

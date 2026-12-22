@@ -18,17 +18,6 @@
             <span class="inline-flex items-center justify-center w-5 h-5 text-xs font-bold text-white bg-blue-500 rounded-full">{{ collect([request('company_id'), request('department_id'), request('area_id'), request('sub_area_id'), request('equipment_type')])->filter()->count() }}</span>
         @endif
     </button>
-    <a href="{{ route('assets.unlinked-funcloc') }}"
-       class="inline-flex items-center gap-2 px-4 py-2 border border-amber-300 hover:bg-amber-50 text-amber-700 text-sm font-medium rounded-lg transition-colors">
-        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"/>
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"/>
-        </svg>
-        Belum Punya Lokasi
-        @if($unlinkedFuncLocCount > 0)
-            <span class="inline-flex items-center justify-center w-5 h-5 text-xs font-bold text-white bg-amber-500 rounded-full">{{ $unlinkedFuncLocCount }}</span>
-        @endif
-    </a>
     <form method="POST" action="{{ route('assets.sync-cm') }}" class="inline">
         @csrf
         <button type="submit"
@@ -43,43 +32,13 @@
             @endif
         </button>
     </form>
-    <a href="{{ route('assets.export-excel', request()->query()) }}"
-       class="inline-flex items-center gap-2 px-4 py-2 border border-green-300 hover:bg-green-50 text-green-700 text-sm font-medium rounded-lg transition-colors"
-       title="Export format import (tanpa baris cermin IT)">
+    <button type="button" data-buka-modal-export-import
+            class="inline-flex items-center gap-2 px-4 py-2 border border-green-300 hover:bg-green-50 text-green-700 text-sm font-medium rounded-lg transition-colors"
+            title="Export atau import data asset">
         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/>
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16V4m0 0L3 8m4-4l4 4m6 0v12m0 0l4-4m-4 4l-4-4"/>
         </svg>
-        Export Excel (Import)
-    </a>
-    <a href="{{ route('assets.export-excel-lengkap', request()->query()) }}"
-       class="inline-flex items-center gap-2 px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-medium rounded-lg transition-colors"
-       title="Export semua data yang cocok dengan filter aktif, termasuk snapshot/foto dan perangkat IT">
-        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/>
-        </svg>
-        Export Excel Lengkap
-    </a>
-    <a href="{{ route('assets.export-csv', request()->query()) }}"
-       class="inline-flex items-center gap-2 px-4 py-2 border border-slate-300 hover:bg-slate-50 text-slate-700 text-sm font-medium rounded-lg transition-colors">
-        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/>
-        </svg>
-        Export CSV
-    </a>
-    <a href="{{ route('assets.import') }}"
-       class="inline-flex items-center gap-2 px-4 py-2 border border-slate-300 hover:bg-slate-50 text-slate-700 text-sm font-medium rounded-lg transition-colors">
-        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/>
-        </svg>
-        Import Excel
-    </a>
-    <button type="button" data-buka-bank-equipment-type
-            class="inline-flex items-center gap-2 px-4 py-2 border border-indigo-300 hover:bg-indigo-50 text-indigo-700 text-sm font-medium rounded-lg transition-colors"
-            title="Kelola daftar Equipment Type">
-        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h7"/>
-        </svg>
-        Equipment Type
+        Export / Import
     </button>
     <button type="button" data-buka-modal-tambah-asset
             class="inline-flex items-center gap-2 px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium rounded-lg transition-colors">
@@ -230,6 +189,21 @@
                     </a>
                 </div>
             </form>
+
+            {{-- Pintasan rekonsiliasi asset tanpa lokasi digabung di panel Filter. --}}
+            <div class="mt-4 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2.5">
+                <div>
+                    <p class="text-xs font-semibold text-amber-800">Belum Punya Lokasi</p>
+                    <p class="text-[11px] text-amber-700">Asset yang functional_loc-nya belum tertaut ke FuncLoc.</p>
+                </div>
+                <a href="{{ route('assets.unlinked-funcloc') }}"
+                   class="inline-flex items-center gap-1.5 rounded-lg border border-amber-300 bg-white px-3 py-1.5 text-xs font-semibold text-amber-700 transition-colors hover:bg-amber-100">
+                    Buka Belum Punya Lokasi
+                    @if($unlinkedFuncLocCount > 0)
+                        <span class="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-amber-500 px-1.5 text-[10px] font-bold text-white">{{ $unlinkedFuncLocCount }}</span>
+                    @endif
+                </a>
+            </div>
         </div>
     </div>
 
@@ -253,9 +227,9 @@
         </div>
     @endif
 
-    <!-- Table -->
+    <!-- Tabel desktop -->
     <div class="bg-white rounded-xl border border-slate-200 overflow-hidden">
-        <div class="overflow-x-auto">
+        <div class="hidden overflow-x-auto md:block" data-tabel-asset-desktop>
             <table class="w-full text-sm">
                 <thead>
                     <tr class="bg-slate-50 border-b border-slate-100">
@@ -328,6 +302,66 @@
             </table>
         </div>
 
+        {{-- Tampilan smartphone: daftar ramping, semua informasi tetap ditampilkan. --}}
+        <div class="divide-y divide-slate-100 md:hidden" data-tabel-asset-mobile>
+            @forelse($assets as $asset)
+                <div class="block cursor-pointer px-4 py-3 transition-colors hover:bg-slate-50 focus:outline-none focus-visible:bg-teal-50"
+                     tabindex="0"
+                     data-buka-tab="{{ route('assets.show', $asset) }}"
+                     onclick="window.location='{{ route('assets.show', $asset) }}'"
+                     onkeydown="if(event.key === 'Enter') window.location='{{ route('assets.show', $asset) }}'">
+                    <div class="flex items-start justify-between gap-2">
+                        <div class="min-w-0 flex-1">
+                            <div class="flex flex-wrap items-center gap-1.5">
+                                <a href="{{ route('assets.show', $asset) }}"
+                                   onclick="event.stopPropagation()"
+                                   class="font-mono text-sm font-medium text-slate-900 hover:text-teal-700">{{ $asset->tech_ident_no ?? '-' }}</a>
+                                @if($asset->equipment_type)
+                                    <span class="inline-flex rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-medium text-slate-700">{{ $asset->equipment_type }}</span>
+                                @else
+                                    <span class="inline-flex rounded bg-amber-50 px-1.5 py-0.5 text-[10px] font-medium text-amber-700">Tanpa Tipe</span>
+                                @endif
+                            </div>
+                            @if($asset->equipment_no)
+                                <p class="mt-0.5 font-mono text-[10px] text-slate-400">EQ: {{ $asset->equipment_no }}</p>
+                            @endif
+                            <p class="mt-1 break-words text-sm text-slate-700">{{ Str::limit($asset->description, 80) }}</p>
+                            <div class="mt-1 flex flex-wrap items-center gap-x-1 gap-y-0.5 text-[11px] text-slate-500">
+                                <span>{{ $asset->company?->code ?? '-' }}</span>
+                                @if($asset->department)
+                                    <span class="text-slate-300">/</span>
+                                    <span>{{ $asset->department->code }}</span>
+                                @endif
+                                @if($asset->area)
+                                    <span class="text-slate-300">/</span>
+                                    <span class="font-medium text-slate-700">{{ $asset->area->code }}</span>
+                                @endif
+                                @if($asset->subArea)
+                                    <span class="text-slate-300">/</span>
+                                    <span>{{ $asset->subArea->code }}</span>
+                                @endif
+                            </div>
+                            @if($asset->functional_loc)
+                                <p class="mt-0.5 break-all font-mono text-[10px] text-slate-400">{{ $asset->functional_loc }}</p>
+                            @endif
+                        </div>
+                        <svg class="mt-1 h-4 w-4 shrink-0 text-slate-300" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/>
+                        </svg>
+                    </div>
+                </div>
+            @empty
+                <p class="px-4 py-8 text-center text-sm text-slate-400">
+                    @if($kataKunci !== '')
+                        Tidak ada asset yang cocok dengan "{{ $kataKunci }}".
+                        <a href="{{ route('assets.index') }}" class="text-blue-600 hover:underline">Hapus pencarian</a>
+                    @else
+                        Belum ada asset. <a href="{{ route('assets.import') }}" class="text-blue-600 hover:underline">Import dari Excel</a>
+                    @endif
+                </p>
+            @endforelse
+        </div>
+
         @if($assets->hasPages())
             <div class="px-5 py-3 border-t border-slate-100">
                 {{ $assets->links() }}
@@ -337,6 +371,7 @@
 
     @include('assets.partials._modal-tambah-asset')
     @include('assets.partials._modal-bank-equipment-type')
+    @include('assets.partials._modal-export-import')
 @endsection
 
 @push('scripts')
