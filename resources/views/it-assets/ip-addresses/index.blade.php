@@ -71,9 +71,9 @@
         <div class="px-6 py-4 border-b border-slate-100">
             <h3 class="text-sm font-semibold text-slate-900">Subnet Tersedia</h3>
         </div>
-        <div class="overflow-x-auto">
-            <table class="min-w-full divide-y divide-slate-100">
-                <thead>
+        <div class="overflow-x-auto max-md:overflow-visible">
+            <table class="block w-full divide-y divide-slate-100 text-sm md:table md:min-w-full" data-tabel-ip>
+                <thead class="hidden md:table-header-group">
                     <tr class="text-left text-xs text-slate-400 uppercase tracking-wide">
                         <th class="px-6 py-3">VLAN</th>
                         <th class="px-6 py-3">Network</th>
@@ -84,35 +84,55 @@
                         <th class="px-6 py-3 text-right">Aksi</th>
                     </tr>
                 </thead>
-                <tbody class="divide-y divide-slate-100">
+                <tbody class="block divide-y divide-slate-100 md:table-row-group">
                     @forelse($networks as $network)
-                        <tr>
-                            <td class="px-6 py-3 text-sm text-slate-800">{{ $network->vlan }}</td>
-                            <td class="px-6 py-3 text-sm font-mono text-slate-800">{{ $network->network }}/{{ $network->cidr }}</td>
-                            <td class="px-6 py-3 text-sm font-mono text-slate-600">{{ $network->netmask }}</td>
-                            <td class="px-6 py-3 text-sm font-mono text-slate-600">{{ $network->broadcast }}</td>
-                            <td class="px-6 py-3 text-sm text-slate-800">{{ $network->available_count }}</td>
-                            <td class="px-6 py-3 text-sm text-slate-800">{{ $network->assigned_count }}</td>
-                            <td class="px-6 py-3 text-right">
-                                <button type="button" class="ip-toggle px-3 py-1.5 text-xs font-medium text-blue-600 hover:text-blue-700"
-                                        data-network="{{ $network->id }}" data-url="{{ route('it-assets.ip-addresses.show', $network) }}">Lihat IP</button>
-                                <form method="POST" action="{{ route('it-assets.ip-addresses.destroy', $network) }}" class="inline"
-                                      onsubmit="return confirm('Hapus subnet {{ $network->prefix() }} beserta semua IP-nya?');">
-                                    @csrf
-                                    @method('DELETE')
-                                    <button type="submit" class="px-3 py-1.5 text-xs font-medium text-red-600 hover:text-red-700">Hapus</button>
-                                </form>
+                        <tr class="grid grid-cols-2 gap-x-3 gap-y-2 px-4 py-3 md:table-row md:p-0">
+                            <td class="col-span-1 block min-w-0 px-0 py-0 text-sm text-slate-800 md:table-cell md:px-6 md:py-3">
+                                <span class="mb-0.5 block text-[10px] font-semibold uppercase tracking-wide text-slate-400 md:hidden">VLAN</span>
+                                {{ $network->vlan }}
+                            </td>
+                            <td class="col-span-1 block min-w-0 px-0 py-0 font-mono text-sm text-slate-800 md:table-cell md:px-6 md:py-3">
+                                <span class="mb-0.5 block font-sans text-[10px] font-semibold uppercase tracking-wide text-slate-400 md:hidden">Network</span>
+                                {{ $network->network }}/{{ $network->cidr }}
+                            </td>
+                            <td class="col-span-1 block min-w-0 px-0 py-0 font-mono text-sm text-slate-600 md:table-cell md:px-6 md:py-3">
+                                <span class="mb-0.5 block font-sans text-[10px] font-semibold uppercase tracking-wide text-slate-400 md:hidden">Netmask</span>
+                                {{ $network->netmask }}
+                            </td>
+                            <td class="col-span-1 block min-w-0 px-0 py-0 font-mono text-sm text-slate-600 md:table-cell md:px-6 md:py-3">
+                                <span class="mb-0.5 block font-sans text-[10px] font-semibold uppercase tracking-wide text-slate-400 md:hidden">Broadcast</span>
+                                {{ $network->broadcast }}
+                            </td>
+                            <td class="col-span-1 block min-w-0 px-0 py-0 text-sm text-slate-800 md:table-cell md:px-6 md:py-3">
+                                <span class="mb-0.5 block text-[10px] font-semibold uppercase tracking-wide text-slate-400 md:hidden">IP Tersedia</span>
+                                {{ $network->available_count }}
+                            </td>
+                            <td class="col-span-1 block min-w-0 px-0 py-0 text-sm text-slate-800 md:table-cell md:px-6 md:py-3">
+                                <span class="mb-0.5 block text-[10px] font-semibold uppercase tracking-wide text-slate-400 md:hidden">IP Terpakai</span>
+                                {{ $network->assigned_count }}
+                            </td>
+                            <td class="col-span-2 block min-w-0 border-t border-slate-100 px-0 pb-0 pt-2 md:table-cell md:border-0 md:px-6 md:py-3 md:text-right">
+                                <div class="flex flex-wrap items-center gap-x-1 gap-y-1.5 md:justify-end">
+                                    <button type="button" class="ip-toggle px-3 py-1.5 text-xs font-medium text-blue-600 hover:text-blue-700"
+                                            data-network="{{ $network->id }}" data-url="{{ route('it-assets.ip-addresses.show', $network) }}">Lihat IP</button>
+                                    <form method="POST" action="{{ route('it-assets.ip-addresses.destroy', $network) }}" class="inline"
+                                          onsubmit="return confirm('Hapus subnet {{ $network->prefix() }} beserta semua IP-nya?');">
+                                        @csrf
+                                        @method('DELETE')
+                                        <button type="submit" class="px-3 py-1.5 text-xs font-medium text-red-600 hover:text-red-700">Hapus</button>
+                                    </form>
+                                </div>
                             </td>
                         </tr>
                         <tr class="ip-detail hidden" data-detail="{{ $network->id }}">
-                            <td colspan="7" class="px-6 py-4 bg-slate-50">
+                            <td colspan="7" class="block bg-slate-50 px-4 py-4 md:table-cell md:px-6 md:py-4">
                                 <p class="ip-placeholder text-xs text-slate-400 mb-2">Memuat daftar IP&hellip;</p>
                                 <div class="hidden ip-list"></div>
                             </td>
                         </tr>
                     @empty
-                        <tr>
-                            <td colspan="7" class="px-6 py-10 text-center text-sm text-slate-400">Belum ada subnet. Tambahkan lewat form di atas.</td>
+                        <tr class="block md:table-row">
+                            <td colspan="7" class="block px-4 py-10 text-center text-sm text-slate-400 md:table-cell md:px-6 md:py-10">Belum ada subnet. Tambahkan lewat form di atas.</td>
                         </tr>
                     @endforelse
                 </tbody>
@@ -122,6 +142,9 @@
 
     <style>
         .ip-asset-hit:hover { background-color: #eff6ff; }
+        @media (max-width: 767px) {
+            .ip-detail:not(.hidden) { display: block !important; }
+        }
     </style>
 
     @push('scripts')

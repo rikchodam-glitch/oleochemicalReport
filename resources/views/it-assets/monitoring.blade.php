@@ -47,9 +47,9 @@
                 Semua perangkat dalam kondisi normal.
             </div>
         @else
-            <div class="overflow-x-auto">
-                <table class="w-full min-w-[820px] text-sm">
-                    <thead>
+            <div class="overflow-x-auto max-md:overflow-visible">
+                <table class="block w-full text-sm md:table md:min-w-[820px]" data-tabel-it-monitoring>
+                    <thead class="hidden md:table-header-group">
                         <tr class="bg-slate-50 border-b border-slate-100">
                             <th class="text-left text-xs font-medium text-slate-500 uppercase tracking-wide px-5 py-3">Perangkat</th>
                             <th class="text-left text-xs font-medium text-slate-500 uppercase tracking-wide px-5 py-3">Tipe</th>
@@ -60,24 +60,28 @@
                             <th class="text-left text-xs font-medium text-slate-500 uppercase tracking-wide px-5 py-3">Aksi</th>
                         </tr>
                     </thead>
-                    <tbody class="divide-y divide-slate-50">
+                    <tbody class="block divide-y divide-slate-100 md:table-row-group md:divide-slate-50">
                         @foreach($issues as $item)
                             @php $a = $item['asset']; @endphp
-                            <tr class="hover:bg-slate-50 transition-colors">
-                                <td class="px-5 py-3.5">
+                            <tr class="grid grid-cols-2 gap-x-3 gap-y-2 px-4 py-3 transition-colors hover:bg-slate-50 md:table-row md:p-0">
+                                <td class="order-1 col-span-2 block min-w-0 px-0 py-0 align-top md:table-cell md:px-5 md:py-3.5">
+                                    <span class="mb-0.5 block text-[10px] font-semibold uppercase tracking-wide text-slate-400 md:hidden">Perangkat</span>
                                     <a href="{{ route('it-assets.show', $a) }}" class="font-medium text-slate-900 hover:text-blue-600">
                                         {{ $a->tag_name ?? $a->name ?? ('#' . $a->id) }}
                                     </a>
                                 </td>
-                                <td class="px-5 py-3.5">
+                                <td class="order-2 col-span-1 block min-w-0 px-0 py-0 align-top md:table-cell md:px-5 md:py-3.5">
+                                    <span class="mb-0.5 block text-[10px] font-semibold uppercase tracking-wide text-slate-400 md:hidden">Tipe</span>
                                     <span class="inline-flex px-2 py-0.5 text-xs font-medium bg-slate-100 text-slate-700 rounded">
                                         {{ $deviceTypeLabels[$a->device_type] ?? $a->device_type }}
                                     </span>
                                 </td>
-                                <td class="px-5 py-3.5">
+                                <td class="order-3 col-span-1 block min-w-0 px-0 py-0 align-top md:table-cell md:px-5 md:py-3.5">
+                                    <span class="mb-0.5 block text-[10px] font-semibold uppercase tracking-wide text-slate-400 md:hidden">IP Address</span>
                                     <span class="font-mono text-xs text-slate-700">{{ $a->ip_address ?? '-' }}</span>
                                 </td>
-                                <td class="px-5 py-3.5">
+                                <td class="order-4 col-span-2 block min-w-0 px-0 py-0 align-top md:table-cell md:px-5 md:py-3.5">
+                                    <span class="mb-0.5 block text-[10px] font-semibold uppercase tracking-wide text-slate-400 md:hidden">Masalah</span>
                                     <div class="flex flex-wrap gap-1.5">
                                         @if(in_array('offline', $item['problems'], true))
                                             <x-status-badge status="error" label="Offline" />
@@ -90,14 +94,17 @@
                                         @endif
                                     </div>
                                 </td>
-                                <td class="px-5 py-3.5 text-slate-600">
+                                <td class="order-5 col-span-1 block min-w-0 px-0 py-0 align-top text-slate-600 md:table-cell md:px-5 md:py-3.5">
+                                    <span class="mb-0.5 block text-[10px] font-semibold uppercase tracking-wide text-slate-400 md:hidden">Latency</span>
                                     {{ $a->last_ping_latency !== null ? $a->last_ping_latency . ' ms' : '-' }}
                                 </td>
-                                <td class="px-5 py-3.5 text-xs text-slate-400">
+                                <td class="order-6 col-span-1 block min-w-0 px-0 py-0 align-top text-xs text-slate-400 md:table-cell md:px-5 md:py-3.5">
+                                    <span class="mb-0.5 block text-[10px] font-semibold uppercase tracking-wide text-slate-400 md:hidden">Terakhir Dicek</span>
                                     {{ $a->last_ping_at?->format('d/m/Y H:i') ?? '-' }}
                                 </td>
-                                <td class="px-5 py-3.5">
-                                    <div class="flex items-center gap-2.5">
+                                <td class="order-7 col-span-2 block min-w-0 border-t border-slate-100 px-0 pb-0 pt-2 align-top md:table-cell md:border-0 md:px-5 md:py-3.5">
+                                    <span class="mb-0.5 block text-[10px] font-semibold uppercase tracking-wide text-slate-400 md:hidden">Aksi</span>
+                                    <div class="flex flex-wrap items-center gap-x-2.5 gap-y-1.5">
                                         @if($a->ip_address)
                                             <button type="button" onclick="pingDevice({{ $a->id }}, this)"
                                                     class="text-blue-600 hover:text-blue-700 text-xs font-medium">

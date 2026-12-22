@@ -351,9 +351,9 @@
 
     <!-- Table -->
     <div class="bg-white rounded-xl border border-slate-200 overflow-hidden">
-        <div class="overflow-x-auto">
-            <table class="w-full min-w-[920px] text-sm">
-                <thead>
+        <div class="overflow-x-auto max-md:overflow-visible">
+            <table class="block w-full text-sm md:table md:min-w-[920px]" data-tabel-it-assets>
+                <thead class="hidden md:table-header-group">
                     <tr class="bg-slate-50 border-b border-slate-100">
                         <th class="text-left text-xs font-medium text-slate-500 uppercase tracking-wide px-5 py-3">
                             <a href="{{ itAssetSortUrl('device_type') }}" class="hover:text-slate-700">Tipe{!! $sortArrow('device_type') !!}</a>
@@ -376,15 +376,16 @@
                         <th class="text-left text-xs font-medium text-slate-500 uppercase tracking-wide px-5 py-3">Aksi</th>
                     </tr>
                 </thead>
-                <tbody class="divide-y divide-slate-50">
+                <tbody class="block divide-y divide-slate-100 md:table-row-group md:divide-slate-50">
                     @forelse($itAssets as $itAsset)
-                        <tr class="hover:bg-slate-50 transition-colors">
-                            <td class="px-5 py-3.5">
+                        <tr class="grid grid-cols-2 gap-x-3 gap-y-2 px-4 py-3 transition-colors hover:bg-slate-50 md:table-row md:p-0">
+                            <td class="order-1 col-span-1 block min-w-0 px-0 py-0 align-top md:table-cell md:px-5 md:py-3.5">
+                                <span class="mb-0.5 block text-[10px] font-semibold uppercase tracking-wide text-slate-400 md:hidden">Tipe</span>
                                 <span class="inline-flex px-2 py-0.5 text-xs font-medium bg-slate-100 text-slate-700 rounded">
                                     {{ $deviceTypeLabels[$itAsset->device_type] ?? $itAsset->device_type }}
                                 </span>
                             </td>
-                            <td class="px-5 py-3.5">
+                            <td class="order-3 col-span-2 block min-w-0 px-0 py-0 align-top md:table-cell md:px-5 md:py-3.5">
                                 <div class="flex flex-col">
                                     <span class="font-medium text-slate-900">{{ $itAsset->tag_name ?? $itAsset->name ?? '-' }}</span>
                                     @if($itAsset->tag_name && $itAsset->name)
@@ -392,18 +393,21 @@
                                     @endif
                                 </div>
                             </td>
-                            <td class="px-5 py-3.5">
+                            <td class="order-4 col-span-1 block min-w-0 px-0 py-0 align-top md:table-cell md:px-5 md:py-3.5">
+                                <span class="mb-0.5 block text-[10px] font-semibold uppercase tracking-wide text-slate-400 md:hidden">Brand / Model</span>
                                 <p class="text-slate-700">{{ $itAsset->brand ?? '-' }}</p>
                                 @if($itAsset->model)
                                     <p class="text-[11px] text-slate-400 mt-0.5">{{ $itAsset->model }}</p>
                                 @endif
                             </td>
-                            <td class="px-5 py-3.5">
-                                <span class="font-mono text-xs text-slate-700">{{ $itAsset->ip_address ?? '-' }}</span>
+                            <td class="order-5 col-span-1 block min-w-0 px-0 py-0 align-top md:table-cell md:px-5 md:py-3.5">
+                                <span class="mb-0.5 block text-[10px] font-semibold uppercase tracking-wide text-slate-400 md:hidden">IP Address</span>
+                                <span class="font-mono text-xs text-slate-700 break-all">{{ $itAsset->ip_address ?? '-' }}</span>
                             </td>
 
 
-                            <td class="px-5 py-3.5">
+                            <td class="order-6 col-span-2 block min-w-0 px-0 py-0 align-top md:table-cell md:px-5 md:py-3.5">
+                                <span class="mb-0.5 block text-[10px] font-semibold uppercase tracking-wide text-slate-400 md:hidden">Lokasi</span>
                                 <p class="text-slate-600 text-xs">{{ $itAsset->location ?? '-' }}</p>
                                 <p class="text-[11px] mt-0.5"><span class="text-slate-400">Loc:</span> <a href="{{ route('it-assets.edit', $itAsset) }}" class="font-mono {{ $itAsset->functionalLocation ? 'text-blue-600 hover:text-blue-700' : 'text-amber-600 hover:text-amber-700' }}" title="Functional Location perangkat - klik untuk mengubah">{{ $itAsset->functionalLocation?->code ?? 'belum dipetakan' }}</a></p>
                                 @if($itAsset->plant || $itAsset->department)
@@ -412,7 +416,8 @@
                                     </p>
                                 @endif
                             </td>
-                            <td class="px-5 py-3.5">
+                            <td class="order-2 col-span-1 block min-w-0 px-0 py-0 align-top md:table-cell md:px-5 md:py-3.5">
+                                <span class="mb-0.5 block text-[10px] font-semibold uppercase tracking-wide text-slate-400 md:hidden">Status Ping</span>
                                 <span id="ping-badge-{{ $itAsset->id }}">
                                     @if($itAsset->last_ping_status === 'online')
                                         <x-status-badge status="active" :label="'Online' . ($itAsset->last_ping_latency !== null ? ' (' . $itAsset->last_ping_latency . 'ms)' : '')" />
@@ -423,8 +428,8 @@
                                     @endif
                                 </span>
                             </td>
-                            <td class="px-5 py-3.5">
-                                <div class="flex items-center gap-2.5">
+                            <td class="order-7 col-span-2 block min-w-0 border-t border-slate-100 px-0 pb-0 pt-2 align-top md:table-cell md:border-0 md:px-5 md:py-3.5">
+                                <div class="flex flex-wrap items-center gap-x-2.5 gap-y-1.5">
                                     @if($itAsset->ip_address)
                                         <button type="button" id="ping-btn-{{ $itAsset->id }}"
                                                 onclick="pingDevice({{ $itAsset->id }}, this)"
@@ -446,8 +451,8 @@
                             </td>
                         </tr>
                     @empty
-                        <tr>
-                            <td colspan="7" class="px-5 py-8 text-center text-sm text-slate-400">
+                        <tr class="block md:table-row">
+                            <td colspan="7" class="block px-4 py-8 text-center text-sm text-slate-400 md:table-cell md:px-5 md:py-8">
                                 @if($kataKunci !== '')
                                     Tidak ada perangkat yang cocok dengan "{{ $kataKunci }}".
                                     <a href="{{ route('it-assets.index') }}" class="text-blue-600 hover:underline">Hapus pencarian</a>

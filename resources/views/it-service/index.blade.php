@@ -93,9 +93,9 @@
 
     {{-- Daftar kasus Service IT. --}}
     <div class="bg-white rounded-xl border border-slate-200 overflow-hidden">
-        <div class="overflow-x-auto">
-            <table class="w-full text-sm">
-                <thead>
+        <div class="overflow-x-auto max-md:overflow-visible">
+            <table class="block w-full text-sm md:table" data-tabel-it-service>
+                <thead class="hidden md:table-header-group">
                     <tr class="bg-slate-50 border-b border-slate-100">
                         <th class="text-left text-xs font-medium text-slate-500 uppercase tracking-wide px-5 py-3">Perangkat</th>
                         <th class="text-left text-xs font-medium text-slate-500 uppercase tracking-wide px-5 py-3">Lokasi</th>
@@ -106,13 +106,13 @@
                         <th class="text-right text-xs font-medium text-slate-500 uppercase tracking-wide px-5 py-3">Aksi</th>
                     </tr>
                 </thead>
-                <tbody class="divide-y divide-slate-50">
+                <tbody class="block divide-y divide-slate-100 md:table-row-group md:divide-slate-50">
                     @forelse ($records as $record)
                         @php
                             $aset = $record->itAsset;
                         @endphp
-                        <tr class="hover:bg-slate-50 transition-colors align-top">
-                            <td class="px-5 py-3">
+                        <tr class="grid grid-cols-2 gap-x-3 gap-y-2 px-4 py-3 align-top transition-colors hover:bg-slate-50 md:table-row md:p-0">
+                            <td class="col-span-2 block min-w-0 px-0 py-0 align-top md:table-cell md:px-5 md:py-3">
                                 <div class="font-medium text-slate-900">{{ $aset?->displayName() ?? 'Perangkat dihapus' }}</div>
                                 <div class="text-xs text-slate-500">
                                     {{ $aset?->deviceLabel() ?? '-' }}@if ($aset?->name) · {{ $aset->name }}@endif
@@ -121,10 +121,20 @@
                                     <div class="text-xs text-slate-400 font-mono mt-0.5">{{ $aset->ip_address }}</div>
                                 @endif
                             </td>
-                            <td class="px-5 py-3 text-slate-600">{{ $aset?->locationLabel() ?? '-' }}</td>
-                            <td class="px-5 py-3 text-slate-700 whitespace-nowrap">{{ $record->entry_date?->format('d/m/Y') ?? '-' }}</td>
-                            <td class="px-5 py-3 text-slate-700 whitespace-nowrap">{{ $record->finish_date?->format('d/m/Y') ?? '-' }}</td>
-                            <td class="px-5 py-3">
+                            <td class="col-span-2 block min-w-0 px-0 py-0 text-slate-600 md:table-cell md:px-5 md:py-3">
+                                <span class="mb-0.5 block text-[10px] font-semibold uppercase tracking-wide text-slate-400 md:hidden">Lokasi</span>
+                                {{ $aset?->locationLabel() ?? '-' }}
+                            </td>
+                            <td class="col-span-1 block min-w-0 px-0 py-0 text-slate-700 md:table-cell md:px-5 md:py-3 md:whitespace-nowrap">
+                                <span class="mb-0.5 block text-[10px] font-semibold uppercase tracking-wide text-slate-400 md:hidden">Tanggal Masuk</span>
+                                {{ $record->entry_date?->format('d/m/Y') ?? '-' }}
+                            </td>
+                            <td class="col-span-1 block min-w-0 px-0 py-0 text-slate-700 md:table-cell md:px-5 md:py-3 md:whitespace-nowrap">
+                                <span class="mb-0.5 block text-[10px] font-semibold uppercase tracking-wide text-slate-400 md:hidden">Tanggal Selesai</span>
+                                {{ $record->finish_date?->format('d/m/Y') ?? '-' }}
+                            </td>
+                            <td class="col-span-2 block min-w-0 px-0 py-0 md:table-cell md:px-5 md:py-3">
+                                <span class="mb-0.5 block text-[10px] font-semibold uppercase tracking-wide text-slate-400 md:hidden">Status</span>
                                 <div class="flex flex-col gap-1 items-start">
                                     <span class="inline-flex items-center px-2 py-0.5 rounded-full border text-[11px] font-medium {{ $statusStyles[$record->status] ?? 'bg-slate-50 text-slate-600 border-slate-200' }}">
                                         {{ $record->statusLabel() }}
@@ -132,15 +142,17 @@
                                     <span class="text-[11px] text-slate-400">{{ $record->sourceLabel() }}</span>
                                 </div>
                             </td>
-                            <td class="px-5 py-3 text-slate-600 max-w-xs">
+                            <td class="col-span-2 block min-w-0 px-0 py-0 text-slate-600 md:table-cell md:px-5 md:py-3 md:max-w-xs">
+                                <span class="mb-0.5 block text-[10px] font-semibold uppercase tracking-wide text-slate-400 md:hidden">Catatan</span>
                                 @if ($record->note)
                                     <span title="{{ $record->note }}">{{ \Illuminate\Support\Str::limit($record->note, 60) }}</span>
                                 @else
                                     <span class="text-slate-300">-</span>
                                 @endif
                             </td>
-                            <td class="px-5 py-3 text-right whitespace-nowrap">
-                                <div class="inline-flex items-center gap-2">
+                            <td class="col-span-2 block min-w-0 border-t border-slate-100 px-0 pb-0 pt-2 md:table-cell md:border-0 md:px-5 md:py-3 md:text-right md:whitespace-nowrap">
+                                <span class="mb-0.5 block text-[10px] font-semibold uppercase tracking-wide text-slate-400 md:hidden">Aksi</span>
+                                <div class="flex flex-wrap items-center gap-x-2 gap-y-1.5 md:inline-flex">
                                     @if ($record->report_id)
                                         <a href="{{ route('reports.show', $record->report_id) }}"
                                            class="text-xs text-blue-600 hover:text-blue-800 font-medium" title="Buka laporan asal">Laporan</a>
@@ -167,8 +179,8 @@
                             </td>
                         </tr>
                     @empty
-                        <tr>
-                            <td colspan="7" class="px-5 py-10 text-center text-sm text-slate-400">
+                        <tr class="block md:table-row">
+                            <td colspan="7" class="block px-4 py-10 text-center text-sm text-slate-400 md:table-cell md:px-5 md:py-10">
                                 Belum ada kasus Service IT pada filter ini.
                             </td>
                         </tr>
