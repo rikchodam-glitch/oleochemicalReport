@@ -93,7 +93,7 @@ Semua berkas di bawah ini ada di `docs/`.
 | [34-pencarian-laporan.md](docs/34-pencarian-laporan.md) | Pencarian laporan pintar: seluruh tanggal + kedua tab, multi-kata, prioritas hasil, dropdown saran, endpoint reports.cari | Mengubah kotak pencarian halaman Laporan, filter tanggal/tab, atau endpoint saran |
 | [36-klik-tengah-baris.md](docs/36-klik-tengah-baris.md) | Klik tengah (roda gulir) baris tabel membuka detail di tab baru pada halaman Laporan dan Assets (`data-buka-tab`) | Mengubah perilaku klik baris tabel atau menambah halaman yang memakai klik tengah |
 | [35-pencarian-asset-dan-it.md](docs/35-pencarian-asset-dan-it.md) | Pencarian global halaman Assets dan IT Assets: multi-kata, saran aset/tipe/lokasi/perangkat/plant/VLAN, endpoint assets.cari & it-assets.cari | Mengubah kotak pencarian, saran, filter lokasi/tipe, atau endpoint pencarian Assets/IT Assets |
-| [38-tabel-mobile-responsif.md](docs/38-tabel-mobile-responsif.md) | Pola tabel desktop + card mobile untuk Functional Location, Teknisi, Laporan, dan seluruh halaman Cuti (termasuk Cuti Saya) | Mengubah tampilan tabel daftar pada modul tersebut atau menambah halaman dengan pola responsif serupa |
+| [38-tabel-mobile-responsif.md](docs/38-tabel-mobile-responsif.md) | Pola tabel desktop + card mobile untuk Functional Location, Teknisi, Laporan, seluruh halaman Cuti (termasuk Cuti Saya), dan halaman IT & Jaringan (IT Assets, Monitoring, Daftar IP, Service IT) | Mengubah tampilan tabel daftar pada modul tersebut atau menambah halaman dengan pola responsif serupa |
 
 ## Dokumen pendukung di `docs/`
 

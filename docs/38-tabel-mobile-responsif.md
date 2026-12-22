@@ -58,6 +58,26 @@ mengubah tampilan desktop.
   (`data-tabel-cuti-saya-mobile`) berisi periode + jumlah hari, jenis, alasan,
   dan waktu dicatat; tanpa aksi Edit/Hapus.
 
+## IT & Jaringan (22/12/2026)
+
+- **IT Assets** (`/it-assets`, mode tabel): tetap satu markup tabel agar
+  `id="ping-badge-..."` tidak duplikat; di mobile berubah menjadi grid card
+  dengan urutan Tipe + Status Ping berdampingan, Perangkat, Brand/Model + IP,
+  Lokasi, lalu Aksi. Mode layout CCTV yang sudah berupa card grid responsif
+  tidak diubah.
+- **Monitoring IT Assets** (`/it-assets/notifications`): tabel "Perlu
+  Perhatian" menjadi grid card di mobile dengan label Perangkat, Tipe, IP,
+  Masalah, Latency, Terakhir Dicek, dan Aksi (tombol Ping/Detail tetap jalan).
+- **Daftar IP** (`/it-assets/ip-addresses`): tabel subnet menjadi grid card
+  (VLAN, Network, Netmask, Broadcast, IP Tersedia, IP Terpakai, Aksi);
+  baris detail `.ip-detail` tetap dapat dibuka/ditutup dan tampil block penuh
+  di mobile. Grid daftar IP di dalamnya sudah responsif.
+- **Service IT** (`/it-service`): tabel menjadi grid card dengan Perangkat,
+  Lokasi, Tanggal Masuk/Selesai, Status + sumber, Catatan, dan Aksi; tombol
+  tambah/edit tetap berfungsi.
+- **Denah IT** (`/it-assets/layouts` dan detail denah) sudah memakai card grid
+  dan layout `flex-col lg:flex-row`; tidak perlu diubah.
+
 ## Berkas
 
 - `resources/views/func-locs/index.blade.php`
@@ -67,11 +87,17 @@ mengubah tampilan desktop.
 - `resources/views/cuti/kelola.blade.php`
 - `resources/views/cuti/semua.blade.php`
 - `resources/views/cuti/saya-index.blade.php`
+- `resources/views/it-assets/index.blade.php`
+- `resources/views/it-assets/monitoring.blade.php`
+- `resources/views/it-assets/ip-addresses/index.blade.php`
+- `resources/views/it-service/index.blade.php`
 - `tests/Feature/TabelMobileResponsifTest.php` (baru)
+- `tests/Feature/TabelMobileItJaringanTest.php` (baru)
 
 ## Uji
 
 - `TabelMobileResponsifTest`: 4 test hijau, 57 assertion.
-- Seluruh suite: **991 test hijau, 5.735 assertion**.
+- `TabelMobileItJaringanTest`: 4 test hijau, 43 assertion.
+- Seluruh suite: **995 test hijau, 5.778 assertion**.
 - `php artisan view:cache` dan `npm run build` sukses.
 - Tidak ada migrasi/dependensi baru.
