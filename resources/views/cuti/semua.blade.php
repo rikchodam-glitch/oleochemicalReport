@@ -73,7 +73,7 @@
         </form>
 
         <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
-            <div class="overflow-x-auto">
+            <div class="hidden overflow-x-auto md:block" data-tabel-cuti-semua-desktop>
                 <table class="w-full min-w-[720px] text-sm">
                     <thead class="bg-slate-50 text-[10px] uppercase tracking-wider text-slate-500">
                         <tr>
@@ -114,6 +114,42 @@
                     </tbody>
                 </table>
             </div>
+
+            {{-- Tampilan smartphone: daftar card cuti seluruh teknisi. --}}
+            <div class="divide-y divide-slate-100 md:hidden" data-tabel-cuti-semua-mobile>
+                @forelse($daftar as $cuti)
+                    <div class="px-4 py-3">
+                        <div class="flex items-start justify-between gap-2">
+                            <div class="min-w-0">
+                                <p class="break-words text-sm font-semibold text-slate-900">{{ $cuti->technician?->name ?? '-' }}</p>
+                                <p class="mt-0.5 text-[11px] text-slate-500">
+                                    NIK {{ $cuti->technician?->nik ?? '-' }} · {{ $groups[$cuti->technician?->group] ?? ($cuti->technician?->group ?? '-') }} · {{ $sections[$cuti->technician?->section] ?? ($cuti->technician?->section ?? '-') }}
+                                </p>
+                            </div>
+                            <span class="shrink-0 rounded-full bg-teal-50 px-2 py-0.5 text-[10px] font-semibold text-teal-700">{{ $cuti->labelJenis() }}</span>
+                        </div>
+
+                        <div class="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-slate-600">
+                            <span class="font-medium">{{ $cuti->tanggal_mulai->format('d/m/Y') }} - {{ $cuti->tanggal_selesai->format('d/m/Y') }}</span>
+                            <span class="text-slate-400">({{ $cuti->jumlahHari() }} hari)</span>
+                        </div>
+
+                        @if($cuti->alasan)
+                            <p class="mt-1.5 whitespace-pre-line break-words text-xs text-slate-500">
+                                <span class="text-slate-400">Alasan:</span> {{ $cuti->alasan }}
+                            </p>
+                        @endif
+
+                        <p class="mt-1 text-[11px] text-slate-400">
+                            Dicatat {{ $cuti->created_at?->format('d/m/Y H:i') ?? '-' }}
+                            · {{ $cuti->diajukan_via === 'telegram' ? 'Telegram' : ($cuti->diajukan_via === 'admin' ? 'Admin Reguler' : 'Web') }}
+                        </p>
+                    </div>
+                @empty
+                    <p class="px-4 py-10 text-center text-sm text-slate-400">Tidak ada cuti pada filter ini.</p>
+                @endforelse
+            </div>
+
             <div class="flex flex-wrap items-center justify-between gap-2 border-t border-slate-200 px-4 py-3">
                 <p class="text-xs text-slate-400">Total {{ number_format($daftar->total(), 0, ',', '.') }} catatan cuti.</p>
                 {{ $daftar->links() }}

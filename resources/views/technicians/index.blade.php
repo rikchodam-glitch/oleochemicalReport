@@ -116,7 +116,7 @@
 
     <!-- Table -->
     <div class="bg-white rounded-xl border border-slate-200 overflow-hidden">
-        <div class="overflow-x-auto">
+        <div class="hidden overflow-x-auto md:block" data-tabel-teknisi-desktop>
             <table class="w-full min-w-[860px] text-sm">
                 <thead>
                     <tr class="bg-slate-50 border-b border-slate-100">
@@ -217,6 +217,92 @@
                 </tbody>
             </table>
         </div>
+
+        {{-- Tampilan smartphone: daftar card ramping, semua informasi tetap tampil. --}}
+        <div class="divide-y divide-slate-100 md:hidden" data-tabel-teknisi-mobile>
+            @forelse($technicians as $technician)
+                @php
+                    $menitTeknisi  = (int) ($menitKerja[$technician->id] ?? 0);
+                    $targetTeknisi = (int) ($targetKerja[$technician->id] ?? 0);
+                    $persenTeknisi = $targetTeknisi > 0
+                        ? (int) round($menitTeknisi / $targetTeknisi * 100)
+                        : null;
+                @endphp
+                <div class="cursor-pointer px-4 py-3 transition-colors hover:bg-slate-50"
+                     title="Klik untuk membuka detail {{ $technician->name }}"
+                     onclick="window.location='{{ route('technicians.show', $technician) }}'">
+                    <div class="min-w-0">
+                        <a href="{{ route('technicians.show', $technician) }}"
+                           onclick="event.stopPropagation()"
+                           class="break-words text-sm font-semibold text-slate-900 hover:text-teal-700">{{ $technician->name }}</a>
+                        <p class="mt-0.5 font-mono text-[11px] text-slate-500">NIK {{ $technician->nik ?? '-' }}</p>
+                        <div class="mt-1.5 flex flex-wrap items-center gap-1.5">
+                            @if($technician->group)
+                                <span class="inline-flex rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-medium text-slate-700">{{ \App\Models\Technician::GROUPS[$technician->group] ?? $technician->group }}</span>
+                            @else
+                                <span class="text-[11px] text-slate-400">Group -</span>
+                            @endif
+                            @if($technician->section)
+                                <span class="inline-flex rounded bg-blue-50 px-1.5 py-0.5 text-[10px] font-medium text-blue-700">{{ \App\Models\Technician::SECTIONS[$technician->section] ?? $technician->section }}</span>
+                            @else
+                                <span class="text-[11px] text-slate-400">Bagian -</span>
+                            @endif
+                            <span class="text-[11px] text-slate-500">Dept: {{ $technician->department?->code ?? '-' }}</span>
+                        </div>
+                    </div>
+
+                    <div class="mt-2 rounded-lg bg-slate-50 px-2.5 py-2">
+                        <p class="text-[10px] font-semibold uppercase tracking-wide text-slate-400">Jam Kerja</p>
+                        @if($targetTeknisi > 0)
+                            <div class="mt-0.5 flex flex-wrap items-baseline gap-x-1.5">
+                                <span class="text-sm font-semibold text-slate-800">{{ number_format($menitTeknisi / 60, 1, ',', '.') }} j</span>
+                                <span class="text-[11px] text-slate-400">/ {{ number_format($targetTeknisi / 60, 0, ',', '.') }} j</span>
+                            </div>
+                            <div class="mt-1 flex items-center gap-2">
+                                <div class="h-1.5 w-20 overflow-hidden rounded-full bg-slate-200">
+                                    <div class="h-full rounded-full {{ $persenTeknisi >= 100 ? 'bg-teal-500' : ($persenTeknisi >= 75 ? 'bg-amber-400' : 'bg-rose-400') }}"
+                                         style="width: {{ max(0, min(100, $persenTeknisi)) }}%"></div>
+                                </div>
+                                <span class="text-[11px] font-medium {{ $persenTeknisi >= 100 ? 'text-teal-700' : ($persenTeknisi >= 75 ? 'text-amber-600' : 'text-rose-600') }}">
+                                    {{ $persenTeknisi }}%
+                                </span>
+                            </div>
+                            <p class="mt-1 text-[10px] text-slate-400">
+                                Target {{ number_format($targetTeknisi / 60 / max(1, $jumlahHariPeriode / 7), 1, ',', '.') }} j/minggu
+                            </p>
+                        @else
+                            <p class="mt-0.5 text-xs text-slate-400">Tanpa jadwal</p>
+                        @endif
+                    </div>
+
+                    <div class="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1.5 border-t border-slate-100 pt-2" onclick="event.stopPropagation()">
+                        <a href="{{ route('technicians.show', $technician) }}" class="text-xs font-medium text-teal-700 hover:text-teal-800">Detail</a>
+                        @if($technician->status === 'pending')
+                            <form method="POST" action="{{ route('technicians.approve', $technician) }}" class="inline">
+                                @csrf
+                                <button type="submit" class="text-xs font-medium text-green-600 hover:text-green-700">Setujui</button>
+                            </form>
+                        @endif
+                        @if($technician->status === 'active')
+                            <form method="POST" action="{{ route('technicians.suspend', $technician) }}" class="inline"
+                                  onsubmit="return confirm('Tangguhkan teknisi ini?')">
+                                @csrf
+                                <button type="submit" class="text-xs font-medium text-amber-600 hover:text-amber-700">Tangguhkan</button>
+                            </form>
+                        @endif
+                        @if($technician->status === 'suspended')
+                            <form method="POST" action="{{ route('technicians.reactivate', $technician) }}" class="inline">
+                                @csrf
+                                <button type="submit" class="text-xs font-medium text-green-600 hover:text-green-700">Aktifkan</button>
+                            </form>
+                        @endif
+                    </div>
+                </div>
+            @empty
+                <p class="px-4 py-8 text-center text-sm text-slate-400">Belum ada teknisi.</p>
+            @endforelse
+        </div>
+
         @if($technicians->hasPages())
             <div class="px-5 py-3 border-t border-slate-100">{{ $technicians->links() }}</div>
         @endif
