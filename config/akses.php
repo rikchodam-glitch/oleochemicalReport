@@ -184,6 +184,8 @@ return [
         'laporan.selesai',
         'laporan.api.tipe',
         'laporan.api.alat',
+        'laporan.api.equipment',
+        'laporan.api.hirarki',
         // Detail alat dan aksi keeper/administrator (hak aksi di controller).
         'alat.show',
         'alat.returns.index',
