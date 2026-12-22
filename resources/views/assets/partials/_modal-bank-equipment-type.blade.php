@@ -185,7 +185,14 @@
 
     function tutup() {
         modal.classList.add('hidden');
-        document.body.classList.remove('overflow-hidden');
+
+        // Bila popup Tambah Asset masih terbuka di belakang, halaman tetap
+        // dikunci supaya tidak ikut bergulir.
+        const modalTambah = document.getElementById('modal-tambah-asset');
+
+        if (! modalTambah || modalTambah.classList.contains('hidden')) {
+            document.body.classList.remove('overflow-hidden');
+        }
     }
 
     document.addEventListener('click', function (event) {
