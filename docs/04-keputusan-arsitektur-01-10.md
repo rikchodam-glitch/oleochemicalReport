@@ -59,6 +59,12 @@
 5. Threshold vibrasi tinggi: **> 4.5 mm/s**, WAJIB disimpan sebagai config
    (`config('cm.high_vibration.threshold')`), jangan hardcode di banyak
    tempat — nilai ini bisa direvisi sesuai ISO 10816 atau kebijakan internal.
+   Batas vibrasi Alarm/Danger memakai satu sumber config
+   (`config('cm.vibration_insight.thresholds')`): **Alarm 4.5 mm/s** dan
+   **Danger 7.1 mm/s** (permintaan user 24/12/2026). Nilai ini berlaku di
+   Trend & Analisa halaman detail equipment (garis bantu, legenda, insight),
+   Report & Analysis, dan klasifikasi kondisi saat import Excel; jangan
+   menulis angka 4.5/7.1 langsung di kode.
 6. Definisi bisnis untuk section **"Equipment Vibrasi Tinggi per PT"**
    (breakdown per kategori Analysis, card per PT) — **SUDAH DIPUTUSKAN,
    JANGAN DIUBAH TANPA INSTRUKSI EKSPLISIT USER**:

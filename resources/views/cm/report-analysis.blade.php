@@ -192,7 +192,7 @@
     <div class="ap-card p-6 mb-6">
         <h3 class="font-semibold text-[#1d1d1f] mb-1">Ranking Analisa Bulanan</h3>
         <p class="text-xs text-[#6e6e73] mb-5">
-            Trend jumlah equipment vibrasi tinggi per kategori analisa - semua PT (filter: Alarm/Danger, vibrasi &gt; 4.5 mm/s).
+            Trend jumlah equipment vibrasi tinggi per kategori analisa - semua PT (filter: Alarm/Danger, vibrasi &gt; {{ $vibThreshold }} mm/s).
         </p>
 
         <div class="overflow-x-auto">

@@ -463,7 +463,7 @@ class CmController extends Controller
         $range = $request->get('range', (string) now()->year); // default tahun berjalan
 
         // Threshold untuk garis bantu di chart trend
-        $vibThresholds = config('cm.vibration_insight.thresholds', ['alarm' => 7.1, 'danger' => 11.2]);
+        $vibThresholds = config('cm.vibration_insight.thresholds', ['alarm' => 4.5, 'danger' => 7.1]);
         $tempThreshold = config('cm.temperature_high_threshold', 80); // konsisten dengan card stat Temp Maks
 
         $equipment = CmEquipment::with([
@@ -1134,8 +1134,8 @@ class CmController extends Controller
         $filterPt    = $request->input('pt');
         $filterBulan = $request->input('bulan');
 
-        // Threshold dari config
-        $vibThreshold = config('cm.high_vibration.threshold', 4.5);
+        // Threshold dari config (sumber tunggal: batas Alarm vibrasi)
+        $vibThreshold = (float) config('cm.vibration_insight.thresholds.alarm', 4.5);
         $statusFilter = config('cm.high_vibration.status_filter', ['alarm', 'danger']);
         $activeEquipmentIds = CmEquipment::active()->pluck('id');
 
@@ -1449,7 +1449,7 @@ class CmController extends Controller
             'totalEquipment', 'totalReadings', 'totalFindings', 'openFindings',
             'monitoringSudah', 'monitoringTotal', 'monitoringPct',
             'ptList', 'tahunList', 'filterTahun', 'filterPt', 'filterBulan',
-            'bulanList',
+            'bulanList', 'vibThreshold',
             'ptBreakdown', 'rankedTable', 'allMonths', 'insight',
         ));
     }
@@ -1612,8 +1612,9 @@ class CmController extends Controller
         $config = config('cm.vibration_insight');
         $minPoints = $config['min_data_points'] ?? 3;
         $risePct = $config['significant_rise_pct'] ?? 20;
-        $alarmThreshold = $config['alarm_threshold'] ?? 4.5;
-        $dangerThreshold = $config['danger_threshold'] ?? 10.0;
+        $thresholds = $config['thresholds'] ?? ['alarm' => 4.5, 'danger' => 7.1];
+        $alarmThreshold = (float) ($thresholds['alarm'] ?? 4.5);
+        $dangerThreshold = (float) ($thresholds['danger'] ?? 7.1);
 
         $params = ['ndev_motor', 'ndeh_motor', 'ndea_motor'];
         $insight = null;
@@ -2021,7 +2022,7 @@ class CmController extends Controller
         $filterPt    = $request->input('pt');
         $filterBulan = $request->input('bulan');
 
-        $vibThreshold = config('cm.high_vibration.threshold', 4.5);
+        $vibThreshold = (float) config('cm.vibration_insight.thresholds.alarm', 4.5);
         $statusFilter = config('cm.high_vibration.status_filter', ['alarm', 'danger']);
         $activeEquipmentIds = CmEquipment::active()->pluck('id');
 
