@@ -16,11 +16,14 @@ use App\Jobs\SyncGoogleSheetsJob;
 use App\Services\EquipmentMentionService;
 use App\Services\PencarianFindingCmService;
 use App\Services\Telegram\PhotoStorageService;
+use App\Support\GayaExportExcel;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
+use PhpOffice\PhpSpreadsheet\Cell\Coordinate;
+use PhpOffice\PhpSpreadsheet\Spreadsheet;
 use Rap2hpoutre\FastExcel\FastExcel;
 
 class CmController extends Controller
@@ -1970,24 +1973,63 @@ class CmController extends Controller
     // ====================================================================
 
     /**
+     * Normalisasi rentang tanggal dari request.
+     *
+     * @param  \Illuminate\Http\Request  $request  Berisi date_from dan date_to
+     * @return array{0: string|null, 1: string|null} [dari, sampai]
+     */
+    private function rentangTanggal(Request $request): array
+    {
+        $parse = function ($nilai): ?string {
+            $teks = trim((string) $nilai);
+
+            if ($teks === '') {
+                return null;
+            }
+
+            try {
+                return Carbon::createFromFormat('Y-m-d', $teks)->format('Y-m-d');
+            } catch (\Throwable $e) {
+                return null;
+            }
+        };
+
+        $dari = $parse($request->input('date_from', ''));
+        $sampai = $parse($request->input('date_to', ''));
+
+        if ($dari && $sampai && $dari > $sampai) {
+            [$dari, $sampai] = [$sampai, $dari];
+        }
+
+        return [$dari, $sampai];
+    }
+
+    /**
      * Export readings ke Excel.
      *
      * @param  \Illuminate\Http\Request  $request
-     * @return \Symfony\Component\HttpFoundation\BinaryFileResponse
+     * @return \Symfony\Component\HttpFoundation\StreamedResponse
      */
     public function exportReadings(Request $request)
     {
         $filterPt    = $request->input('pt');
         $filterTahun = $request->get('tahun', '');
         $filterBulan = $request->input('bulan');
-        $filterStatus = $request->get('status', '');
+        $filterStatus = $request->input('status', []);
+        $filterStatus = is_string($filterStatus) ? explode(',', $filterStatus) : (array) $filterStatus;
+        $filterStatus = array_values(array_intersect(array_filter(array_map('trim', $filterStatus)), ['good', 'alarm', 'danger', 'visual_bad']));
+        $search      = trim((string) $request->get('search', ''));
+        [$dateFrom, $dateTo] = $this->rentangTanggal($request);
 
         $exporter = new CmReadingsExport();
         return $exporter->export(
             $filterPt ?: null,
             $filterTahun ?: null,
             $filterBulan ?: null,
-            $filterStatus ?: null
+            $filterStatus,
+            $dateFrom,
+            $dateTo,
+            $search !== '' ? $search : null
         );
     }
 
@@ -1995,19 +2037,26 @@ class CmController extends Controller
      * Export findings ke Excel.
      *
      * @param  \Illuminate\Http\Request  $request
-     * @return \Symfony\Component\HttpFoundation\BinaryFileResponse
+     * @return \Symfony\Component\HttpFoundation\StreamedResponse
      */
     public function exportFindings(Request $request)
     {
-        $filterPt     = $request->input('pt');
-        $filterStatus = $request->get('status', '');
-        $filterPic    = $request->input('pic');
+        $filterPt       = $request->input('pt');
+        $filterStatus   = $request->get('status', '');
+        $filterPic      = $request->input('pic');
+        $filterSeverity = trim((string) $request->input('severity', ''));
+        $search         = trim((string) $request->get('search', ''));
+        [$dateFrom, $dateTo] = $this->rentangTanggal($request);
 
         $exporter = new CmFindingsExport();
         return $exporter->export(
             $filterPt ?: null,
             $filterStatus ?: null,
-            $filterPic ?: null
+            $filterPic ?: null,
+            $filterSeverity !== '' ? $filterSeverity : null,
+            $search !== '' ? $search : null,
+            $dateFrom,
+            $dateTo
         );
     }
 
@@ -2015,17 +2064,21 @@ class CmController extends Controller
      * Export monitoring monthly tracking ke Excel.
      *
      * @param  \Illuminate\Http\Request  $request
-     * @return \Symfony\Component\HttpFoundation\BinaryFileResponse
+     * @return \Symfony\Component\HttpFoundation\StreamedResponse
      */
     public function exportMonitoring(Request $request)
     {
         $filterTahun = $request->get('tahun', '');
         $filterPt    = $request->input('pt');
+        $bulanDari   = $request->filled('bulan_dari') ? (int) $request->input('bulan_dari') : null;
+        $bulanSampai = $request->filled('bulan_sampai') ? (int) $request->input('bulan_sampai') : null;
 
         $exporter = new CmMonitoringExport();
         return $exporter->export(
             $filterTahun ?: null,
-            $filterPt ?: null
+            $filterPt ?: null,
+            $bulanDari,
+            $bulanSampai
         );
     }
 
@@ -2046,6 +2099,7 @@ class CmController extends Controller
         $filterTahun = $request->input('tahun', now()->year);
         $filterPt    = $request->input('pt');
         $filterBulan = $request->input('bulan');
+        [$dateFrom, $dateTo] = $this->rentangTanggal($request);
 
         $vibThreshold = (float) config('cm.vibration_insight.thresholds.alarm', 4.5);
         $statusFilter = config('cm.high_vibration.status_filter', ['alarm', 'danger']);
@@ -2069,6 +2123,8 @@ class CmController extends Controller
 
         if ($filterTahun) { $vibEqIds->whereYear('cm_readings.tanggal', $filterTahun); }
         if ($filterBulan) { $vibEqIds->whereMonth('cm_readings.tanggal', $filterBulan); }
+        if ($dateFrom) { $vibEqIds->whereDate('cm_readings.tanggal', '>=', $dateFrom); }
+        if ($dateTo) { $vibEqIds->whereDate('cm_readings.tanggal', '<=', $dateTo); }
         if ($filterPt) {
             $vibEqIds->whereIn('cm_readings.cm_equipment_id', function ($q) use ($filterPt) {
                 $q->select('id')->from('cm_equipment')->where('pt_location', $filterPt);
@@ -2083,6 +2139,9 @@ class CmController extends Controller
             ->where('cm_readings.status_cm', true)
             ->whereIn('cm_readings.kondisi', $statusFilter)
             ->where('cm_readings.max_vibration', '>', $vibThreshold);
+
+        if ($dateFrom) { $baseQuery->whereDate('cm_readings.tanggal', '>=', $dateFrom); }
+        if ($dateTo) { $baseQuery->whereDate('cm_readings.tanggal', '<=', $dateTo); }
 
         $sheet1Data = (clone $baseQuery)
             ->select(
@@ -2129,6 +2188,8 @@ class CmController extends Controller
 
         if ($filterTahun) { $trendBase->whereYear('cm_readings.tanggal', $filterTahun); }
         if ($filterBulan) { $trendBase->whereMonth('cm_readings.tanggal', $filterBulan); }
+        if ($dateFrom) { $trendBase->whereDate('cm_readings.tanggal', '>=', $dateFrom); }
+        if ($dateTo) { $trendBase->whereDate('cm_readings.tanggal', '<=', $dateTo); }
 
         $trendRaw = (clone $trendBase)
             ->selectRaw('cm_readings.analysis, MONTH(cm_readings.tanggal) as bulan, COUNT(*) as total')
@@ -2175,126 +2236,122 @@ class CmController extends Controller
 
         $bulanLabels = array_map(fn($m) => $this->bulanLabel($m), $allMonths);
 
-        // Buat data flat untuk FastExcel (2 sheet via separate files approach — we'll combine inline)
-        // FastExcel hanya support single sheet, jadi kita gabung jadi 1 sheet dengan separator header
-        // Atau lebih baik: gunakan pendekatan file terpisah / manual spreadsheet
-        // Alternatif: gunakan Laravel Excel / PhpSpreadsheet langsung
+        $rentang = 'Semua tanggal';
+        if ($dateFrom && $dateTo) {
+            $rentang = $dateFrom . ' s.d. ' . $dateTo;
+        } elseif ($dateFrom) {
+            $rentang = 'mulai ' . $dateFrom;
+        } elseif ($dateTo) {
+            $rentang = 'sampai ' . $dateTo;
+        }
 
-        // Karena FastExcel tidak mendukung multi-sheet dengan mudah,
-        // kita buat satu file dengan dua bagian yang dipisah baris kosong.
-        // Atau lebih praktis: buat 2 file terpisah dalam satu ZIP.
-        // Paling sederhana: export sebagai 1 sheet dengan kolom berbeda.
+        $saringanAnalisa = implode(' | ', [
+            'Tahun: ' . ($filterTahun ?: 'Semua tahun'),
+            'Bulan: ' . ($filterBulan ? $this->bulanLabel((int) $filterBulan) : 'Semua bulan'),
+            'PT: ' . ($filterPt ?: 'Semua PT'),
+            'Tanggal: ' . $rentang,
+        ]);
 
-        // Pendekatan: export 1 sheet detail + 1 sheet rekap dalam file berbeda? Tidak user-friendly.
-        // Lebih baik: gunakan PhpSpreadsheet langsung untuk multi-sheet.
-        // Tapi constraint: aplikasi pakai FastExcel. Alternatif: buat 2 sheet via PhpSpreadsheet.
-
-        // Gunakan PhpSpreadsheet langsung untuk multi-sheet
-        $spreadsheet = new \PhpOffice\PhpSpreadsheet\Spreadsheet();
+        $spreadsheet = new Spreadsheet();
+        $barisHeader = GayaExportExcel::BARIS_HEADER;
 
         // --- Sheet 1: Per PT ---
         $sheet1 = $spreadsheet->getActiveSheet();
         $sheet1->setTitle('Per PT');
 
-        // Header
         $sheet1Headers = ['PT', 'Plant', 'Equipment Tag', 'Analysis', 'Kondisi', 'Max Vibration (mm/s)', 'Max Temp (C)', 'Tanggal'];
-        $col = 'A';
-        foreach ($sheet1Headers as $header) {
-            $sheet1->setCellValue($col . '1', $header);
-            $sheet1->getStyle($col . '1')->getFont()->setBold(true);
-            $col++;
-        }
+        $kolomAkhir1 = Coordinate::stringFromColumnIndex(count($sheet1Headers));
 
-        // Data
-        $rowNum = 2;
+        GayaExportExcel::tulisJudul(
+            $sheet1,
+            $kolomAkhir1,
+            'ANALISA VIBRASI — CONDITION MONITORING',
+            $saringanAnalisa . ' | Bagian: Per PT',
+            'baris',
+            $sheet1Data->count()
+        );
+        GayaExportExcel::tulisHeader($sheet1, $barisHeader, $sheet1Headers);
+
+        $baris = $barisHeader + 1;
         foreach ($sheet1Data as $row) {
-            $sheet1->setCellValue('A' . $rowNum, $row['PT']);
-            $sheet1->setCellValue('B' . $rowNum, $row['Plant']);
-            $sheet1->setCellValue('C' . $rowNum, $row['Equipment Tag']);
-            $sheet1->setCellValue('D' . $rowNum, $row['Analysis']);
-            $sheet1->setCellValue('E' . $rowNum, $row['Kondisi']);
-            $sheet1->setCellValue('F' . $rowNum, $row['Max Vibration']);
-            $sheet1->setCellValue('G' . $rowNum, $row['Max Temp']);
-            $sheet1->setCellValue('H' . $rowNum, $row['Tanggal']);
-            $rowNum++;
+            GayaExportExcel::tulisBaris($sheet1, $baris, [
+                $row['PT'],
+                $row['Plant'],
+                $row['Equipment Tag'],
+                $row['Analysis'],
+                $row['Kondisi'],
+                $row['Max Vibration'],
+                $row['Max Temp'],
+                $row['Tanggal'],
+            ]);
+            $baris++;
         }
 
-        // Auto-size columns
-        foreach (range('A', 'H') as $colLetter) {
-            $sheet1->getColumnDimension($colLetter)->setAutoSize(true);
-        }
+        GayaExportExcel::rapikanTabel(
+            $sheet1,
+            $kolomAkhir1,
+            $barisHeader,
+            max($baris - 1, $barisHeader),
+            ['B' => 18, 'C' => 18, 'D' => 26, 'H' => 12]
+        );
 
         // --- Sheet 2: Ranking Bulanan ---
         $sheet2 = $spreadsheet->createSheet();
         $sheet2->setTitle('Ranking Bulanan');
 
-        // Header
-        $sheet2Headers = ['Rank', 'Kategori'];
-        foreach ($bulanLabels as $label) {
-            $sheet2Headers[] = $label;
-        }
-        $sheet2Headers[] = 'Total';
+        $sheet2Headers = array_merge(['Rank', 'Kategori'], $bulanLabels, ['Total']);
+        $kolomAkhir2 = Coordinate::stringFromColumnIndex(count($sheet2Headers));
 
-        $col = 'A';
-        foreach ($sheet2Headers as $header) {
-            $sheet2->setCellValue($col . '1', $header);
-            $sheet2->getStyle($col . '1')->getFont()->setBold(true);
-            $col++;
-        }
+        GayaExportExcel::tulisJudul(
+            $sheet2,
+            $kolomAkhir2,
+            'ANALISA VIBRASI — CONDITION MONITORING',
+            $saringanAnalisa . ' | Bagian: Ranking Bulanan',
+            'kategori',
+            count($rankingRows)
+        );
+        GayaExportExcel::tulisHeader($sheet2, $barisHeader, $sheet2Headers);
 
-        // Data
-        $rowNum = 2;
+        $baris = $barisHeader + 1;
         $rank = 1;
         $totalsRow = array_fill(0, count($bulanLabels), 0);
         $grandTotal = 0;
 
         foreach ($rankingRows as $row) {
-            $sheet2->setCellValue('A' . $rowNum, $rank);
-            $sheet2->setCellValue('B' . $rowNum, $row['Kategori']);
+            $nilai = [$rank, $row['Kategori']];
 
-            $colIdx = 0;
-            foreach ($bulanLabels as $label) {
+            foreach ($bulanLabels as $i => $label) {
                 $val = $row[$label] ?? 0;
-                $sheet2->setCellValue(chr(67 + $colIdx) . $rowNum, $val);
-                $totalsRow[$colIdx] += $val;
-                $colIdx++;
+                $nilai[] = $val;
+                $totalsRow[$i] += $val;
             }
 
-            $sheet2->setCellValue(chr(67 + count($bulanLabels)) . $rowNum, $row['Total']);
+            $nilai[] = $row['Total'];
             $grandTotal += $row['Total'];
+
+            GayaExportExcel::tulisBaris($sheet2, $baris, $nilai);
             $rank++;
-            $rowNum++;
+            $baris++;
         }
 
         // Baris Total
-        $sheet2->setCellValue('A' . $rowNum, '');
-        $sheet2->setCellValue('B' . $rowNum, 'Total');
-        $sheet2->getStyle('B' . $rowNum)->getFont()->setBold(true);
-        $colIdx = 0;
-        foreach ($bulanLabels as $label) {
-            $sheet2->setCellValue(chr(67 + $colIdx) . $rowNum, $totalsRow[$colIdx]);
-            $sheet2->getStyle(chr(67 + $colIdx) . $rowNum)->getFont()->setBold(true);
-            $colIdx++;
+        $nilaiTotal = ['', 'Total'];
+        foreach ($totalsRow as $total) {
+            $nilaiTotal[] = $total;
         }
-        $sheet2->setCellValue(chr(67 + count($bulanLabels)) . $rowNum, $grandTotal);
-        $sheet2->getStyle(chr(67 + count($bulanLabels)) . $rowNum)->getFont()->setBold(true);
+        $nilaiTotal[] = $grandTotal;
+        GayaExportExcel::tulisBaris($sheet2, $baris, $nilaiTotal);
+        $sheet2->getStyle('A' . $baris . ':' . $kolomAkhir2 . $baris)->getFont()->setBold(true);
+        $barisTotal = $baris;
 
-        // Auto-size
-        $maxCol = chr(67 + count($bulanLabels));
-        foreach (range('A', $maxCol) as $colLetter) {
-            $sheet2->getColumnDimension($colLetter)->setAutoSize(true);
-        }
+        GayaExportExcel::rapikanTabel(
+            $sheet2,
+            $kolomAkhir2,
+            $barisHeader,
+            max($barisTotal, $barisHeader),
+            ['B' => 34]
+        );
 
-        // Output
-        $filename = 'analisa-vibrasi-' . now()->format('Ymd-His') . '.xlsx';
-
-        $writer = new \PhpOffice\PhpSpreadsheet\Writer\Xlsx($spreadsheet);
-
-        // Stream download
-        return response()->streamDownload(function () use ($writer) {
-            $writer->save('php://output');
-        }, $filename, [
-            'Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-        ]);
+        return GayaExportExcel::unduh($spreadsheet, 'analisa-vibrasi-' . now()->format('Ymd-His') . '.xlsx');
     }
 }
