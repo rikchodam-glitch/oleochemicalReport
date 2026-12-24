@@ -7,6 +7,7 @@ use App\Http\Controllers\AssetSearchController;
 use App\Http\Controllers\BagianAccessController;
 use App\Http\Controllers\BotController;
 use App\Http\Controllers\CmController;
+use App\Http\Controllers\CmFindingSearchController;
 use App\Http\Controllers\CmImportController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\EquipmentTypeController;
@@ -257,6 +258,10 @@ Route::post('/assets/unlinked-funcloc/run-sync', [AssetController::class, 'runAu
     Route::prefix('cm')->name('cm.')->group(function () {
         Route::get('/overview', [CmController::class, 'overview'])->name('overview');
         Route::get('/findings', [CmController::class, 'findings'])->name('findings');
+        // Saran pencarian utama Finding CM; WAJIB sebelum wildcard {kodeFinding}.
+        Route::get('/findings/cari', CmFindingSearchController::class)
+            ->middleware('throttle:120,1')
+            ->name('findings.cari');
         Route::get('/findings/{kodeFinding}', [CmController::class, 'findingShow'])->name('findings.show');
         Route::get('/monitoring', [CmController::class, 'monitoring'])->name('monitoring');
         Route::get('/equipment-status', [CmController::class, 'equipmentStatus'])->name('equipment-status');

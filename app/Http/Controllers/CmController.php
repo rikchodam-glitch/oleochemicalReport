@@ -14,6 +14,7 @@ use App\Models\WorkOrder;
 use App\Jobs\ProcessCmExcelImport;
 use App\Jobs\SyncGoogleSheetsJob;
 use App\Services\EquipmentMentionService;
+use App\Services\PencarianFindingCmService;
 use App\Services\Telegram\PhotoStorageService;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Builder;
@@ -197,10 +198,17 @@ class CmController extends Controller
      */
     public function findings(Request $request)
     {
-        $filterPt     = $request->input('pt');
-        $filterStatus = $request->get('status', '');
-        $filterPic    = (string) $request->input('pic', '');
-        $search       = $request->get('search', '');
+        $filterPt       = $request->input('pt');
+        $filterStatus   = $request->get('status', '');
+        $filterPic      = (string) $request->input('pic', '');
+        $filterSeverity = strtolower(trim((string) $request->input('severity', '')));
+        $search         = trim((string) $request->get('search', ''));
+
+        if (!in_array($filterSeverity, ['low', 'medium', 'high'], true)) {
+            $filterSeverity = '';
+        }
+
+        $pencarian = app(PencarianFindingCmService::class);
 
         $query = CmFinding::with('equipment');
 
@@ -217,14 +225,20 @@ class CmController extends Controller
         } elseif ($filterPic !== '') {
             $query->where('pic', $filterPic);
         }
-        if ($search) {
-            $query->where(function ($q) use ($search) {
-                $q->where('deskripsi', 'like', "%{$search}%")
-                  ->orWhereHas('equipment', fn($sq) => $sq->where('equipment_tag', 'like', "%{$search}%"));
-            });
+        if ($filterSeverity !== '') {
+            $query->where('severity', $filterSeverity);
+        }
+        if ($search !== '') {
+            $pencarian->terapkan($query, $search);
+            $pencarian->terapkanUrutan($query, $search);
         }
 
-        $findings = $query->orderBy('tanggal_temuan', 'desc')->paginate(10)->withQueryString();
+        $findings = $query
+            ->orderByDesc('cm_findings.tanggal_temuan')
+            ->orderByDesc('cm_findings.id')
+            ->paginate(10)
+            ->withQueryString()
+            ->through(fn ($finding) => $finding->makeHidden('relevansi'));
 
         // Jika request AJAX, return partial view
         if ($request->ajax() || $request->get('ajax')) {
@@ -269,9 +283,20 @@ class CmController extends Controller
             ->orderBy('pic')
             ->pluck('pic');
 
+        // Daftar severity yang benar-benar ada, diurutkan low -> medium -> high.
+        $urutanSeverity = ['low', 'medium', 'high'];
+        $severityList = CmFinding::query()
+            ->whereNotNull('severity')
+            ->where('severity', '!=', '')
+            ->distinct()
+            ->pluck('severity')
+            ->filter(fn ($nilai) => in_array($nilai, $urutanSeverity, true))
+            ->sortBy(fn ($nilai) => array_search($nilai, $urutanSeverity, true))
+            ->values();
+
         return view('cm.findings', compact(
-            'findings', 'ptList', 'picList',
-            'filterPt', 'filterStatus', 'filterPic', 'search',
+            'findings', 'ptList', 'picList', 'severityList',
+            'filterPt', 'filterStatus', 'filterPic', 'filterSeverity', 'search',
             'totalOpen', 'openOver7', 'totalClosed', 'totalFindings',
             'openByPic', 'maxOpenPic', 'openTanpaPic', 'openAging', 'openEquipmentCount'
         ));
