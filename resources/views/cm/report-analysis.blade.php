@@ -311,59 +311,26 @@
         </div>
     </div>
 
-    {{-- Export Laporan --}}
+    {{-- Export Analisa Vibrasi (export lain sudah ditempatkan di halaman masing-masing) --}}
     <div class="ap-card p-6">
-        <h3 class="font-medium text-[#1d1d1f] mb-4">Export Laporan Rekap</h3>
-        <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
-            <a href="{{ route('cm.export-readings', ['pt' => $filterPt, 'tahun' => $filterTahun]) }}"
-               class="flex items-center gap-3 p-4 border border-black/5 rounded-xl hover:border-[#0071e3] hover:bg-[#f5f5f7] transition-colors group">
-                <div class="w-10 h-10 rounded-lg bg-green-100 flex items-center justify-center group-hover:bg-green-200 transition-colors">
-                    <svg class="w-5 h-5 text-[#248a3d]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
-                    </svg>
-                </div>
-                <div>
-                    <p class="text-sm font-medium text-[#1d1d1f] group-hover:text-[#0066cc] transition-colors">Export Readings</p>
-                    <p class="text-xs text-[#6e6e73]">Data vibrasi & temperatur</p>
-                </div>
-            </a>
-            <a href="{{ route('cm.export-findings', ['pt' => $filterPt]) }}"
-               class="flex items-center gap-3 p-4 border border-black/5 rounded-xl hover:border-[#0071e3] hover:bg-[#f5f5f7] transition-colors group">
-                <div class="w-10 h-10 rounded-lg bg-amber-100 flex items-center justify-center group-hover:bg-amber-200 transition-colors">
-                    <svg class="w-5 h-5 text-[#bf4800]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
-                    </svg>
-                </div>
-                <div>
-                    <p class="text-sm font-medium text-[#1d1d1f] group-hover:text-[#0066cc] transition-colors">Export Findings</p>
-                    <p class="text-xs text-[#6e6e73]">Data temuan & severity</p>
-                </div>
-            </a>
-            <a href="{{ route('cm.export-monitoring', ['tahun' => $filterTahun, 'pt' => $filterPt]) }}"
-               class="flex items-center gap-3 p-4 border border-black/5 rounded-xl hover:border-[#0071e3] hover:bg-[#f5f5f7] transition-colors group">
-                <div class="w-10 h-10 rounded-lg bg-blue-100 flex items-center justify-center group-hover:bg-blue-200 transition-colors">
-                    <svg class="w-5 h-5 text-[#0071e3]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
-                    </svg>
-                </div>
-                <div>
-                    <p class="text-sm font-medium text-[#1d1d1f] group-hover:text-[#0066cc] transition-colors">Export Monitoring</p>
-                    <p class="text-xs text-[#6e6e73]">Data tracking bulanan</p>
-                </div>
-            </a>
-            <a href="{{ route('cm.export-analysis', ['tahun' => $filterTahun, 'bulan' => $filterBulan, 'pt' => $filterPt]) }}"
-               class="flex items-center gap-3 p-4 border border-black/5 rounded-xl hover:border-[#0071e3] hover:bg-[#f5f5f7] transition-colors group">
-                <div class="w-10 h-10 rounded-lg bg-purple-100 flex items-center justify-center group-hover:bg-purple-200 transition-colors">
-                    <svg class="w-5 h-5 text-purple-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/>
-                    </svg>
-                </div>
-                <div>
-                    <p class="text-sm font-medium text-[#1d1d1f] group-hover:text-[#0066cc] transition-colors">Export Analisa Vibrasi</p>
-                    <p class="text-xs text-[#6e6e73]">Breakdown per PT &amp; ranking</p>
-                </div>
+        <div class="flex flex-wrap items-start justify-between gap-4">
+            <div>
+                <h3 class="font-medium text-[#1d1d1f]">Export Analisa Vibrasi</h3>
+                <p class="text-xs text-[#6e6e73] mt-1">
+                    Breakdown equipment vibrasi tinggi per PT dan ranking analisa bulanan dalam dua sheet Excel.
+                </p>
+            </div>
+            <a href="#" data-buka-export="modal-export-analysis" class="ap-btn ap-btn--primary">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M12 10v6m0 0l-3-3m3 3l3-3M7 20h10a2 2 0 002-2V5a2 2 0 00-2-2H9.586a1 1 0 00-.707.293L5.293 6.879A1 1 0 005 7.586V18a2 2 0 002 2z"/>
+                </svg>
+                Export Analisa Vibrasi
             </a>
         </div>
+    </div>
+
+    @include('cm.partials._popup-export-analysis')
+    @include('cm.partials._skrip-popup-export')
         </div>
     </div>
 @endsection

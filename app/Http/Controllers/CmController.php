@@ -472,8 +472,17 @@ class CmController extends Controller
             ->sort()
             ->values();
 
+        // Daftar PT aktif untuk popup Export Monitoring.
+        $ptList = CmEquipment::active()
+            ->select('pt_location')
+            ->distinct()
+            ->orderBy('pt_location')
+            ->pluck('pt_location')
+            ->filter(fn ($pt) => $pt !== null && $pt !== '')
+            ->values();
+
         return view('cm.monitoring', compact(
-            'filterTahun', 'tahunList', 'bulanIni', 'bulanMulai', 'bulanNama',
+            'filterTahun', 'tahunList', 'ptList', 'bulanIni', 'bulanMulai', 'bulanNama',
             'bulanTampil', 'eqRows', 'ringkasan', 'ptSummary'
         ));
     }

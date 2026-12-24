@@ -193,7 +193,7 @@
             <a href="{{ route('cm.findings') }}" class="ap-btn ap-btn--glass">
                 Reset
             </a>
-            <a href="{{ route('cm.export-findings', array_filter(['pt' => $filterPt, 'status' => $filterStatus, 'pic' => $filterPic, 'severity' => $filterSeverity, 'search' => $search])) }}"
+            <a href="#" data-buka-export="modal-export-findings"
                class="ap-btn ap-btn--glass">
                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
@@ -238,6 +238,9 @@
             <a href="{{ route('cm.findings') }}" class="ap-link" style="font-size:12px;">Hapus semua</a>
         </div>
     @endif
+
+    @include('cm.partials._popup-export-findings')
+    @include('cm.partials._skrip-popup-export')
 
     {{-- Findings List --}}
     <div id="findingsList" class="space-y-3">

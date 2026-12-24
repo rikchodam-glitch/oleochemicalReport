@@ -84,6 +84,12 @@
                     Cari
                 </button>
                 <a href="{{ route('cm.equipment-status') }}" class="ap-btn ap-btn--quiet">Reset</a>
+                <a href="#" data-buka-export="modal-export-readings" class="ap-btn ap-btn--glass">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M12 10v6m0 0l-3-3m3 3l3-3M7 20h10a2 2 0 002-2V5a2 2 0 00-2-2H9.586a1 1 0 00-.707.293L5.293 6.879A1 1 0 005 7.586V18a2 2 0 002 2z"/>
+                    </svg>
+                    Export Readings
+                </a>
             </div>
         </form>
     </div>
@@ -116,6 +122,9 @@
     <p class="ap-caption" style="margin-bottom:12px;">
         Menampilkan {{ $equipments->firstItem() ?? 0 }}&ndash;{{ $equipments->lastItem() ?? 0 }} dari {{ $equipments->total() }} equipment
     </p>
+
+    @include('cm.partials._popup-export-readings')
+    @include('cm.partials._skrip-popup-export')
 
     {{-- Tabel Equipment Status --}}
     <div class="ap-card ap-card--flush" style="margin-bottom:24px;">
