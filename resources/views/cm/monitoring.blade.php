@@ -47,7 +47,7 @@
                                 @endforeach
                             </select>
                         </form>
-                        <a href="{{ route('cm.export-monitoring', ['tahun' => $filterTahun]) }}"
+                        <a href="#" data-buka-export="modal-export-monitoring"
                            class="ap-btn ap-btn--primary">
                             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                                 <path d="M12 10v6m0 0l-3-3m3 3l3-3M7 20h10a2 2 0 002-2V5a2 2 0 00-2-2H9.586a1 1 0 00-.707.293L5.293 6.879A1 1 0 005 7.586V18a2 2 0 002 2z"/>
@@ -305,6 +305,9 @@
                     </div>
                 </div>
             </section>
+
+            @include('cm.partials._popup-export-monitoring')
+            @include('cm.partials._skrip-popup-export')
 
             {{-- ============ MODAL: DAFTAR EQUIPMENT ============ --}}
             <div id="eq-modal" class="ap-modal" aria-hidden="true">

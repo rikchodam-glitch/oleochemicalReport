@@ -755,10 +755,15 @@ class ProcessCmExcelImport implements ShouldQueue
         // Urutan ini mengikuti formula kolom "Status Condition" di sheet
         // Status CM: danger dan alarm berdasarkan vibrasi lebih dulu, baru
         // visual bad. Jangan dibalik, karena akan berbeda dari spreadsheet.
+        // Batas Alarm/Danger diambil dari config agar sama dengan Trend &
+        // Analisa dan Report & Analysis.
+        $batasAlarm  = (float) config('cm.vibration_insight.thresholds.alarm', 4.5);
+        $batasDanger = (float) config('cm.vibration_insight.thresholds.danger', 7.1);
+
         $kondisi = 'good';
-        if ($maxVibration !== null && $maxVibration > 7.1) {
+        if ($maxVibration !== null && $maxVibration > $batasDanger) {
             $kondisi = 'danger';
-        } elseif ($maxVibration !== null && $maxVibration >= 4.5) {
+        } elseif ($maxVibration !== null && $maxVibration >= $batasAlarm) {
             $kondisi = 'alarm';
         } elseif ($adaVisualBad) {
             $kondisi = 'visual_bad';

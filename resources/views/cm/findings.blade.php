@@ -24,6 +24,18 @@
                 </p>
             </section>
 
+    {{-- Kotak pencarian utama: global, saran finding/equipment/PIC/kategori. --}}
+    @include('partials._pencarian-entitas', [
+        'aksi'        => route('cm.findings'),
+        'saranUrl'    => route('cm.findings.cari'),
+        'idInput'     => 'searchFinding',
+        'placeholder' => 'Cari kode finding, tag equipment, deskripsi, kategori, atau PIC...',
+        'kataKunci'   => $search,
+        'total'       => $findings->total(),
+        'satuan'      => 'finding',
+        'petunjuk'    => 'Mencari di seluruh data finding. Filter PT/status/PIC/severity tetap bisa dipakai setelah mencari.',
+    ])
+
     {{-- Summary Cards --}}
     <div class="ap-grid-4" style="margin-bottom:24px;">
         <div class="ap-tile ap-tile--warn">
@@ -43,16 +55,6 @@
             <p class="ap-num" style="margin-top:8px;">{{ $totalFindings }}</p>
         </div>
     </div>
-
-
-
-
-
-
-
-
-
-
 
     {{-- Ringkasan beban kerja finding --}}
     <div class="ap-grid-2" style="margin-bottom:24px;">
@@ -142,9 +144,11 @@
         </div>
     </div>
 
-    {{-- Filters --}}
+    {{-- Filter --}}
     <div class="ap-card p-4 mb-6">
         <form id="findingsFilterForm" class="ap-toolbar">
+            {{-- Kata kunci dari kotak pencarian utama dibawa saat filter diterapkan. --}}
+            <input type="hidden" name="search" value="{{ $search }}">
             <div class="ap-field">
                 <label class="ap-field-label" for="findingsPt">PT</label>
                 <select id="findingsPt" name="pt" class="findings-filter ap-select">
@@ -172,11 +176,16 @@
                     @endforeach
                 </select>
             </div>
-            <div class="ap-field ap-field--grow">
-                <label class="ap-field-label" for="findingsSearch">Cari</label>
-                <input type="text" name="search" id="findingsSearch" value="{{ $search }}"
-                       placeholder="Cari tag equipment atau deskripsi..."
-                       class="ap-input" style="width:100%;">
+            <div class="ap-field">
+                <label class="ap-field-label" for="findingsSeverity">Severity</label>
+                <select id="findingsSeverity" name="severity" class="findings-filter ap-select">
+                    <option value="">Semua Severity</option>
+                    @foreach(($severityList->isNotEmpty() ? $severityList : collect(['low', 'medium', 'high'])) as $severity)
+                        <option value="{{ $severity }}" {{ $filterSeverity === $severity ? 'selected' : '' }}>
+                            {{ ucfirst($severity) }}
+                        </option>
+                    @endforeach
+                </select>
             </div>
             <button type="submit" class="ap-btn ap-btn--primary">
                 Filter
@@ -184,7 +193,7 @@
             <a href="{{ route('cm.findings') }}" class="ap-btn ap-btn--glass">
                 Reset
             </a>
-            <a href="{{ route('cm.export-findings', ['pt' => $filterPt, 'status' => $filterStatus, 'pic' => $filterPic]) }}"
+            <a href="#" data-buka-export="modal-export-findings"
                class="ap-btn ap-btn--glass">
                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
@@ -193,6 +202,45 @@
             </a>
         </form>
     </div>
+
+    {{-- Chip filter aktif --}}
+    @php
+        $activeFindingFilters = [];
+        if ($search !== '') {
+            $activeFindingFilters[] = ['key' => 'search', 'label' => 'Pencarian: ' . $search];
+        }
+        if ($filterPt) {
+            $activeFindingFilters[] = ['key' => 'pt', 'label' => 'PT: ' . $filterPt];
+        }
+        if ($filterStatus !== '') {
+            $activeFindingFilters[] = ['key' => 'status', 'label' => 'Status: ' . ucfirst($filterStatus)];
+        }
+        if ($filterPic !== '') {
+            $activeFindingFilters[] = ['key' => 'pic', 'label' => 'PIC: ' . ($filterPic === '__none' ? 'Tanpa PIC' : $filterPic)];
+        }
+        if ($filterSeverity !== '') {
+            $activeFindingFilters[] = ['key' => 'severity', 'label' => 'Severity: ' . ucfirst($filterSeverity)];
+        }
+    @endphp
+    @if(count($activeFindingFilters) > 0)
+        <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-bottom:16px;">
+            <span class="ap-caption">Filter aktif:</span>
+            @foreach($activeFindingFilters as $filterAktif)
+                <span class="ap-filter-chip">
+                    {{ $filterAktif['label'] }}
+                    <a href="{{ route('cm.findings', request()->except($filterAktif['key'])) }}" aria-label="Hapus filter {{ $filterAktif['label'] }}">
+                        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true">
+                            <path d="M6 18L18 6M6 6l12 12"/>
+                        </svg>
+                    </a>
+                </span>
+            @endforeach
+            <a href="{{ route('cm.findings') }}" class="ap-link" style="font-size:12px;">Hapus semua</a>
+        </div>
+    @endif
+
+    @include('cm.partials._popup-export-findings')
+    @include('cm.partials._skrip-popup-export')
 
     {{-- Findings List --}}
     <div id="findingsList" class="space-y-3">
@@ -206,7 +254,6 @@
     document.addEventListener('DOMContentLoaded', function() {
         var filterForm = document.getElementById('findingsFilterForm');
         var findingsList = document.getElementById('findingsList');
-        var debounceTimer;
 
         /**
          * Ambil semua nilai filter dari form lalu fetch findings via AJAX.
@@ -220,10 +267,10 @@
                 });
             }
 
-            var url = '{{ route("cm.findings") }}' + '?' + params.toString();
+            var url = '{{ route("cm.findings") }}' + (params.toString() ? '?' + params.toString() : '');
             window.history.replaceState({}, '', url);
 
-                    fetch(url + '&ajax=1')
+            fetch(url + (url.indexOf('?') === -1 ? '?' : '&') + 'ajax=1')
                 .then(function(r) { return r.text(); })
                 .then(function(html) {
                     findingsList.innerHTML = html;
@@ -262,7 +309,7 @@
             });
         }
 
-        // Dropdown PT dan Status — langsung filter saat berubah
+        // Dropdown filter — langsung filter saat berubah
         if (filterForm) {
             filterForm.querySelectorAll('.findings-filter').forEach(function(sel) {
                 sel.addEventListener('change', function() {
@@ -274,17 +321,6 @@
             filterForm.addEventListener('submit', function(e) {
                 e.preventDefault();
                 loadFindings();
-            });
-        }
-
-        // Input search — debounce 400ms
-        var searchInput = document.getElementById('findingsSearch');
-        if (searchInput) {
-            searchInput.addEventListener('keyup', function() {
-                clearTimeout(debounceTimer);
-                debounceTimer = setTimeout(function() {
-                    loadFindings();
-                }, 400);
             });
         }
 

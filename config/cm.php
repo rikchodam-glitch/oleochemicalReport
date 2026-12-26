@@ -38,11 +38,14 @@ return [
         // menyentuh batas Danger (default: 30 hari)
         'projection_days' => 30,
 
-        // Threshold vibrasi (mm/s) untuk level Alarm & Danger
-        // Berdasarkan ISO 10816-3 untuk pompa/screw (Group 2)
+        // Threshold vibrasi (mm/s) untuk level Alarm & Danger.
+        // Sumber tunggal untuk chart Trend & Analisa, insight/proyeksi,
+        // Report & Analysis, serta klasifikasi kondisi saat import (sama
+        // dengan formula kolom "Status Condition" di sheet Data CM:
+        // alarm >= 4.5 dan danger > 7.1).
         'thresholds' => [
-            'alarm'  => 7.1,  // mm/s — batas Alarm
-            'danger' => 11.2, // mm/s — batas Danger
+            'alarm'  => 4.5, // mm/s — batas Alarm
+            'danger' => 7.1, // mm/s — batas Danger
         ],
     ],
 
@@ -53,7 +56,8 @@ return [
     |
     | Threshold untuk menentukan equipment dengan vibrasi tinggi, digunakan
     | di halaman Report & Analysis untuk breakdown per PT dan ranking
-    | kategori bulanan. Nilai default 4.5 mm/s sesuai ISO 10816-3.
+    | kategori bulanan. Nilai 4.5 mm/s disamakan dengan batas Alarm pada
+    | vibration_insight.thresholds.
     |
     */
     'high_vibration' => [
