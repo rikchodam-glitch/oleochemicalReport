@@ -243,7 +243,20 @@ class TelegramService
     ];
 
     /**
-     * Daftarkan command ke menu bot (tombol di samping emoji).
+     * Scope Telegram yang disinkronkan. Menu lama (/pakai, /pinjam, /selesai)
+     * pernah tersimpan tidak hanya di scope default, sehingga semua scope umum
+     * ikut ditimpa dengan daftar command terbaru agar tidak muncul lagi.
+     */
+    public const MENU_SCOPES = [
+        ['type' => 'default'],
+        ['type' => 'all_private_chats'],
+        ['type' => 'all_group_chats'],
+        ['type' => 'all_chat_administrators'],
+    ];
+
+    /**
+     * Daftarkan command ke menu bot (tombol di samping emoji) untuk semua
+     * scope umum.
      *
      * @return bool
      */
@@ -255,24 +268,26 @@ class TelegramService
             return false;
         }
 
-        try {
-            $response = Http::timeout(10)->asJson()->post("{$this->apiUrl}/setMyCommands", [
-                'commands' => self::MENU_COMMANDS,
-                'scope'    => ['type' => 'default'],
-            ]);
+        $semuaBerhasil = true;
 
-            if (! $response->successful()) {
-                Log::warning('[Telegram] setMyCommands gagal: ' . $response->body());
+        foreach (self::MENU_SCOPES as $scope) {
+            try {
+                $response = Http::timeout(10)->asJson()->post("{$this->apiUrl}/setMyCommands", [
+                    'commands' => self::MENU_COMMANDS,
+                    'scope'    => $scope,
+                ]);
 
-                return false;
+                if (! $response->successful()) {
+                    Log::warning('[Telegram] setMyCommands gagal (' . $scope['type'] . '): ' . $response->body());
+                    $semuaBerhasil = false;
+                }
+            } catch (\Throwable $e) {
+                Log::error('[Telegram] setMyCommands error (' . $scope['type'] . '): ' . $e->getMessage());
+                $semuaBerhasil = false;
             }
-
-            return true;
-        } catch (\Throwable $e) {
-            Log::error('[Telegram] setMyCommands error: ' . $e->getMessage());
-
-            return false;
         }
+
+        return $semuaBerhasil;
     }
 
     /**

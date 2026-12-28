@@ -155,7 +155,7 @@ class BotController extends Controller
         }
 
         return back()->with('success', $hasil['menu']
-            ? 'Menu bot berhasil disinkronkan: /start, /laporan, /info, /cuti, /reset.'
+            ? 'Menu bot berhasil disinkronkan: /laporan, /req, /info, /reset.'
             : 'Command terdaftar, tetapi menu button default gagal diaktifkan.');
     }
 

@@ -17,7 +17,7 @@
 
         <h1 class="text-lg font-bold text-slate-900">Tautan Tidak Berlaku</h1>
         <p class="text-sm text-slate-600">{{ $pesan ?? 'Tautan tidak valid atau sudah kedaluwarsa.' }}</p>
-        <p class="text-[11px] text-slate-400">Minta tautan baru melalui bot Telegram: /pinjam, /pakai, atau /selesai.</p>
+        <p class="text-[11px] text-slate-400">Minta tautan baru melalui halaman Management Tools atau hubungi tool keeper/administrator.</p>
     </div>
 </body>
 </html>

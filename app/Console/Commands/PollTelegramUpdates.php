@@ -141,6 +141,14 @@ class PollTelegramUpdates extends Command
             return Command::FAILURE;
         }
 
+        // Samakan menu command Telegram dengan daftar terbaru setiap poller
+        // dimulai, supaya command lama tidak tertinggal di menu bot.
+        $menuBot = app(\App\Services\TelegramService::class)->sinkronkanMenuBot();
+
+        if (! $menuBot['commands']) {
+            $this->warn('Sinkronisasi menu bot gagal; periksa token bot dan log.');
+        }
+
         // Hapus stop signal jika ada sisa dari sesi sebelumnya
         if (file_exists($this->stopFile)) {
             @unlink($this->stopFile);
