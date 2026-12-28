@@ -259,7 +259,8 @@ penyerahan dan penerimaan, serta catatan.
 
 1. Deploy lewat `Deploy-Laporan.bat`; migrasi baru berjalan otomatis.
 2. Sinkronkan menu bot (`telegram:set-commands` atau tombol di halaman Bot
-   Telegram) supaya `/pakai`, `/pinjam`, dan `/selesai` muncul.
+   Telegram) supaya menu Telegram bersih dari command lama `/pakai`, `/pinjam`,
+   `/selesai`; poller juga menyinkronkan menu otomatis saat mulai.
 3. Beri akses modul **Management Tools** pada halaman Hak Akses Bagian bila
    akun non-administrator perlu melihat dashboard.
 4. Buat **Kelompok** di halaman Setting, lalu pilih kelompok pada setiap unit
@@ -267,7 +268,8 @@ penyerahan dan penerimaan, serta catatan.
 5. Tandai satu/lebih teknisi aktif sebagai **Tool Keeper** di Setting.
 6. Pastikan `storage:link` ada dan `APP_URL` PROD memakai domain publik supaya
    foto/link form dapat dibuka dari Telegram.
-7. Uji `/pinjam`, `/pakai`, dan `/selesai` dari satu keeper dan satu teknisi.
+7. Uji halaman `/alat`: keeper meminjamkan alat dan teknisi meminjam/mengajukan
+   pengembalian lewat web (command lama tidak lagi ada di menu Telegram).
 8. Uji pengembalian: teknisi menekan Kembalikan, keeper menerima lewat
    notifikasi Telegram atau halaman Barang Kembali.
 9. Untuk pemakaian web: buka `/alat` dengan akun teknisi (pinjam/kembali) dan
@@ -277,7 +279,7 @@ penyerahan dan penerimaan, serta catatan.
 ## Batasan versi ini
 
 - Satu unit per submit pada form; untuk beberapa alat ulangi aksi (token keeper
-  tetap berlaku, teknisi meminta tautan baru lewat `/pakai`).
+  tetap berlaku, teknisi memakai halaman web Management Tools).
 - Belum ada tenggat pengembalian/penanda terlambat.
 - Peminjaman self-service langsung tercatat tanpa persetujuan keeper.
 - Pengembalian oleh teknisi **wajib diterima keeper/administrator**; alat tetap

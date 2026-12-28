@@ -30,14 +30,20 @@ setelah handler tersedia.
 - CLI di PROD:
   `php artisan telegram:set-commands`
 - Setelah sinkronisasi, tutup dan buka kembali chat bot (menu di-cache klien).
+- Poller (`telegram:poll`) juga memanggil sinkronisasi menu otomatis saat mulai
+  berjalan, sehingga menu mengikuti daftar command di kode.
 
 ## Teknis
 
-- `TelegramService::setBotCommands()` memanggil `setMyCommands` dengan scope
-  default.
+- `TelegramService::setBotCommands()` memanggil `setMyCommands` untuk semua
+  scope umum: `default`, `all_private_chats`, `all_group_chats`, dan
+  `all_chat_administrators`. Ini penting karena menu lama (`/pakai`, `/pinjam`,
+  `/selesai`) pernah tersimpan di scope selain `default`; semuanya ditimpa
+  dengan daftar `MENU_COMMANDS` terbaru.
 - `TelegramService::setDefaultMenuButton()` memanggil `setChatMenuButton`.
 - `TelegramSetCommands` menyediakan perintah artisan.
-- `BotController::sinkronkanMenu()` menyediakan tombol admin.
+- `BotController::sinkronkanMenu()` menyediakan tombol admin dengan pesan
+  command terkini (`/laporan`, `/req`, `/info`, `/reset`).
 - Token diambil dari `services.telegram.bot_token`; tanpa token tidak ada
   request ke Telegram.
 
@@ -52,7 +58,8 @@ setelah handler tersedia.
 
 ## Management Tools
 
-- Perintah /pakai, /pinjam, dan /selesai sudah DIHAPUS dari menu Telegram.
+- Perintah /pakai, /pinjam, dan /selesai sudah DIHAPUS dari menu Telegram
+  (termasuk pembersihan sisa menu lama di semua scope saat sinkronisasi).
   Operasional peminjaman/pengembalian melalui halaman web Management Tools.
 - /info tetap tersedia dan sekarang mencari nama/kode, kelompok, maupun jenis
   alat. Pencarian toleran terhadap salah ketik (mis. "kuting wel" menjadi
