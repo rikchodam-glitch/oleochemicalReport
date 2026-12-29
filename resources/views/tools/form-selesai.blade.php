@@ -23,7 +23,7 @@
         @endif
 
         <p class="text-[11px] text-slate-400">
-            Tautan ini sudah tidak berlaku. Untuk transaksi berikutnya, gunakan /pakai atau /selesai di Telegram.
+            Tautan ini sudah tidak berlaku. Untuk transaksi berikutnya, gunakan halaman Management Tools.
         </p>
     </div>
 </body>

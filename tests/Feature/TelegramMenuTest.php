@@ -42,6 +42,44 @@ test('service mendaftarkan command dan menu button default', function () {
         && ($request['menu_button']['type'] ?? null) === 'default');
 });
 
+test('service membersihkan command lama di semua scope menu Telegram', function () {
+    config(['services.telegram.bot_token' => '123:menu-uji']);
+    Http::fake([
+        'api.telegram.org/*' => Http::response(['ok' => true], 200),
+    ]);
+
+    $hasil = app(TelegramService::class)->setBotCommands();
+
+    expect($hasil)->toBeTrue();
+
+    $permintaan = collect(Http::recorded())
+        ->map(fn ($pasangan) => $pasangan[0])
+        ->filter(fn ($request) => str_contains($request->url(), '/setMyCommands'))
+        ->values();
+
+    expect($permintaan)->toHaveCount(count(TelegramService::MENU_SCOPES));
+
+    $scopeTerkirim = $permintaan
+        ->map(fn ($request) => $request['scope']['type'] ?? null)
+        ->sort()
+        ->values()
+        ->all();
+
+    $scopeDiharapkan = collect(TelegramService::MENU_SCOPES)
+        ->pluck('type')
+        ->sort()
+        ->values()
+        ->all();
+
+    expect($scopeTerkirim)->toBe($scopeDiharapkan);
+
+    foreach ($permintaan as $request) {
+        $daftar = collect($request['commands'])->pluck('command')->all();
+
+        expect($daftar)->toBe(['laporan', 'req', 'info', 'reset']);
+    }
+});
+
 test('admin bisa sinkronkan menu dari halaman bot', function () {
     $this->seed();
     config(['services.telegram.bot_token' => '123:menu-uji']);
@@ -54,7 +92,7 @@ test('admin bisa sinkronkan menu dari halaman bot', function () {
     $this->actingAs($admin)
         ->post(route('bot.menu.sync'))
         ->assertRedirect()
-        ->assertSessionHas('success');
+        ->assertSessionHas('success', 'Menu bot berhasil disinkronkan: /laporan, /req, /info, /reset.');
 });
 
 test('tanpa token bot, sinkronisasi tidak memanggil Telegram API', function () {
