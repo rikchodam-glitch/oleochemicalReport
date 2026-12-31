@@ -77,7 +77,7 @@
         <div>
             <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
                 <label class="block text-xs font-semibold uppercase tracking-wide text-slate-500">Daftar Equipment</label>
-                <span class="text-[11px] text-slate-400">Maks. {{ \App\Services\ReportFormService::MAKS_ITEM }} equipment</span>
+                <span class="text-[11px] text-slate-400">Bisa menambah equipment sebanyaknya</span>
             </div>
             <div class="equipment-list space-y-2"></div>
             <button type="button" class="tambah-equipment mt-2 inline-flex items-center gap-1.5 rounded-lg border border-teal-300 px-3 py-1.5 text-xs font-semibold text-teal-700 transition-colors hover:bg-teal-50 disabled:cursor-not-allowed disabled:opacity-50">
@@ -107,12 +107,12 @@
 
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
-                <label class="block text-xs font-medium text-slate-600 mb-1">Root cause</label>
-                <textarea name="reports[__R__][root_cause]" rows="3" class="w-full rounded-lg border-slate-300 text-sm focus:border-teal-500 focus:ring-teal-500"></textarea>
-            </div>
-            <div>
                 <label class="block text-xs font-medium text-slate-600 mb-1">Temuan</label>
                 <textarea name="reports[__R__][finding]" rows="3" class="w-full rounded-lg border-slate-300 text-sm focus:border-teal-500 focus:ring-teal-500"></textarea>
+            </div>
+            <div>
+                <label class="block text-xs font-medium text-slate-600 mb-1">Root cause</label>
+                <textarea name="reports[__R__][root_cause]" rows="3" class="w-full rounded-lg border-slate-300 text-sm focus:border-teal-500 focus:ring-teal-500"></textarea>
             </div>
         </div>
 
@@ -247,7 +247,6 @@ document.addEventListener('DOMContentLoaded', function () {
     const urlApi = @json(url('/laporan')) + '/' + encodeURIComponent(token);
     const urlCariEquipment = urlApi + '/cari-equipment';
     const urlHirarki = urlApi + '/hirarki';
-    const MAKS_ITEM = @json(\App\Services\ReportFormService::MAKS_ITEM);
     const MAKS_LAPORAN = @json(\App\Services\ReportFormService::MAKS_LAPORAN);
     const labelTingkat = ['PT', 'Departemen', 'Area', 'Section'];
     let deskripsiAwal = @json($deskripsiAwal);
@@ -572,16 +571,11 @@ document.addEventListener('DOMContentLoaded', function () {
                 list.appendChild(baris);
             });
 
-            tombolTambah.disabled = items.length >= MAKS_ITEM;
-            tombolTambah.title = tombolTambah.disabled ? 'Maksimal ' + MAKS_ITEM + ' equipment per laporan.' : '';
+            tombolTambah.disabled = false;
+            tombolTambah.title = '';
         }
 
         function tambahItem(item) {
-            if (items.length >= MAKS_ITEM) {
-                aturPesanPopup('Maksimal ' + MAKS_ITEM + ' equipment per laporan.', 'galat');
-                return false;
-            }
-
             const kunci = kunciItem(item);
             if (items.some(function (ada) { return kunciItem(ada) === kunci; })) {
                 aturPesanPopup('Equipment atau lokasi ini sudah ada di daftar.', 'galat');
@@ -779,8 +773,6 @@ document.addEventListener('DOMContentLoaded', function () {
         }
 
         function bukaPopup() {
-            if (items.length >= MAKS_ITEM) return;
-
             aturPesanPopup('');
             modal.classList.remove('hidden');
             document.body.classList.add('overflow-hidden');

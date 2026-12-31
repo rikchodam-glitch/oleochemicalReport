@@ -529,6 +529,122 @@ test('job notifikasi mengirim pesan laporan diterima ke telegram pelapor', funct
     });
 });
 
+test('laporan web menerima equipment lebih dari lima item', function () {
+    $asetList = [$this->aset];
+
+    for ($i = 2; $i <= 6; $i++) {
+        $asetList[] = Asset::create([
+            'tech_ident_no'  => 'FORM-PUMP-0' . $i,
+            'description'    => 'Pompa Form Uji ' . $i,
+            'equipment_type' => 'PUMP',
+            'funcloc_id'     => $this->section->id,
+            'company_id'     => $this->aset->company_id,
+            'department_id'  => $this->aset->department_id,
+            'area_id'        => $this->aset->area_id,
+            'status'         => 'active',
+        ]);
+    }
+
+    $items = collect($asetList)->map(fn (Asset $aset) => [
+        'funcloc_id'     => $this->section->id,
+        'asset_id'       => $aset->id,
+        'equipment_type' => 'PUMP',
+    ])->all();
+
+    $this->post(route('laporan.simpan', ['token' => $this->token]), [
+        'reports' => [[
+            'report_date'         => '2026-10-20',
+            'work_classification' => 'zpm1',
+            'jenis_pekerjaan'     => 'Mekanik',
+            'work_description'    => 'Pekerjaan enam equipment',
+            'start_time'          => '08:00',
+            'end_time'            => '09:00',
+            'final_status'        => 'completed',
+            'items'               => $items,
+        ]],
+    ])->assertRedirect(route('laporan.selesai'));
+
+    expect(Report::whereNull('multi_of')->count())->toBe(1)
+        ->and(Report::whereNotNull('multi_of')->count())->toBe(5)
+        ->and(Report::count())->toBe(6);
+});
+
+test('form web tidak membatasi jumlah equipment dan menempatkan Temuan sebelum Root cause', function () {
+    $html = $this->get(route('laporan.form', ['token' => $this->token]))
+        ->assertOk()
+        ->assertSee('Bisa menambah equipment sebanyaknya')
+        ->assertDontSee('Maks. 5 equipment')
+        ->getContent();
+
+    $posTemuan = strpos($html, '>Temuan</label>');
+    $posRootCause = strpos($html, '>Root cause</label>');
+
+    expect($posTemuan)->not->toBeFalse()
+        ->and($posRootCause)->not->toBeFalse()
+        ->and($posTemuan)->toBeLessThan($posRootCause);
+});
+
+test('teknisi login dari menu Buat Laporan diarahkan ke dashboard setelah mengirim laporan', function () {
+    $akun = User::create([
+        'name'          => 'Akun Buat Laporan Web',
+        'username'      => 'buat-laporan-web',
+        'email'         => 'buat-laporan-web@oleochemical.pro',
+        'password'      => bcrypt('rahasia123'),
+        'role'          => 'mekanik',
+        'technician_id' => $this->teknisi->id,
+    ]);
+
+    $awal = $this->actingAs($akun)->get(route('laporan.saya.create'));
+    $awal->assertRedirect();
+
+    $location = (string) $awal->headers->get('Location');
+    preg_match('#/laporan/form/([^/?]+)#', $location, $cocok);
+
+    $token = $cocok[1] ?? '';
+    expect($token)->not->toBe('');
+
+    $this->actingAs($akun)->post(route('laporan.simpan', ['token' => $token]), [
+        'reports' => [[
+            'report_date'         => '2026-10-20',
+            'work_classification' => 'zpm1',
+            'jenis_pekerjaan'     => 'Mekanik',
+            'work_description'    => 'Laporan dari menu Buat Laporan',
+            'start_time'          => '08:00',
+            'end_time'            => '09:00',
+            'final_status'        => 'completed',
+            'items'               => [['funcloc_id' => $this->section->id]],
+        ]],
+    ])->assertRedirect(route('dashboard'))
+        ->assertSessionHas('success', '1 laporan berhasil dikirim.');
+
+    expect(Report::where('technician_id', $this->teknisi->id)->count())->toBe(1)
+        ->and(ReportToken::where('token_hash', hash('sha256', $token))->value('used_at'))->not->toBeNull();
+});
+
+test('token dari Telegram tetap ke halaman selesai meski pengguna sedang login', function () {
+    $akun = User::create([
+        'name'          => 'Akun Token Telegram',
+        'username'      => 'akun-token-telegram',
+        'email'         => 'akun-token-telegram@oleochemical.pro',
+        'password'      => bcrypt('rahasia123'),
+        'role'          => 'mekanik',
+        'technician_id' => $this->teknisi->id,
+    ]);
+
+    $this->actingAs($akun)->post(route('laporan.simpan', ['token' => $this->token]), [
+        'reports' => [[
+            'report_date'         => '2026-10-20',
+            'work_classification' => 'zpm1',
+            'jenis_pekerjaan'     => 'Mekanik',
+            'work_description'    => 'Laporan dari tautan Telegram',
+            'start_time'          => '08:00',
+            'end_time'            => '09:00',
+            'final_status'        => 'completed',
+            'items'               => [['funcloc_id' => $this->section->id]],
+        ]],
+    ])->assertRedirect(route('laporan.selesai'));
+});
+
 test('akun tanpa teknisi tidak bisa memakai route login form', function () {
     $tanpaTeknisi = User::create([
         'name' => 'Akun Tanpa Teknisi Form', 'username' => 'form-tanpa-teknisi-2',

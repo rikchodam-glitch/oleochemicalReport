@@ -31,6 +31,11 @@ class ReportFormController extends Controller
         $teknisi = $this->teknisi();
         $token   = $this->formService->buatToken($teknisi);
 
+        // Tandai token berasal dari menu Buat Laporan web (bukan tautan
+        // Telegram) agar setelah simpan diarahkan ke dashboard, bukan halaman
+        // selesai/login.
+        session()->put('laporan.form.dari_web.' . $token['token']->token_hash, true);
+
         return redirect()->route('laporan.form', ['token' => $token['plain']]);
     }
 
@@ -89,7 +94,7 @@ class ReportFormController extends Controller
             'reports.*.finding'                        => ['nullable', 'string', 'max:2000'],
             'reports.*.tanggal_kejadian'               => ['nullable', 'date'],
             'reports.*.final_status'                   => ['required', Rule::in(['completed', 'continue'])],
-            'reports.*.items'                          => ['required', 'array', 'min:1', 'max:' . ReportFormService::MAKS_ITEM],
+            'reports.*.items'                          => ['required', 'array', 'min:1'],
             'reports.*.items.*.funcloc_id'             => ['required', 'integer', 'exists:functional_locations,id'],
             'reports.*.items.*.asset_id'               => ['nullable', 'integer', 'exists:assets,id'],
             'reports.*.items.*.equipment_type'         => ['nullable', 'string', 'max:100'],
@@ -101,7 +106,19 @@ class ReportFormController extends Controller
             'reports.*.photos_hygiene.*'               => ['image', 'mimes:jpg,jpeg,png,webp', 'max:' . $maxKb],
         ]);
 
+        $dariDashboard = $request->user() !== null
+            && (int) $request->user()->technician_id === (int) $tokenModel->technician_id
+            && $request->session()->has('laporan.form.dari_web.' . $tokenModel->token_hash);
+
         $jumlah = $this->formService->simpanBanyak($tokenModel, $request->input('reports', []), $request);
+
+        if ($dariDashboard) {
+            $request->session()->forget('laporan.form.dari_web.' . $tokenModel->token_hash);
+
+            return redirect()
+                ->route('dashboard')
+                ->with('success', $jumlah . ' laporan berhasil dikirim.');
+        }
 
         return redirect()
             ->route('laporan.selesai')
