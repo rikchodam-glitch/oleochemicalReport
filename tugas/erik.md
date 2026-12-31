@@ -1,21 +1,18 @@
 # Papan Klaim: erik
 
-Diperbarui: 2026-12-22 10:45 WIB
+Diperbarui: 2026-12-22 11:05 WIB
 
-- Cabang aktif: `tugas/erik/hapus-menu-pakai-pinjam-selesai-telegram`
-- Mulai: 2026-12-22 10:45
+- Cabang aktif: `tugas/erik/laporan-web-equipment-tanpa-batas-dashboard-dan-urutan-temuan`
+- Mulai: 2026-12-22 11:05
 - Status: SELESAI (menunggu commit/PR)
 - Modul/berkas yang disentuh:
-  - app/Services/TelegramService.php
-  - app/Http/Controllers/BotController.php
-  - app/Console/Commands/PollTelegramUpdates.php
-  - resources/views/tools/form-kadaluarsa.blade.php
-  - resources/views/tools/form-selesai.blade.php
-  - tests/Feature/TelegramMenuTest.php
-  - docs/27-menu-perintah-bot-telegram.md
-  - docs/33-management-tools.md
-  - tugas/pr-hapus-menu-pakai-pinjam-selesai-telegram.md (baru)
-- Catatan: menu lama /pakai, /pinjam, /selesai masih tersimpan di scope Telegram all_private_chats, all_group_chats, dan all_chat_administrators; sinkronisasi kini menimpa semua scope umum, poller auto-sync saat mulai, dan menu bot live sudah disinkronkan/diverifikasi hanya berisi laporan, req, info, reset. Tanpa migrasi.
+  - app/Services/ReportFormService.php
+  - app/Http/Controllers/ReportFormController.php
+  - resources/views/reports/form-teknisi.blade.php
+  - tests/Feature/ReportFormTest.php
+  - docs/25-form-laporan-teknisi.md
+  - tugas/pr-laporan-web-equipment-tanpa-batas-dashboard-dan-urutan-temuan.md (baru)
+- Catatan: batas 5 equipment di form laporan web dihapus (frontend + validasi server); token dari menu Buat Laporan web (login) setelah kirim diarahkan ke dashboard, token dari Telegram tetap ke halaman selesai; field Temuan dipindah ke kiri/sebelum Root cause. Tanpa migrasi.
 
 ## Riwayat
-- tugas/erik/penyesuaian-cm-trend-finding-export (mulai 2026-12-22 10:15) -> dilanjutkan 2026-12-22 10:45
+- tugas/erik/hapus-menu-pakai-pinjam-selesai-telegram (mulai 2026-12-22 10:45) -> dilanjutkan 2026-12-22 11:05

@@ -29,7 +29,6 @@ class ReportFormService
 {
     public const MASA_BERLAKU_MENIT = 30;
     public const MAKS_LAPORAN       = 5;
-    public const MAKS_ITEM          = 5;
 
     /** Peta klasifikasi ZPM -> jenis pekerjaan yang valid. */
     private const JENIS_PER_KLASIFIKASI = [
@@ -472,8 +471,8 @@ class ReportFormService
 
         $items = $laporan['items'] ?? [];
 
-        if (! is_array($items) || $items === [] || count($items) > self::MAKS_ITEM) {
-            throw ValidationException::withMessages([$prefix . 'items' => 'Minimal satu dan maksimal ' . self::MAKS_ITEM . ' alat/lokasi.']);
+        if (! is_array($items) || $items === []) {
+            throw ValidationException::withMessages([$prefix . 'items' => 'Minimal satu alat/lokasi.']);
         }
 
         $siapItems = [];

@@ -14,7 +14,12 @@ Dokumen ini menjelaskan form laporan web berbasis token Telegram (21/10/2026).
 
 Perintah `/laporan` ditangani di dua jalur: poller
 (`TelegramMessageHandlerTrait`) dan `TelegramWebhookController`. Jalur login
-`/laporan-saya/buat` membuat token lalu mengarahkan ke form yang sama.
+`/laporan-saya/buat` (menu **Buat Laporan**) membuat token lalu mengarahkan ke
+form yang sama. Setelah **Kirim semua laporan** berhasil:
+- token dari menu web (pengguna login) diarahkan ke **Dashboard** dengan pesan
+  sukses;
+- token dari tautan Telegram tetap ke halaman `laporan.selesai` seperti
+  sebelumnya.
 
 ## Form
 
@@ -38,7 +43,7 @@ Perintah `/laporan` ditangani di dua jalur: poller
       `GET /laporan/{token}/hirarki?parent_id=...&q=...`.
   - Setelah memilih equipment, nama equipment tampil sebagai baris list
     (beserta kode/tipe/lokasi); tombol **+ Tambah Equipment** tetap tersedia
-    untuk menambah equipment berikutnya sampai maksimal 5 item per laporan.
+    dan jumlah equipment **tidak dibatasi** (bisa menambah sebanyaknya).
   - Setiap baris dapat dihapus; equipment/lokasi yang sama tidak boleh dipilih
     dua kali. Item pertama menjadi alat utama laporan; item berikutnya dibuat
     salinan `multi_of`.
@@ -46,6 +51,8 @@ Perintah `/laporan` ditangani di dua jalur: poller
     Hirarki Lokasi); dengan alat = perbaikan equipment.
 - API lama `laporan.api.tipe` dan `laporan.api.alat` tetap tersedia untuk
   kompatibilitas, tetapi form memakai popup equipment di atas.
+- Urutan field **Temuan** lalu **Root cause**: pada desktop Temuan berada di
+  kiri dan Root cause di kanan.
 - Durasi memakai jam mulai/selesai dan dihitung server menjadi menit.
 - Kolaborator otomatis group ditampilkan tercentang per laporan dan dapat
   dilepas; server mengikuti pilihan checkbox masing-masing laporan.
@@ -64,8 +71,8 @@ Perintah `/laporan` ditangani di dua jalur: poller
   sudah dibuka tetap berlaku sampai kedaluwarsa.
 - Token dikunci selama transaksi agar double-submit tidak membuat laporan ganda.
 - Validasi server memeriksa: jenis sesuai klasifikasi, alat berada dalam subtree
-  lokasi, tipe alat sesuai, jam selesai > mulai, minimal satu item, maksimal
-  item/laporan, dan file image.
+  lokasi, tipe alat sesuai, jam selesai > mulai, minimal satu item (jumlah item
+  tidak dibatasi), dan file image.
 - Endpoint pencarian/hirarki form memvalidasi token yang sama dan hanya
   mengembalikan asset yang memiliki Functional Location.
 - Foto disimpan ke disk/folder yang sama dengan Telegram; file dibersihkan bila
@@ -81,7 +88,7 @@ Perintah `/laporan` ditangani di dua jalur: poller
 
 - Belum ada AI classification/klarifikasi bertahap.
 - Belum ada wizard lanjutan laporan (`continue` dari laporan lama).
-- Maksimal 5 laporan dan 5 item per laporan per sesi.
+- Maksimal 5 laporan per sesi; jumlah item equipment per laporan tidak dibatasi.
 
 ## Berkas
 
@@ -98,6 +105,6 @@ Perintah `/laporan` ditangani di dua jalur: poller
 
 ## Uji
 
-- `ReportFormTest`: 20 test hijau, 96 assertion.
-- Seluruh suite: **982 test hijau, 5.590 assertion**.
+- `ReportFormTest`: 24 test hijau, 116 assertion.
+- Seluruh suite: **1019 test hijau, 5.948 assertion**.
 - `view:cache` sukses.
